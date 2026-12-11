@@ -353,7 +353,7 @@ describe('Admin Panel API (/api/admin)', () => {
         publishedEvents: 3,
         pendingEvents: 1,
       });
-      expect(res.body.data.applicationWorkflowAvailable).toBe(false);
+      expect(res.body.data.applicationWorkflowAvailable).toBe(true);
     });
   });
 

@@ -3,11 +3,14 @@
  */
 
 export const NOTIFICATION_TYPES = {
+  ACCOUNT_WELCOME: 'account_welcome',
   ORGANIZER_APPLICATION_SUBMITTED: 'organizer_application_submitted',
   ORGANIZER_APPLICATION_APPROVED: 'organizer_application_approved',
   ORGANIZER_APPLICATION_REJECTED: 'organizer_application_rejected',
   BOOKING_CONFIRMED: 'booking_confirmed',
   BOOKING_CANCELLED: 'booking_cancelled',
+  CHECK_IN_VERIFIED: 'check_in_verified',
+  MIXER_ACTIVE: 'mixer_active',
   EVENT_APPROVED: 'event_approved',
   EVENT_REJECTED: 'event_rejected',
   EVENT_CANCELLED: 'event_cancelled',

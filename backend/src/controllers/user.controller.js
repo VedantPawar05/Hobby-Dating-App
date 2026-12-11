@@ -1,6 +1,9 @@
 import { UserService } from '../services/user.service.js';
 import { BlockService } from '../services/block.service.js';
+import { StorageService } from '../services/storage.service.js';
 import { ApiResponse } from '../utils/api-response.js';
+import { getClearCookieOptions } from '../utils/token.js';
+import { disconnectUserSockets } from '../socket/index.js';
 
 export class UserController {
   /**
@@ -31,6 +34,30 @@ export class UserController {
         statusCode: 200,
         message: 'Profile updated successfully',
         data: { profile: updatedProfile },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Uploads a validated profile picture to external object storage (Cloudinary)
+   * and updates the user's profilePicture URL without storing image binaries in MongoDB.
+   */
+  static async uploadProfilePhoto(req, res, next) {
+    try {
+      const uploaded = await StorageService.uploadProfileImage(req.file, req.user._id);
+      const updatedProfile = await UserService.updateProfile(req.user._id, {
+        profilePicture: uploaded.url,
+      });
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Profile photo uploaded successfully',
+        data: {
+          profile: updatedProfile,
+          upload: uploaded,
+        },
       });
     } catch (error) {
       next(error);
@@ -141,6 +168,9 @@ export class UserController {
         req.body.reason || ''
       );
 
+      disconnectUserSockets(req.user._id);
+      res.clearCookie('access_token', getClearCookieOptions());
+
       return ApiResponse.success(res, {
         statusCode: 200,
         message: 'Account successfully deactivated',
@@ -162,6 +192,9 @@ export class UserController {
         req.body.confirmation,
         req.body.reason || ''
       );
+
+      disconnectUserSockets(req.user._id);
+      res.clearCookie('access_token', getClearCookieOptions());
 
       return ApiResponse.success(res, {
         statusCode: 200,

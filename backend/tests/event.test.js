@@ -67,7 +67,7 @@ describe('Event Management & Discovery API (/api/events)', () => {
     endDateTime: futureEnd,
     capacity: 20,
     price: 0,
-    status: 'published',
+    status: 'pending',
   };
 
   beforeEach(() => {

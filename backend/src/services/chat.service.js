@@ -31,8 +31,9 @@ function canExecuteDbOperation(model, method) {
 }
 
 /**
- * Sanitizes message content to prevent XSS attacks while preserving message text.
- * Replaces '<' and '>' with HTML entities and trims whitespace.
+ * Normalizes and validates chat message text for safe plain-text persistence.
+ * Strips NUL bytes and non-printable control characters without HTML-entity escaping
+ * (preventing double-escaping when rendered safely inside React JSX text nodes).
  *
  * @param {string} text
  * @returns {string}
@@ -40,8 +41,9 @@ function canExecuteDbOperation(model, method) {
 export function sanitizeMessageContent(text) {
   if (typeof text !== 'string') return '';
   return text
-    .trim()
-    .replace(/[<>]/g, (char) => (char === '<' ? '&lt;' : '&gt;'));
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim();
 }
 
 /**
@@ -148,6 +150,22 @@ export class ChatService {
         conversation: formatConversationForUser(conversation, userId, unreadCount),
         isNew: false,
       };
+    }
+
+    // Prevent blocked users from initiating new conversations
+    const otherUser = (match.users || []).find((u) => {
+      const id = u?._id ? u._id.toString() : u?.toString();
+      return id !== viewerId;
+    });
+    const otherUserId = otherUser?._id ? otherUser._id.toString() : otherUser?.toString();
+    if (otherUserId) {
+      const isBlocked = await BlockService.isBlocked(userId, otherUserId);
+      if (isBlocked) {
+        throw createHttpError(
+          'Cannot initiate conversation: an account block is active between participants',
+          403
+        );
+      }
     }
 
     // Create new conversation for this mutual match

@@ -2,11 +2,14 @@ import mongoose from 'mongoose';
 import { User } from '../models/user.model.js';
 import { Match } from '../models/match.model.js';
 import { Booking } from '../models/booking.model.js';
+import { Event } from '../models/event.model.js';
 import { ModerationLog } from '../models/moderation-log.model.js';
 import { USER_ROLES } from '../constants/user.constants.js';
 import { BOOKING_STATUSES } from '../constants/booking.constants.js';
+import { EVENT_STATUSES } from '../constants/event.constants.js';
 import { MODERATION_ACTIONS, MODERATION_TARGET_TYPES } from '../constants/admin.constants.js';
 import { BlockService } from './block.service.js';
+import { PaymentService } from './payment.service.js';
 
 function isModelMethodMocked(model, method) {
   const fn = model?.[method];
@@ -27,11 +30,19 @@ const PERMITTED_UPDATE_FIELDS = [
   'fullName',
   'city',
   'gender',
+  'connectionPreference',
   'bio',
   'profilePicture',
   'dateOfBirth',
   'interests',
   'privacy',
+];
+
+const PRIVACY_SUBFIELDS = [
+  'profileVisibility',
+  'showInterests',
+  'showCity',
+  'allowDiscovery',
 ];
 
 export class UserService {
@@ -52,6 +63,8 @@ export class UserService {
 
   /**
    * Updates only strictly permitted profile fields.
+   * Flattens partial privacy updates using dot-notation so updating one privacy flag
+   * never overwrites sibling privacy preferences.
    * Prevents modification of email, role, password, isActive, or internal identifiers.
    * @param {string} userId
    * @param {Record<string, any>} updateData
@@ -60,9 +73,20 @@ export class UserService {
     const sanitizedUpdates = {};
 
     for (const field of PERMITTED_UPDATE_FIELDS) {
-      if (updateData[field] !== undefined) {
-        sanitizedUpdates[field] = updateData[field];
+      if (updateData[field] === undefined) {
+        continue;
       }
+
+      if (field === 'privacy' && updateData.privacy && typeof updateData.privacy === 'object') {
+        for (const subField of PRIVACY_SUBFIELDS) {
+          if (updateData.privacy[subField] !== undefined) {
+            sanitizedUpdates[`privacy.${subField}`] = updateData.privacy[subField];
+          }
+        }
+        continue;
+      }
+
+      sanitizedUpdates[field] = updateData[field];
     }
 
     if (Object.keys(sanitizedUpdates).length === 0) {
@@ -201,7 +225,7 @@ export class UserService {
     }
 
     const targetUser = await User.findById(targetUserId);
-    if (!targetUser || !targetUser.isActive) {
+    if (!targetUser || !targetUser.isActive || targetUser.deletedAt) {
       const error = new Error('User profile not found or unavailable');
       error.statusCode = 404;
       throw error;
@@ -259,6 +283,7 @@ export class UserService {
       city: showCity ? targetUser.city : undefined,
       interests: showInterests ? targetUser.interests || [] : [],
       gender: targetUser.gender || null,
+      connectionPreference: targetUser.connectionPreference || 'Both',
       createdAt: targetUser.createdAt,
       privacy: isOwnProfile
         ? targetUser.privacy
@@ -304,6 +329,7 @@ export class UserService {
     }
 
     user.isActive = false;
+    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     await user.save();
 
     if (canExecuteDbOperation(ModerationLog, 'create')) {
@@ -361,10 +387,58 @@ export class UserService {
 
     const now = new Date();
 
-    // Cancel active bookings to preserve event capacity consistency
-    if (canExecuteDbOperation(Booking, 'updateMany')) {
+    // Cancel active bookings and atomically release capacity for confirmed future events.
+    // Using single-document conditional CAS (status: 'confirmed' -> 'cancelled') ensures
+    // each booking releases capacity at most once even under concurrent cancellation/deletion.
+    if (canExecuteDbOperation(Booking, 'find') && canExecuteDbOperation(Booking, 'findOneAndUpdate')) {
+      const activeBookingsQuery = Booking.find({
+        user: user._id,
+        status: { $in: [BOOKING_STATUSES.CONFIRMED, BOOKING_STATUSES.PENDING_PAYMENT] },
+      });
+      const activeBookings = await (typeof activeBookingsQuery?.select === 'function'
+        ? activeBookingsQuery.select('_id event status paymentStatus amountPaid')
+        : activeBookingsQuery);
+
+      for (const bookingItem of activeBookings || []) {
+        const cancelledBooking = await Booking.findOneAndUpdate(
+          {
+            _id: bookingItem._id,
+            user: user._id,
+            status: { $in: [BOOKING_STATUSES.CONFIRMED, BOOKING_STATUSES.PENDING_PAYMENT] },
+          },
+          {
+            $set: {
+              status: BOOKING_STATUSES.CANCELLED,
+              cancelledAt: now,
+            },
+          },
+          { new: true }
+        );
+
+        if (cancelledBooking && bookingItem.event && canExecuteDbOperation(Event, 'findOneAndUpdate')) {
+          await Event.findOneAndUpdate(
+            {
+              _id: bookingItem.event,
+              startDateTime: { $gt: now },
+              status: { $ne: EVENT_STATUSES.CANCELLED },
+              bookedCount: { $gt: 0 },
+            },
+            { $inc: { bookedCount: -1 } }
+          );
+        }
+
+        if (cancelledBooking) {
+          await PaymentService.processSimulatedRefundForBooking(cancelledBooking, {
+            reason: 'Account permanently deleted by user',
+          });
+        }
+      }
+    } else if (canExecuteDbOperation(Booking, 'updateMany')) {
       await Booking.updateMany(
-        { user: user._id, status: BOOKING_STATUSES.CONFIRMED },
+        {
+          user: user._id,
+          status: { $in: [BOOKING_STATUSES.CONFIRMED, BOOKING_STATUSES.PENDING_PAYMENT] },
+        },
         { $set: { status: BOOKING_STATUSES.CANCELLED, cancelledAt: now } }
       );
     }
@@ -378,6 +452,7 @@ export class UserService {
     user.city = 'Unknown';
     user.isActive = false;
     user.deletedAt = now;
+    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     await user.save();
 
     if (canExecuteDbOperation(ModerationLog, 'create')) {

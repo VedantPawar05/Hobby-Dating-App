@@ -7,7 +7,7 @@ export class EventController {
    */
   static async createEvent(req, res, next) {
     try {
-      const event = await EventService.createEvent(req.user._id, req.body);
+      const event = await EventService.createEvent(req.user._id, req.body, req.user);
 
       return ApiResponse.success(res, {
         statusCode: 201,

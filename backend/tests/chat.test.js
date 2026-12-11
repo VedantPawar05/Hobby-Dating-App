@@ -357,7 +357,7 @@ describe('Post-Match Private Chat API & Real-Time Socket (/api/conversations)', 
       expect(res.body.success).toBe(false);
     });
 
-    it('sanitizes HTML characters to prevent XSS attacks', async () => {
+    it('stores clean validated plain text without double HTML-entity escaping for React', async () => {
       vi.spyOn(User, 'findById').mockResolvedValue(userA);
       vi.spyOn(Conversation, 'findById').mockResolvedValue(mockConversation);
 
@@ -366,25 +366,25 @@ describe('Post-Match Private Chat API & Real-Time Socket (/api/conversations)', 
         conversation: conversationId,
         sender: userAId,
         recipient: userBId,
-        content: '&lt;script&gt;alert(1)&lt;/script&gt;',
+        content: 'Meet at <Park> & bring water!',
         isRead: false,
         createdAt: new Date(),
       });
       vi.spyOn(Conversation, 'findByIdAndUpdate').mockResolvedValue({});
       vi.spyOn(Message, 'findById').mockReturnValue(mockQueryChain({
         _id: messageId,
-        content: '&lt;script&gt;alert(1)&lt;/script&gt;',
+        content: 'Meet at <Park> & bring water!',
       }));
       vi.spyOn(NotificationService, 'safeCreate').mockResolvedValue({});
 
       await request(app)
         .post(`/api/conversations/${conversationId}/messages`)
         .set('Authorization', `Bearer ${tokenA}`)
-        .send({ content: '<script>alert(1)</script>' });
+        .send({ content: '  Meet at <Park>\u0000 & bring water!\r\n  ' });
 
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          content: '&lt;script&gt;alert(1)&lt;/script&gt;',
+          content: 'Meet at <Park> & bring water!',
         })
       );
     });

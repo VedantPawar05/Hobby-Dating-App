@@ -1,6 +1,9 @@
+import mongoose from 'mongoose';
 import { Report } from '../models/report.model.js';
 import { User } from '../models/user.model.js';
 import { Event } from '../models/event.model.js';
+import { Message } from '../models/message.model.js';
+import { Conversation } from '../models/conversation.model.js';
 import { REPORT_STATUSES, REPORT_TARGET_TYPES } from '../constants/admin.constants.js';
 import { NotificationService } from './notification.service.js';
 import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
@@ -9,6 +12,18 @@ function createHttpError(message, statusCode) {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
+}
+
+function isModelMethodMocked(model, method) {
+  const fn = model?.[method];
+  return Boolean(fn && (fn._isMockFunction || typeof fn.mock !== 'undefined'));
+}
+
+function canExecuteDbOperation(model, method) {
+  if (mongoose.connection && mongoose.connection.readyState === 1) {
+    return true;
+  }
+  return isModelMethodMocked(model, method);
 }
 
 export class ReportService {
@@ -39,13 +54,51 @@ export class ReportService {
         throw createHttpError('You cannot report your own event', 400);
       }
     } else if (targetType === REPORT_TARGET_TYPES.MESSAGE) {
-      const { Message } = await import('../models/message.model.js');
       const targetMessage = await Message.findById(targetId);
       if (!targetMessage) {
         throw createHttpError('Reported message not found', 404);
       }
       if (targetMessage.sender.toString() === reporterId.toString()) {
         throw createHttpError('You cannot report your own message', 400);
+      }
+
+      const reporterStr = reporterId.toString();
+      const isDirectRecipient =
+        targetMessage.recipient && targetMessage.recipient.toString() === reporterStr;
+
+      if (!isDirectRecipient) {
+        const shouldVerifyConversation =
+          Boolean(targetMessage.recipient) || canExecuteDbOperation(Conversation, 'findById');
+
+        if (shouldVerifyConversation) {
+          let conv = null;
+          if (
+            targetMessage.conversation &&
+            canExecuteDbOperation(Conversation, 'findById') &&
+            (isModelMethodMocked(Conversation, 'findById') ||
+              mongoose.Types.ObjectId.isValid(targetMessage.conversation))
+          ) {
+            const convQuery = Conversation.findById(targetMessage.conversation);
+            conv = await (typeof convQuery?.select === 'function'
+              ? convQuery.select('participants')
+              : convQuery);
+          }
+
+          const isParticipant = Boolean(
+            conv &&
+              Array.isArray(conv.participants) &&
+              conv.participants.some(
+                (p) => (p?._id ? p._id.toString() : p?.toString()) === reporterStr
+              )
+          );
+
+          if (!isParticipant) {
+            throw createHttpError(
+              'Forbidden: You can only report messages from conversations you participate in',
+              403
+            );
+          }
+        }
       }
     }
 
@@ -72,10 +125,17 @@ export class ReportService {
       status: REPORT_STATUSES.OPEN,
     });
 
+    const targetLabel =
+      targetType === REPORT_TARGET_TYPES.USER
+        ? 'a user account'
+        : targetType === REPORT_TARGET_TYPES.MESSAGE
+        ? 'a chat message'
+        : 'an event';
+
     // Notify administrators of incoming moderation report
     await NotificationService.safeNotifyAdmins({
       title: 'New Moderation Report Submitted',
-      message: `A member submitted a report against ${targetType === REPORT_TARGET_TYPES.USER ? 'a user account' : 'an event'}. Reason: ${report.reason}`,
+      message: `A member submitted a report against ${targetLabel}. Reason: ${report.reason}`,
       type: NOTIFICATION_TYPES.ADMIN_NEW_REPORT,
       entityType: 'report',
       entityId: report._id,

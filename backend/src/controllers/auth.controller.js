@@ -48,10 +48,12 @@ export class AuthController {
   }
 
   /**
-   * Handles user logout by clearing the authentication cookie.
+   * Handles user logout by clearing the authentication cookie, revoking active JWT version,
+   * and disconnecting live authenticated Socket.io connections.
    */
   static async logout(req, res, next) {
     try {
+      await AuthService.logout(req.user?._id || null);
       res.clearCookie('access_token', getClearCookieOptions());
 
       return ApiResponse.success(res, {
@@ -81,19 +83,94 @@ export class AuthController {
   }
 
   /**
-   * Changes the authenticated user's password.
+   * Changes the authenticated user's password and revokes prior JWT sessions.
    */
   static async changePassword(req, res, next) {
     try {
       const user = await AuthService.changePassword(req.user._id, req.body);
+      res.clearCookie('access_token', getClearCookieOptions());
 
       return ApiResponse.success(res, {
         statusCode: 200,
-        message: 'Password updated successfully',
+        message: 'Password updated successfully. Please log in again.',
         data: { user },
       });
     } catch (error) {
       next(error);
     }
   }
+
+  /**
+   * Initiates a password reset email without disclosing account existence.
+   */
+  static async forgotPassword(req, res, next) {
+    try {
+      const result = await AuthService.forgotPassword(req.body);
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: result.message,
+        data: { sent: result.sent },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Resets user password using a valid reset token and invalidates prior JWTs/cookies/sockets.
+   */
+  static async resetPassword(req, res, next) {
+    try {
+      const result = await AuthService.resetPassword(req.body);
+      res.clearCookie('access_token', getClearCookieOptions());
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: result.message,
+        data: { reset: result.reset },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Verifies email ownership using a single-use verification token.
+   */
+  static async verifyEmail(req, res, next) {
+    try {
+      const result = await AuthService.verifyEmail(req.body);
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Email verified successfully',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Re-sends email verification link for unverified accounts.
+   */
+  static async resendVerification(req, res, next) {
+    try {
+      const result = await AuthService.resendVerificationEmail({
+        userId: req.user?._id || null,
+        email: req.body?.email || null,
+      });
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: result.message,
+        data: { sent: result.sent },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
+
+export default AuthController;

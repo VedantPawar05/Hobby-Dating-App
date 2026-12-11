@@ -6,16 +6,6 @@ import { sanitizeLogData } from '../src/utils/logger.js';
 import { sanitizeNoSqlInput } from '../src/middlewares/sanitize.middleware.js';
 import { createRateLimiter } from '../src/middlewares/rate-limit.middleware.js';
 import { User } from '../src/models/user.model.js';
-import * as databaseModule from '../src/config/database.js';
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import request from 'supertest';
-import mongoose from 'mongoose';
-import app from '../src/app.js';
-import { sanitizeLogData } from '../src/utils/logger.js';
-import { sanitizeNoSqlInput } from '../src/middlewares/sanitize.middleware.js';
-import { createRateLimiter } from '../src/middlewares/rate-limit.middleware.js';
-import { User } from '../src/models/user.model.js';
 import { Booking } from '../src/models/booking.model.js';
 import { Conversation } from '../src/models/conversation.model.js';
 import { UserService } from '../src/services/user.service.js';
@@ -51,7 +41,7 @@ describe('Phase 8 — Production Readiness & Deployment Hardening', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data).status = 'live';
+      expect(res.body.data.status).toBe('live');
       expect(typeof res.body.data.uptime).toBe('number');
     });
 
@@ -223,7 +213,10 @@ describe('Phase 8 — Production Readiness & Deployment Hardening', () => {
       expect(mockUser.isActive).toBe(false);
       expect(mockUser.deletedAt).toBeInstanceOf(Date);
       expect(Booking.updateMany).toHaveBeenCalledWith(
-        { user: mockUser._id, status: BOOKING_STATUSES.CONFIRMED },
+        {
+          user: mockUser._id,
+          status: { $in: [BOOKING_STATUSES.CONFIRMED, BOOKING_STATUSES.PENDING_PAYMENT] },
+        },
         { $set: { status: BOOKING_STATUSES.CANCELLED, cancelledAt: expect.any(Date) } }
       );
 

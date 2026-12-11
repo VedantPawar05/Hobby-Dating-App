@@ -51,7 +51,11 @@ async function upsertSeedEvent(eventData) {
     return { event: existing, created: false };
   }
 
-  const event = await Event.create(eventData);
+  const event = new Event(eventData);
+  if (event.status === EVENT_STATUSES.PUBLISHED) {
+    event.$locals = { ...(event.$locals || {}), adminApprovedPublish: true };
+  }
+  await event.save();
   return { event, created: true };
 }
 

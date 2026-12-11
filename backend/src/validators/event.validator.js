@@ -68,7 +68,10 @@ export const createEventSchema = z
       .optional()
       .default(0),
     status: z
-      .enum([EVENT_STATUSES.DRAFT, EVENT_STATUSES.PENDING, EVENT_STATUSES.PUBLISHED])
+      .enum([EVENT_STATUSES.DRAFT, EVENT_STATUSES.PENDING], {
+        error: () =>
+          'Organizers can only create events in draft or pending review status',
+      })
       .optional()
       .default(EVENT_STATUSES.DRAFT),
   })
@@ -118,7 +121,12 @@ export const updateEventSchema = z
       .optional(),
     capacity: z.number().int().min(1).optional(),
     price: z.number().min(0).optional(),
-    status: z.enum(ALLOWED_EVENT_STATUSES).optional(),
+    status: z
+      .enum([EVENT_STATUSES.DRAFT, EVENT_STATUSES.PENDING, EVENT_STATUSES.CANCELLED], {
+        error: () =>
+          'Event updates can only transition status to draft, pending, or cancelled',
+      })
+      .optional(),
   })
   .strict('Unpermitted fields provided for event update')
   .refine(

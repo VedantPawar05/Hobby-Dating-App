@@ -34,10 +34,17 @@ export async function authenticate(req, res, next) {
     const decoded = verifyToken(token);
 
     const user = await User.findById(decoded.id);
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.deletedAt) {
       return ApiResponse.error(res, {
         statusCode: 401,
         message: 'User account not found or deactivated.',
+      });
+    }
+
+    if (typeof user.hasTokenBeenRevoked === 'function' && user.hasTokenBeenRevoked(decoded)) {
+      return ApiResponse.error(res, {
+        statusCode: 401,
+        message: 'Session has been invalidated. Please log in again.',
       });
     }
 
@@ -84,7 +91,12 @@ export async function optionalAuthenticate(req, res, next) {
   try {
     const decoded = verifyToken(token);
     const user = await User.findById(decoded.id);
-    if (user && user.isActive) {
+    if (
+      user &&
+      user.isActive &&
+      !user.deletedAt &&
+      !(typeof user.hasTokenBeenRevoked === 'function' && user.hasTokenBeenRevoked(decoded))
+    ) {
       req.user = user;
     }
   } catch {

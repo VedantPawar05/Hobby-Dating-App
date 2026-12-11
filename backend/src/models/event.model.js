@@ -141,6 +141,34 @@ eventSchema.pre('validate', function (next) {
   next();
 });
 
+/**
+ * Database-level safeguard ensuring events can only transition to 'published'
+ * through authorized admin approval workflows.
+ */
+eventSchema.pre('save', function (next) {
+  if (
+    this.isModified('status') &&
+    this.status === EVENT_STATUSES.PUBLISHED &&
+    !this.$locals?.adminApprovedPublish
+  ) {
+    const err = new Error('Forbidden: Only authorized admins can approve and publish events');
+    err.statusCode = 403;
+    return next(err);
+  }
+  return next();
+});
+
+eventSchema.pre('findOneAndUpdate', function (next) {
+  const update = this.getUpdate() || {};
+  const nextStatus = update.status || update.$set?.status;
+  if (nextStatus === EVENT_STATUSES.PUBLISHED && !this.getOptions()?.adminApprovedPublish) {
+    const err = new Error('Forbidden: Only authorized admins can approve and publish events');
+    err.statusCode = 403;
+    return next(err);
+  }
+  return next();
+});
+
 export const Event = mongoose.model('Event', eventSchema);
 export default Event;
 

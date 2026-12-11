@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import { GENDERS, ALLOWED_ROLES } from '../constants/user.constants.js';
+import {
+  GENDERS,
+  ALLOWED_ROLES,
+  CONNECTION_PREFERENCES,
+  SUPPORTED_INTERESTS,
+  normalizeGender,
+  normalizeConnectionPreference,
+} from '../constants/user.constants.js';
 
 export const updateProfileSchema = z
   .object({
@@ -16,16 +23,27 @@ export const updateProfileSchema = z
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters')
       .optional(),
-    gender: z
-      .enum(GENDERS, {
-        error: () => `Gender must be one of: ${GENDERS.join(', ')}`,
-      })
-      .or(z.literal(''))
-      .optional()
-      .nullable()
-      .transform((val) => (val === '' ? null : val)),
+    gender: z.preprocess(
+      (val) => (val === '' ? null : typeof val === 'string' ? normalizeGender(val) : val),
+      z
+        .enum(GENDERS, {
+          error: () => `Gender must be one of: ${GENDERS.join(', ')}`,
+        })
+        .nullable()
+        .optional()
+    ),
+    connectionPreference: z.preprocess(
+      (val) => (typeof val === 'string' ? normalizeConnectionPreference(val) : val),
+      z
+        .enum(CONNECTION_PREFERENCES, {
+          error: () =>
+            `Connection preference must be one of: ${CONNECTION_PREFERENCES.join(', ')}`,
+        })
+        .optional()
+    ),
     bio: z
       .string()
+      .trim()
       .max(500, 'Bio cannot exceed 500 characters')
       .optional(),
     profilePicture: z
@@ -54,10 +72,21 @@ export const updateProfileSchema = z
         { message: 'Users must be at least 18 years of age' }
       )
       .optional(),
-    interests: z
-      .array(z.string().trim().min(1).max(50))
-      .max(20, 'Cannot select more than 20 interests')
-      .optional(),
+    interests: z.preprocess(
+      (val) =>
+        Array.isArray(val)
+          ? [...new Set(val.map((item) => String(item).trim().toLowerCase()).filter(Boolean))]
+          : val,
+      z
+        .array(
+          z.enum(SUPPORTED_INTERESTS, {
+            error: () =>
+              `Each interest must be one of the supported values: ${SUPPORTED_INTERESTS.join(', ')}`,
+          })
+        )
+        .max(20, 'Cannot select more than 20 interests')
+        .optional()
+    ),
     privacy: z
       .object({
         profileVisibility: z.enum(['public', 'members_only', 'matches_only']).optional(),
@@ -65,6 +94,7 @@ export const updateProfileSchema = z
         showCity: z.boolean().optional(),
         allowDiscovery: z.boolean().optional(),
       })
+      .strict('Unrecognized fields in privacy settings')
       .optional(),
   })
   .strict('Unrecognized fields are not permitted in profile updates');

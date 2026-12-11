@@ -1,6 +1,14 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { USER_ROLES, ALLOWED_ROLES, GENDERS } from '../constants/user.constants.js';
+import {
+  USER_ROLES,
+  ALLOWED_ROLES,
+  GENDERS,
+  CONNECTION_PREFERENCES,
+  SUPPORTED_INTERESTS,
+  normalizeGender,
+  normalizeConnectionPreference,
+} from '../constants/user.constants.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -35,11 +43,24 @@ const userSchema = new mongoose.Schema(
     },
     gender: {
       type: String,
+      set: (val) => (val === null || val === undefined || val === '' ? null : normalizeGender(val)),
       enum: {
         values: GENDERS,
         message: '{VALUE} is not a valid gender option',
       },
       default: null,
+    },
+    connectionPreference: {
+      type: String,
+      set: (val) =>
+        val === null || val === undefined || val === ''
+          ? 'Both'
+          : normalizeConnectionPreference(val),
+      enum: {
+        values: CONNECTION_PREFERENCES,
+        message: '{VALUE} is not a valid connection preference',
+      },
+      default: 'Both',
     },
     city: {
       type: String,
@@ -61,6 +82,18 @@ const userSchema = new mongoose.Schema(
     interests: {
       type: [String],
       default: [],
+      set: (arr) =>
+        Array.isArray(arr)
+          ? [...new Set(arr.map((item) => String(item).trim().toLowerCase()).filter(Boolean))]
+          : [],
+      validate: {
+        validator(arr) {
+          if (!Array.isArray(arr)) return false;
+          if (arr.length > 20) return false;
+          return arr.every((item) => SUPPORTED_INTERESTS.includes(item));
+        },
+        message: 'Interests must be a list of up to 20 supported hobby values',
+      },
     },
     role: {
       type: String,
@@ -99,6 +132,43 @@ const userSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    emailVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+    emailVerificationTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    emailVerificationExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    passwordResetTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
@@ -106,6 +176,10 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform(doc, ret) {
         delete ret.password;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpiresAt;
+        delete ret.emailVerificationTokenHash;
+        delete ret.emailVerificationExpiresAt;
         delete ret.__v;
         return ret;
       },
@@ -113,6 +187,10 @@ const userSchema = new mongoose.Schema(
     toObject: {
       transform(doc, ret) {
         delete ret.password;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpiresAt;
+        delete ret.emailVerificationTokenHash;
+        delete ret.emailVerificationExpiresAt;
         delete ret.__v;
         return ret;
       },
@@ -150,12 +228,35 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 };
 
 /**
- * Returns a safe representation of the user object excluding password.
+ * Returns whether a decoded JWT token has been invalidated by logout, password change/reset,
+ * suspension, deactivation, or account deletion.
+ *
+ * @param {{ tv?: number, iat?: number }} decoded
+ * @returns {boolean}
+ */
+userSchema.methods.hasTokenBeenRevoked = function (decoded) {
+  if (!decoded) return true;
+  const currentVersion = Number(this.tokenVersion || 0);
+  if (currentVersion > 0 && decoded.tv !== currentVersion) {
+    return true;
+  }
+  if (typeof decoded.tv === 'number' && decoded.tv !== currentVersion) {
+    return true;
+  }
+  return false;
+};
+
+/**
+ * Returns a safe representation of the user object excluding password and internal tokens.
  * @returns {Record<string, any>}
  */
 userSchema.methods.toSafeObject = function () {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.passwordResetTokenHash;
+  delete obj.passwordResetExpiresAt;
+  delete obj.emailVerificationTokenHash;
+  delete obj.emailVerificationExpiresAt;
   delete obj.__v;
   return obj;
 };

@@ -14,6 +14,7 @@ import {
   deleteAccountSchema,
 } from '../validators/user.validator.js';
 import { userSafetyRateLimiter } from '../middlewares/rate-limit.middleware.js';
+import { uploadProfilePhotoMiddleware } from '../middlewares/upload.middleware.js';
 import { USER_ROLES } from '../constants/user.constants.js';
 import { ApiResponse } from '../utils/api-response.js';
 
@@ -26,6 +27,13 @@ router.patch(
   authenticate,
   validateRequest(updateProfileSchema),
   UserController.updateProfile
+);
+router.post(
+  '/profile/photo',
+  authenticate,
+  userSafetyRateLimiter,
+  uploadProfilePhotoMiddleware,
+  UserController.uploadProfilePhoto
 );
 router.get('/profile/completion', authenticate, UserController.getProfileCompletion);
 

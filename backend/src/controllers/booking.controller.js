@@ -4,18 +4,28 @@ import { ApiResponse } from '../utils/api-response.js';
 export class BookingController {
   /**
    * Registers user for an event with atomic concurrency checks.
+   * Free events confirm immediately; paid events initialize a dummy payment order.
    */
   static async createBooking(req, res, next) {
     try {
-      const booking = await BookingService.createBooking(
+      const idempotencyKey =
+        req.headers['x-idempotency-key'] || req.body?.idempotencyKey || null;
+      const checkout = await BookingService.createBookingCheckout(
         req.user._id,
-        req.params.eventId
+        req.params.eventId,
+        { idempotencyKey }
       );
 
       return ApiResponse.success(res, {
-        statusCode: 201,
-        message: 'Event booked successfully',
-        data: { booking },
+        statusCode: checkout.idempotent ? 200 : 201,
+        message: checkout.requiresPayment
+          ? 'Booking reserved. Complete simulated payment to confirm.'
+          : 'Event booked successfully',
+        data: {
+          booking: checkout.booking,
+          requiresPayment: checkout.requiresPayment,
+          payment: checkout.payment,
+        },
       });
     } catch (error) {
       next(error);
@@ -23,7 +33,7 @@ export class BookingController {
   }
 
   /**
-   * Cancels a confirmed booking.
+   * Cancels a confirmed or pending-payment booking and triggers simulated refund if paid.
    */
   static async cancelBooking(req, res, next) {
     try {
@@ -34,7 +44,10 @@ export class BookingController {
 
       return ApiResponse.success(res, {
         statusCode: 200,
-        message: 'Booking cancelled successfully',
+        message:
+          booking.refundStatus === 'refunded'
+            ? 'Booking cancelled and simulated refund processed'
+            : 'Booking cancelled successfully',
         data: { booking },
       });
     } catch (error) {

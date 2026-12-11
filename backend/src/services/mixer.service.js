@@ -155,30 +155,36 @@ export class MixerService {
     const windowInfo = getMixerWindow(event);
     assertMixerWindowActive(windowInfo);
 
+    const blockedUserIds = await BlockService.getBlockedRelationshipUserIds(userId);
+    const blockedSet = new Set(blockedUserIds.map((id) => id.toString()));
+
     const attendeeQuery = {
       event: eventId,
       status: BOOKING_STATUSES.CONFIRMED,
       checkedIn: true,
-      user: { $ne: userId },
+      user:
+        blockedUserIds.length > 0
+          ? { $nin: [userId, ...blockedUserIds] }
+          : { $ne: userId },
     };
 
     const skip = (page - 1) * limit;
 
-    const [verifiedBookings, total, myTags, blockedUserIds] = await Promise.all([
+    const [verifiedBookings, total, myTags] = await Promise.all([
       Booking.find(attendeeQuery)
         .sort({ checkedInAt: 1, bookedAt: 1 })
         .skip(skip)
         .limit(limit)
-        .populate('user', 'fullName city gender bio interests profilePicture isActive'),
+        .populate(
+          'user',
+          'fullName city gender connectionPreference bio interests profilePicture isActive deletedAt privacy'
+        ),
       Booking.countDocuments(attendeeQuery),
       MixerTag.find({
         event: eventId,
         fromUser: userId,
       }).select('toUser createdAt'),
-      BlockService.getBlockedRelationshipUserIds(userId),
     ]);
-
-    const blockedSet = new Set(blockedUserIds.map((id) => id.toString()));
 
     const taggedSet = new Map(
       myTags.map((tag) => [tag.toUser.toString(), tag.createdAt])
@@ -189,19 +195,24 @@ export class MixerService {
         (booking) =>
           booking.user &&
           booking.user.isActive !== false &&
+          !booking.user.deletedAt &&
+          booking.user.privacy?.allowDiscovery !== false &&
           !blockedSet.has(booking.user._id.toString())
       )
       .map((booking) => {
         const profile = booking.user;
         const taggedAt = taggedSet.get(profile._id.toString()) || null;
+        const showCity = profile.privacy?.showCity !== false;
+        const showInterests = profile.privacy?.showInterests !== false;
 
         return {
           _id: profile._id,
           fullName: profile.fullName,
-          city: profile.city,
+          city: showCity ? profile.city : undefined,
           gender: profile.gender,
+          connectionPreference: profile.connectionPreference || 'Both',
           bio: profile.bio,
-          interests: profile.interests || [],
+          interests: showInterests ? profile.interests || [] : [],
           profilePicture: profile.profilePicture || null,
           taggedByMe: Boolean(taggedAt),
           taggedAt,
@@ -247,9 +258,15 @@ export class MixerService {
       user: toUserId,
       status: BOOKING_STATUSES.CONFIRMED,
       checkedIn: true,
-    }).populate('user', 'isActive');
+    }).populate('user', 'isActive deletedAt privacy');
 
-    if (!targetBooking || !targetBooking.user || targetBooking.user.isActive === false) {
+    if (
+      !targetBooking ||
+      !targetBooking.user ||
+      targetBooking.user.isActive === false ||
+      targetBooking.user.deletedAt ||
+      targetBooking.user.privacy?.allowDiscovery === false
+    ) {
       throw createHttpError(
         'Target user is not a verified attendee of this event',
         400

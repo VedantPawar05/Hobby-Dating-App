@@ -19,6 +19,10 @@ The platform utilizes separated deployments for the Next.js frontend and the Nod
 | `JWT_SECRET` | Secret key for signing auth tokens | Must be a cryptographically random string (min 32 characters). Boot will fail fast in production if set to the dev default. |
 | `JWT_EXPIRES_IN` | Access token lifespan | Default `15m` to limit replay attack windows. |
 | `COOKIE_SECRET` | Secret key for signing cookies | High-entropy string (min 32 characters). Boot will fail fast in production if set to default. |
+| `EMAIL_PROVIDER` | Transactional mail driver | Set to `resend` in production (`console` for local development). |
+| `EMAIL_API_KEY` | Transactional mail provider API key | Required in production when `EMAIL_PROVIDER=resend`. Never commit to git. |
+| `EMAIL_FROM` | Sender identity for reset/verify mails | Verified domain sender (e.g. `"Hobby Dating <no-reply@hobbydating.app>"`). |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Profile image storage credentials | Set in Render env vars to enable `POST /api/users/profile/photo` without storing binaries in MongoDB. |
 | `ADMIN_EMAIL` | Initial administrator email | Set during initial deployment seed. |
 | `ADMIN_PASSWORD` | Initial administrator password | Temporary bootstrap password. Must be rotated immediately after seeding. |
 
@@ -226,7 +230,7 @@ module.exports = {
 
 - [x] **Rate Limiting**: Authentication (`25 req/15m`), Bookings (`40 req/15m`), Organizer Applications (`10 req/15m`), Reports (`10 req/15m`), Account Security (`15 req/15m`), Messages (`60 req/1m`), QR Scans (`180 req/15m`).
 - [x] **NoSQL Injection Defense**: Recursive `noSqlSanitizer` strips query operator keys (`$` and `.`) from all request bodies, params, and queries.
-- [x] **XSS Sanitization**: HTML escaping on chat message payloads; Helmet security headers (nosniff, frameguard, HSTS).
+- [x] **XSS & Content Normalization**: Chat messages are validated and control-character stripped as clean plain text (no double HTML escaping) for safe React JSX rendering; Helmet security headers (`nosniff`, `frameguard`, `HSTS`) enabled.
 - [x] **CORS Enforcement**: Exact origin matching with regex and array support; wildcards prohibited on authenticated endpoints.
 - [x] **Structured Logging**: Automatic masking of passwords, JWT tokens, cookies, secrets, and private chat content. Stack traces suppressed in production responses.
 - [x] **Socket Authorization**: Server-side JWT authentication on connection and room-membership verification on all conversation join/typing events.

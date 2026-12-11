@@ -21,7 +21,9 @@ export function initSocketServer(httpServer) {
       origin(origin, callback) {
         if (!origin) return callback(null, true);
         const normalizedOrigin = origin.replace(/\/+$/, '');
-        if (allowedOrigins.includes('*') || allowedOrigins.includes(normalizedOrigin)) {
+        const isWildcardAllowed =
+          env.NODE_ENV !== 'production' && allowedOrigins.includes('*');
+        if (isWildcardAllowed || allowedOrigins.includes(normalizedOrigin)) {
           return callback(null, true);
         }
         return callback(new Error(`Origin ${origin} is not allowed by CORS`));
@@ -60,8 +62,13 @@ export function initSocketServer(httpServer) {
       }
 
       const user = await User.findById(decoded.id);
-      if (!user || !user.isActive) {
-        return next(new Error('User account not found or deactivated.'));
+      if (
+        !user ||
+        !user.isActive ||
+        user.deletedAt ||
+        (typeof user.hasTokenBeenRevoked === 'function' && user.hasTokenBeenRevoked(decoded))
+      ) {
+        return next(new Error('Session expired or user account deactivated.'));
       }
 
       socket.user = user;
@@ -237,6 +244,16 @@ export function emitToConversation(conversationId, event, payload) {
 export function emitToUser(userId, event, payload) {
   if (io && userId) {
     io.to(`user:${userId.toString()}`).emit(event, payload);
+  }
+}
+
+/**
+ * Forcefully disconnects all active sockets belonging to a user (e.g., on logout, password change,
+ * suspension, deactivation, or permanent deletion).
+ */
+export function disconnectUserSockets(userId) {
+  if (io && userId) {
+    io.in(`user:${userId.toString()}`).disconnectSockets(true);
   }
 }
 
