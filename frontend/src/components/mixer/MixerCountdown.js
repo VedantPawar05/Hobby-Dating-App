@@ -40,19 +40,17 @@ export function MixerCountdown({ expiresAt, onExpire }) {
   }, [expiresAt, onExpire]);
 
   return (
-    <div className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 text-white">
-      <Clock className="w-4 h-4 shrink-0" />
-      <div className="text-left">
-        <p className="text-[10px] uppercase tracking-wider text-brand-100 font-semibold leading-none">
-          Window Closes In
-        </p>
-        <p className="text-sm font-mono font-bold tracking-wider mt-0.5">
-          {formatRemaining(remainingMs)}
-        </p>
-      </div>
+    <div className="inline-flex items-center gap-2">
+      <Clock className="w-4 h-4 text-warm-amber shrink-0" aria-hidden="true" />
+      <span className="font-label text-label-sm sm:text-label-md text-primary-95">
+        <span className="sm:hidden">Closes in:</span>
+        <span className="hidden sm:inline">Window Closes In:</span>
+      </span>
+      <span className="font-mono text-mono-md text-light-on-primary bg-primary-20 px-2.5 sm:px-3 py-1 rounded tabular-nums">
+        {formatRemaining(remainingMs)}
+      </span>
     </div>
   );
 }
 
 export default MixerCountdown;
-

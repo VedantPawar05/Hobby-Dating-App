@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Event — VibeMeet Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside class="w-64 shrink-0 bg-light-surface-container border-r border-light-outline-variant min-h-[1024px] hidden md:flex flex-col justify-between p-5" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <a href="../organizer-dashboard-desktop/OrganizerDashboardDesktop.html" class="inline-flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded bg-emerald-primary border border-deep-emerald flex items-center justify-center">
+            <svg class="w-4 h-4 text-light-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l7 11 7-11"></path></svg>
+          </div>
+          <div>
+            <span class="font-headline text-title-md font-extrabold text-charcoal-text block leading-none">VIBEMEET</span>
+            <span class="text-label-sm text-light-primary">Organizer Studio</span>
+          </div>
+        </a>
+        <nav aria-label="Organizer navigation" class="flex flex-col gap-1">
+          <a href="../organizer-dashboard-desktop/OrganizerDashboardDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i> Dashboard</a>
+          <a href="../event-management-desktop/EventManagementDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5"><i data-lucide="calendar" class="w-4 h-4" aria-hidden="true"></i> Event Management</a>
+          <a href="../create-event-desktop/CreateEventDesktop.html" class="px-3 py-2.5 rounded-md bg-sage-secondary text-deep-emerald font-label text-label-md inline-flex items-center gap-2.5"><i data-lucide="plus-circle" class="w-4 h-4" aria-hidden="true"></i> Create Event</a>
+          <a href="../attendee-management-desktop/AttendeeManagementDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5"><i data-lucide="users" class="w-4 h-4" aria-hidden="true"></i> Attendees</a>
+          <a href="../qr-checkin-desktop/QrCheckInDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5"><i data-lucide="qr-code" class="w-4 h-4" aria-hidden="true"></i> QR Check-In</a>
+        </nav>
+      </div>
+      <a href="../member-hub-desktop/MemberHubDesktop.html" class="px-3 py-2 rounded-md border border-light-outline text-charcoal-text text-label-md text-center">Switch to Member Hub</a>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-navbar-height bg-light-surface-container border-b border-light-outline-variant px-gutter-lg flex items-center justify-between">
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-charcoal-text">Create New Event</h1>
+        <a href="../event-management-desktop/EventManagementDesktop.html" class="text-label-md text-light-on-surface-variant hover:text-charcoal-text">Back to Events</a>
+      </header>
+
+      <main class="flex-1 p-gutter-lg max-w-4xl w-full flex flex-col gap-5">
+        <!-- Admin Moderation Notice (No direct publish) -->
+        <div role="status" class="flex items-start gap-3 p-4 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20">
+          <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="text-body-sm">
+            <strong>Admin Moderation Required:</strong> Organizers cannot publish events directly. Save as a draft or submit for admin approval before your event appears in Explore Events.
+          </div>
+        </div>
+
+        <form onsubmit="event.preventDefault(); document.getElementById(&#39;create-success&#39;).hidden=false;" class="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="md:col-span-2 flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Event Title * (3–120 chars)</span>
+            <input type="text" required minlength="3" maxlength="120" placeholder="e.g., Sunset Coastal Trail Run &amp; Tea" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Category *</span>
+            <select required class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+              <option value>Select category</option>
+              <option>Running</option>
+              <option>Hiking</option>
+              <option>Cooking</option>
+              <option>Climbing</option>
+              <option>Padel &amp; Racket</option>
+              <option>Arts &amp; Crafts</option>
+              <option>Board Games</option>
+              <option>Photography</option>
+              <option>Book Club</option>
+              <option>Wellness</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Activity Type (Optional)</span>
+            <input type="text" maxlength="100" placeholder="e.g., Casual 5K Social Pace" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="md:col-span-2 flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Description * (10–2000 chars)</span>
+            <textarea rows="4" required minlength="10" maxlength="2000" placeholder="Describe the meetup flow, skill level, and what to bring..." class="rounded border border-light-outline px-3.5 py-2.5 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"></textarea>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">City *</span>
+            <input type="text" required minlength="2" maxlength="100" placeholder="San Francisco" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Meeting Address *</span>
+            <input type="text" required minlength="3" maxlength="200" placeholder="Ferry Building Plaza, Embarcadero" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Start Date &amp; Time *</span>
+            <input type="datetime-local" required class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">End Date &amp; Time *</span>
+            <input type="datetime-local" required class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Capacity * (min 1)</span>
+            <input type="number" required min="1" value="12" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Price (USD, 0 for Free)</span>
+            <input type="number" min="0" step="0.01" value="0" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <label class="md:col-span-2 flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-charcoal-text">Cover Image URL (Optional)</span>
+            <input type="url" placeholder="https://example.com/cover.jpg" class="rounded border border-light-outline px-3.5 py-2 text-body-md focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          </label>
+
+          <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-light-outline-variant">
+            <button type="submit" class="px-5 py-2.5 rounded-md border border-light-outline text-charcoal-text font-label text-label-md">Save as Draft</button>
+            <button type="submit" class="px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg">Submit for Approval</button>
+          </div>
+        </form>
+
+        <div id="create-success" hidden role="status" class="p-4 rounded-lg bg-sage-secondary border border-emerald-primary text-deep-emerald flex items-center justify-between">
+          <span>Event submitted to admin moderation queue.</span>
+          <a href="../event-management-desktop/EventManagementDesktop.html" class="font-label text-label-md underline">View Event List</a>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

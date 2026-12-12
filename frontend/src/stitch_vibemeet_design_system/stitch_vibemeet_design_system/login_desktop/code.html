@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — VibeMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="max-w-5xl w-full mx-auto">
+      <a href="../homepage-desktop/HomepageDesktop.html" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="inline-flex items-center gap-2 px-3 py-2 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary font-label text-label-lg transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+        <span data-design-text-token="label-lg">Back to Home</span>
+      </a>
+    </div>
+
+    <main class="w-full max-w-md mx-auto my-auto py-gutter-lg">
+      <div class="bg-light-surface-container border border-light-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <!-- Brand Lockup -->
+        <div class="flex flex-col items-center text-center gap-3">
+          <div data-component-id="brand-lockup-compact" data-component-type="typography" data-component-variant="logo-compact" class="inline-flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-md bg-emerald-primary border border-deep-emerald flex items-center justify-center">
+              <svg class="w-5 h-5 text-light-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 7l7 11 7-11"></path>
+                <circle cx="12" cy="6" r="1.5" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </div>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-charcoal-text tracking-tight">VIBEMEET</span>
+          </div>
+          <div>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-charcoal-text">Welcome Back</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant mt-1">Sign in to view your QR passes, mixers, and matches.</p>
+          </div>
+        </div>
+
+        <!-- Demo State Switcher -->
+        <div class="flex items-center justify-center gap-2 p-1 rounded-md bg-light-surface border border-light-outline-variant">
+          <button type="button" onclick="setLoginState(&#39;default&#39;)" id="tab-default" class="px-3 py-1 rounded text-label-md bg-light-primary text-light-on-primary">Default</button>
+          <button type="button" onclick="setLoginState(&#39;error&#39;)" id="tab-error" class="px-3 py-1 rounded text-label-md text-light-on-surface-variant hover:text-charcoal-text">Error State</button>
+          <button type="button" onclick="setLoginState(&#39;loading&#39;)" id="tab-loading" class="px-3 py-1 rounded text-label-md text-light-on-surface-variant hover:text-charcoal-text">Loading</button>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="login-error-banner" role="alert" hidden class="flex items-start gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container">
+          <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true"></i>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Invalid email or password. Please check your credentials and try again.</span>
+        </div>
+
+        <form onsubmit="handleLoginSubmit(event)" novalidate class="flex flex-col gap-gutter-md">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Email</span>
+            <input id="login-email" type="email" required placeholder="you@example.com" class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+            <span id="login-email-error" role="alert" hidden data-design-text-token="body-sm" class="text-body-sm text-light-error">Enter a valid email address.</span>
+          </label>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <label for="login-password" data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Password</label>
+              <a href="../forgot-password-desktop/ForgotPasswordDesktop.html" class="text-label-md text-light-primary hover:underline"><span data-design-text-token="label-md">Forgot Password?</span></a>
+            </div>
+            <div class="relative flex items-center">
+              <input id="login-password" type="password" required placeholder="Enter your password" class="w-full rounded border border-light-outline bg-light-surface-container pl-3.5 pr-11 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+              <button type="button" onclick="togglePasswordVisibility()" aria-label="Show password" class="absolute right-2.5 p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text">
+                <i id="pw-eye-icon" data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+            <span id="login-pw-error" role="alert" hidden data-design-text-token="body-sm" class="text-body-sm text-light-error">Password is required.</span>
+          </div>
+
+          <button id="login-submit-btn" type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors">
+            <span id="login-btn-label" data-design-text-token="label-lg">Sign In</span>
+          </button>
+        </form>
+
+        <p data-design-text-token="body-md" class="text-center font-body text-body-md text-light-on-surface-variant pt-2 border-t border-light-outline-variant">
+          New to VibeMeet?
+          <a href="../register-desktop/RegisterDesktop.html" class="text-light-primary font-semibold hover:underline ml-1">Create Account</a>
+        </p>
+      </div>
+    </main>
+
+    <footer class="text-center py-2">
+      <a href="../safety-guidelines-desktop/SafetyGuidelinesDesktop.html" class="text-body-sm text-light-on-surface-variant hover:text-charcoal-text">Safety Guidelines</a>
+    </footer>
+  </div>
+
+  <script>
+    function togglePasswordVisibility() {
+      const input = document.getElementById('login-password');
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+    }
+    function setLoginState(state) {
+      const banner = document.getElementById('login-error-banner');
+      const btn = document.getElementById('login-submit-btn');
+      const label = document.getElementById('login-btn-label');
+      const emailErr = document.getElementById('login-email-error');
+      const pwErr = document.getElementById('login-pw-error');
+      banner.hidden = state !== 'error';
+      emailErr.hidden = state !== 'error';
+      pwErr.hidden = state !== 'error';
+      btn.disabled = state === 'loading';
+      btn.classList.toggle('opacity-80', state === 'loading');
+      label.textContent = state === 'loading' ? 'Signing In...' : 'Sign In';
+    }
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const pw = document.getElementById('login-password').value;
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      document.getElementById('login-email-error').hidden = emailOk;
+      document.getElementById('login-pw-error').hidden = pw.length > 0;
+      document.getElementById('login-error-banner').hidden = emailOk && pw.length > 0;
+    }
+  </script>
+
+
+</body></html>

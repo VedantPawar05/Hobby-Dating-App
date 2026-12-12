@@ -2,8 +2,25 @@
 
 import React, { useState } from 'react';
 import { userService } from '../../services/user.service.js';
-import Button from '../common/Button.js';
-import { Check, AlertCircle, Shield, Globe, Users, HeartHandshake, Eye } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+
+const VISIBILITY_OPTIONS = [
+  {
+    value: 'public',
+    label: 'Public',
+    description: 'Visible to all visitors',
+  },
+  {
+    value: 'members_only',
+    label: 'Members Only',
+    description: 'Signed-in attendees',
+  },
+  {
+    value: 'matches_only',
+    label: 'Matches Only',
+    description: 'Mutual matches only',
+  },
+];
 
 export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpdated }) {
   const [privacy, setPrivacy] = useState({
@@ -46,7 +63,7 @@ export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpda
       });
 
       if (response?.data?.profile) {
-        setSuccessMessage('Privacy settings updated successfully!');
+        setSuccessMessage('Privacy preferences saved.');
         if (onPrivacyUpdated) {
           onPrivacyUpdated(response.data.profile);
         }
@@ -59,159 +76,132 @@ export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpda
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-lg">
       {successMessage && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm flex items-center">
-          <Check className="w-4 h-4 mr-2 text-emerald-600 shrink-0" />
-          {successMessage}
+        <div
+          role="status"
+          className="flex items-center gap-3 px-4 py-3 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="text-body-md">{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm flex items-center">
-          <AlertCircle className="w-4 h-4 mr-2 text-red-600 shrink-0" />
-          {errorMessage}
+        <div
+          role="alert"
+          className="flex items-center gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="text-body-md">{errorMessage}</span>
         </div>
       )}
 
-      {/* Profile Visibility Options */}
       <div>
-        <label className="block mb-2 text-sm font-bold text-surface-900">
-          Who can see your profile?
-        </label>
-        <p className="text-xs text-surface-500 mb-4">
-          Control how much of your profile is discoverable across the platform. Note that your email address and password are never exposed to any member or public viewer.
+        <h2 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
+          Privacy Settings
+        </h2>
+        <p className="text-body-sm sm:text-body-md text-light-on-surface-variant mt-1">
+          Control who can see your profile, city, and interests across VibeMeet. Email and password
+          are never shared publicly.
         </p>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Public */}
-          <div
-            onClick={() => handleVisibilityChange('public')}
-            className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-              privacy.profileVisibility === 'public'
-                ? 'border-brand-600 bg-brand-50/40 text-brand-900 shadow-2xs'
-                : 'border-surface-200 hover:border-surface-300 bg-white text-surface-700'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <Globe className="w-4 h-4 text-brand-600" />
-              <span className="text-sm font-bold">Public</span>
-            </div>
-            <p className="text-xs text-surface-500 leading-relaxed">
-              Visible to all visitors and event attendees. Recommended for maximum mixer activity.
-            </p>
-          </div>
-
-          {/* Members Only */}
-          <div
-            onClick={() => handleVisibilityChange('members_only')}
-            className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-              privacy.profileVisibility === 'members_only'
-                ? 'border-brand-600 bg-brand-50/40 text-brand-900 shadow-2xs'
-                : 'border-surface-200 hover:border-surface-300 bg-white text-surface-700'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <Users className="w-4 h-4 text-brand-600" />
-              <span className="text-sm font-bold">Members Only</span>
-            </div>
-            <p className="text-xs text-surface-500 leading-relaxed">
-              Visible only to signed-in, authenticated members on Hobby Dating.
-            </p>
-          </div>
-
-          {/* Matches Only */}
-          <div
-            onClick={() => handleVisibilityChange('matches_only')}
-            className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-              privacy.profileVisibility === 'matches_only'
-                ? 'border-brand-600 bg-brand-50/40 text-brand-900 shadow-2xs'
-                : 'border-surface-200 hover:border-surface-300 bg-white text-surface-700'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <HeartHandshake className="w-4 h-4 text-brand-600" />
-              <span className="text-sm font-bold">Matches Only</span>
-            </div>
-            <p className="text-xs text-surface-500 leading-relaxed">
-              Your profile is hidden until you and another attendee form a verified mutual match.
-            </p>
-          </div>
+      {/* Profile Visibility */}
+      <div className="flex flex-col gap-2.5">
+        <span className="font-label text-label-md text-charcoal-text">Profile Visibility</span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          {VISIBILITY_OPTIONS.map((opt) => {
+            const active = privacy.profileVisibility === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => handleVisibilityChange(opt.value)}
+                aria-pressed={active}
+                className={`text-left rounded-lg p-3.5 sm:p-4 flex flex-col gap-1 transition-colors cursor-pointer ${
+                  active
+                    ? 'border-2 border-emerald-primary bg-sage-secondary'
+                    : 'border border-light-outline-variant bg-light-surface-container hover:border-emerald-primary/60'
+                }`}
+              >
+                <span
+                  className={`font-title text-title-md ${
+                    active ? 'text-deep-emerald' : 'text-charcoal-text'
+                  }`}
+                >
+                  {opt.label}
+                </span>
+                <span
+                  className={`text-body-sm ${
+                    active ? 'text-deep-emerald' : 'text-light-on-surface-variant'
+                  }`}
+                >
+                  {opt.description}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Field Granular Privacy Toggles */}
-      <div className="space-y-4 pt-4 border-t border-surface-200">
-        <h4 className="text-sm font-bold text-surface-900">Information Privacy & Discovery</h4>
-
-        {/* Show City */}
-        <div className="flex items-center justify-between p-3.5 bg-surface-50/70 rounded-xl border border-surface-200/80">
+      {/* Toggles matching PrivacySettingsDesktop & Mobile */}
+      <div className="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-lg">
+        <label className="flex items-center justify-between gap-4 p-3.5 sm:p-4 cursor-pointer">
           <div>
-            <p className="text-sm font-semibold text-surface-800">Display Home City</p>
-            <p className="text-xs text-surface-500">Allow other attendees to see your location on your public card.</p>
+            <p className="font-title text-title-md text-charcoal-text">Show City</p>
+            <p className="text-body-sm text-light-on-surface-variant">
+              Display your home city on attendee and match cards
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleToggle('showCity')}
-            className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-              privacy.showCity ? 'bg-brand-600' : 'bg-surface-300'
-            }`}
-          >
-            <div
-              className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                privacy.showCity ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
+          <input
+            type="checkbox"
+            checked={privacy.showCity}
+            onChange={() => handleToggle('showCity')}
+            className="w-5 h-5 rounded accent-light-primary text-light-primary focus:ring-emerald-primary shrink-0 cursor-pointer"
+          />
+        </label>
 
-        {/* Show Interests */}
-        <div className="flex items-center justify-between p-3.5 bg-surface-50/70 rounded-xl border border-surface-200/80">
+        <label className="flex items-center justify-between gap-4 p-3.5 sm:p-4 cursor-pointer">
           <div>
-            <p className="text-sm font-semibold text-surface-800">Display Hobbies & Interests</p>
-            <p className="text-xs text-surface-500">Showcase your tagged sports and activities to prospective matches.</p>
+            <p className="font-title text-title-md text-charcoal-text">Show Interests</p>
+            <p className="text-body-sm text-light-on-surface-variant">
+              Display your selected hobby tags in the 24-hour mixer
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleToggle('showInterests')}
-            className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-              privacy.showInterests ? 'bg-brand-600' : 'bg-surface-300'
-            }`}
-          >
-            <div
-              className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                privacy.showInterests ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
+          <input
+            type="checkbox"
+            checked={privacy.showInterests}
+            onChange={() => handleToggle('showInterests')}
+            className="w-5 h-5 rounded accent-light-primary text-light-primary focus:ring-emerald-primary shrink-0 cursor-pointer"
+          />
+        </label>
 
-        {/* Allow Discovery */}
-        <div className="flex items-center justify-between p-3.5 bg-surface-50/70 rounded-xl border border-surface-200/80">
+        <label className="flex items-center justify-between gap-4 p-3.5 sm:p-4 cursor-pointer">
           <div>
-            <p className="text-sm font-semibold text-surface-800">Allow Community Discovery</p>
-            <p className="text-xs text-surface-500">Include your card in member discovery and mixer recommendations.</p>
+            <p className="font-title text-title-md text-charcoal-text">Allow Discovery</p>
+            <p className="text-body-sm text-light-on-surface-variant">
+              Appear in the 24-hour post-event mixer after QR check-in
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleToggle('allowDiscovery')}
-            className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-              privacy.allowDiscovery ? 'bg-brand-600' : 'bg-surface-300'
-            }`}
-          >
-            <div
-              className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                privacy.allowDiscovery ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
+          <input
+            type="checkbox"
+            checked={privacy.allowDiscovery}
+            onChange={() => handleToggle('allowDiscovery')}
+            className="w-5 h-5 rounded accent-light-primary text-light-primary focus:ring-emerald-primary shrink-0 cursor-pointer"
+          />
+        </label>
       </div>
 
-      <div className="pt-2 flex justify-end">
-        <Button type="submit" variant="primary" loading={saving}>
-          Save Privacy Preferences
-        </Button>
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-60"
+        >
+          {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+          <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+        </button>
       </div>
     </form>
   );

@@ -3,34 +3,43 @@
 import React from 'react';
 
 const STATUS_STYLES = {
-  active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  checked_in: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  suspended: 'bg-red-50 text-red-700 border-red-200',
-  published: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  pending: 'bg-amber-50 text-amber-800 border-amber-200',
-  draft: 'bg-slate-100 text-slate-700 border-slate-200',
-  rejected: 'bg-red-50 text-red-700 border-red-200',
-  cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
-  completed: 'bg-blue-50 text-blue-700 border-blue-200',
-  open: 'bg-amber-50 text-amber-800 border-amber-200',
-  under_review: 'bg-blue-50 text-blue-700 border-blue-200',
-  resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  dismissed: 'bg-slate-100 text-slate-700 border-slate-200',
-  admin: 'bg-purple-50 text-purple-700 border-purple-200',
-  organizer: 'bg-brand-50 text-brand-700 border-brand-200',
-  user: 'bg-slate-100 text-slate-700 border-slate-200',
+  active: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
+  approved: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
+  confirmed: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
+  checked_in: 'bg-sage-secondary text-deep-emerald border-emerald-primary/40',
+  published: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
+  resolved: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
+  pending: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/60',
+  pending_payment: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/60',
+  open: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/60',
+  suspended: 'bg-light-error-container text-light-on-error-container border-light-error/30',
+  rejected: 'bg-light-error-container text-light-on-error-container border-light-error/30',
+  failed: 'bg-light-error-container text-light-on-error-container border-light-error/30',
+  cancelled: 'bg-coral-95 text-coral-20 border-coral-match/40',
+  succeeded: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
+  not_required: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
+  refunded: 'bg-sage-secondary text-deep-emerald border-emerald-primary/40',
+  none: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
+  unavailable: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
+  draft: 'bg-light-surface text-charcoal-text border-light-outline-variant',
+  dismissed: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
+  completed: 'bg-sage-secondary text-primary-30 border-light-outline',
+  under_review: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/50',
+  admin: 'bg-coral-95 text-coral-20 border-coral-match/40',
+  organizer: 'bg-sage-secondary text-deep-emerald border-light-outline-variant',
+  user: 'bg-light-surface text-charcoal-text border-light-outline-variant',
 };
 
 export function StatusBadge({ value, label }) {
   const key = String(value || '').toLowerCase();
-  const style = STATUS_STYLES[key] || 'bg-slate-100 text-slate-700 border-slate-200';
+  const style =
+    STATUS_STYLES[key] ||
+    'bg-light-surface text-charcoal-text border-light-outline-variant';
   const display = label || String(value || '').replace(/_/g, ' ');
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${style}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm border capitalize ${style}`}
     >
       {display}
     </span>
@@ -38,4 +47,3 @@ export function StatusBadge({ value, label }) {
 }
 
 export default StatusBadge;
-

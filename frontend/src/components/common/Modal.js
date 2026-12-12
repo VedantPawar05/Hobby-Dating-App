@@ -22,21 +22,25 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
+      {/* Subtle high-contrast scrim (no blur per VibeMeet design system) */}
       <div
-        className="fixed inset-0 bg-surface-900/40 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-charcoal-text/40 transition-opacity duration-surface-enter"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-2xl shadow-xl border border-surface-100 z-10 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-150`}
+        role="dialog"
+        aria-modal="true"
+        className={`relative w-full ${maxWidth} bg-light-surface-container rounded-xl shadow-[0_16px_36px_-8px_rgba(23,35,31,0.14)] border border-light-outline-variant z-10 overflow-hidden`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-surface-100">
-          <h3 className="text-base font-semibold text-surface-900">{title}</h3>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-light-outline-variant">
+          <h3 className="font-title text-title-md text-charcoal-text">{title}</h3>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-surface-400 hover:text-surface-600 hover:bg-surface-100 transition-colors"
+            aria-label="Close modal"
+            className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

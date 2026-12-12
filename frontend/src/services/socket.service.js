@@ -12,11 +12,13 @@ export function getSocket() {
 
   const token = localStorage.getItem('token');
   if (!token) {
-    if (socketInstance) {
-      socketInstance.disconnect();
-      socketInstance = null;
-    }
+    disconnectSocket();
     return null;
+  }
+
+  // If the stored auth token changed (e.g. re-login in SPA), replace the stale socket
+  if (socketInstance && socketInstance.auth?.token !== token) {
+    disconnectSocket();
   }
 
   if (!socketInstance) {
@@ -38,8 +40,17 @@ export function getSocket() {
 }
 
 export function disconnectSocket() {
-  if (socketInstance) {
-    socketInstance.disconnect();
-    socketInstance = null;
+  if (!socketInstance) {
+    return;
+  }
+
+  const instance = socketInstance;
+  socketInstance = null;
+
+  if (typeof instance.removeAllListeners === 'function') {
+    instance.removeAllListeners();
+  }
+  if (typeof instance.disconnect === 'function') {
+    instance.disconnect();
   }
 }

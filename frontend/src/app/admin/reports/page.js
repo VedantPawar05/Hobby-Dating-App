@@ -112,21 +112,21 @@ export default function AdminReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-surface-900">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary-20">
           Reports &amp; Moderation
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Review submitted user/event reports and inspect the persistent admin moderation audit log.
+        <p className="text-sm text-primary-30 mt-1">
+          Review submitted user, event, and message reports alongside the persistent audit trail.
         </p>
       </div>
 
       {/* Active Reporting Notice */}
-      <div className="p-3.5 rounded-xl bg-surface-100 border border-surface-200 text-xs text-slate-700 flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
+      <div className="p-3.5 rounded-xl bg-light-surface-container border border-light-outline-variant text-xs text-primary-30 flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-emerald-primary shrink-0 mt-0.5" />
         <div>
-          <span className="font-semibold">Moderation Reporting Pipeline Active:</span>{' '}
+          <span className="font-semibold text-primary-20">Safety Reporting Pipeline Active:</span>{' '}
           {dependencyNote ||
-            'Member-submitted reports for suspicious users and events appear below for triage and resolution.'}
+            'Member-submitted reports for accounts, events, and chat messages appear below for triage and resolution.'}
         </div>
       </div>
 
@@ -134,8 +134,8 @@ export default function AdminReportsPage() {
         <div
           className={`p-3.5 rounded-xl text-sm flex items-center ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border border-red-200 text-red-800'
+              ? 'bg-primary-95 border border-emerald-primary/30 text-deep-emerald'
+              : 'bg-light-error-container border border-light-error/30 text-light-on-error-container'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -148,16 +148,16 @@ export default function AdminReportsPage() {
       )}
 
       {/* Reports Queue */}
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <Card className="bg-light-surface-container border-light-outline-variant">
+        <CardHeader className="border-light-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-rose-600" />
-            <h2 className="text-base font-bold text-surface-900">Submitted Reports</h2>
+            <ShieldAlert className="w-4 h-4 text-coral-20" />
+            <h2 className="font-display text-base font-bold text-primary-20">Submitted Reports</h2>
           </div>
           <select
             value={reportFilter.status}
             onChange={(e) => setReportFilter({ status: e.target.value, page: 1 })}
-            className="px-3 py-1.5 text-xs border border-surface-200 rounded-lg bg-white"
+            className="px-3 py-1.5 text-xs bg-light-surface border border-light-outline-variant rounded-lg text-primary-20"
           >
             <option value="">All Statuses</option>
             <option value="open">Open</option>
@@ -166,12 +166,12 @@ export default function AdminReportsPage() {
             <option value="dismissed">Dismissed</option>
           </select>
         </CardHeader>
-        <CardBody>
+        <CardBody className="space-y-4">
           {reports.length === 0 ? (
             <EmptyState
               icon={ShieldAlert}
               title="No submitted reports"
-              description="No reports exist in the database yet. Once user-facing reporting endpoints are connected, incoming reports will appear here for review."
+              description="Reports submitted by members will appear here for administrative review."
             />
           ) : (
             <>
@@ -179,29 +179,31 @@ export default function AdminReportsPage() {
                 {reports.map((report) => (
                   <div
                     key={report._id}
-                    className="p-4 rounded-xl border border-surface-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl bg-light-surface border border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <StatusBadge value={report.status} />
                         <StatusBadge value={report.targetType} />
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-primary-40">
                           {formatDateTime(report.createdAt)}
                         </span>
                       </div>
-                      <p className="font-semibold text-sm text-surface-900">{report.reason}</p>
+                      <p className="font-semibold text-sm text-primary-20">{report.reason}</p>
                       {report.targetSummary && (
-                        <p className="text-xs font-medium text-brand-800">
+                        <p className="text-xs font-medium text-emerald-primary">
                           Target:{' '}
                           {report.targetType === 'event'
                             ? `${report.targetSummary.title} (${report.targetSummary.status})`
-                            : `${report.targetSummary.fullName} (${report.targetSummary.email})`}
+                            : report.targetType === 'message'
+                              ? `Message ${report.targetSummary._id || report.targetId}`
+                              : `${report.targetSummary.fullName} (${report.targetSummary.email})`}
                         </p>
                       )}
                       {report.details && (
-                        <p className="text-xs text-slate-600">{report.details}</p>
+                        <p className="text-xs text-primary-30">{report.details}</p>
                       )}
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-primary-40">
                         Reported by {report.reportedBy?.fullName || 'Member'}
                       </p>
                     </div>
@@ -269,12 +271,14 @@ export default function AdminReportsPage() {
       </Card>
 
       {/* Moderation Audit Log */}
-      <Card>
-        <CardHeader className="flex items-center gap-2">
-          <History className="w-4 h-4 text-brand-700" />
-          <h2 className="text-base font-bold text-surface-900">Moderation Action Log</h2>
+      <Card className="bg-light-surface-container border-light-outline-variant">
+        <CardHeader className="border-light-outline-variant/60 flex items-center gap-2">
+          <History className="w-4 h-4 text-emerald-primary" />
+          <h2 className="font-display text-base font-bold text-primary-20">
+            Moderation Action Log
+          </h2>
         </CardHeader>
-        <CardBody>
+        <CardBody className="space-y-4">
           {logs.length === 0 ? (
             <EmptyState
               icon={History}
@@ -283,10 +287,10 @@ export default function AdminReportsPage() {
             />
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead>
-                    <tr className="border-b border-surface-200 text-xs uppercase text-slate-500">
+                    <tr className="border-b border-light-outline-variant text-xs uppercase text-primary-40">
                       <th className="py-2.5 pr-4 font-semibold">Action</th>
                       <th className="py-2.5 px-4 font-semibold">Target</th>
                       <th className="py-2.5 px-4 font-semibold">Reason / Notes</th>
@@ -294,28 +298,48 @@ export default function AdminReportsPage() {
                       <th className="py-2.5 pl-4 font-semibold text-right">Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-surface-100">
+                  <tbody className="divide-y divide-light-outline-variant/60">
                     {logs.map((log) => (
-                      <tr key={log._id}>
-                        <td className="py-3 pr-4 font-semibold text-surface-900 capitalize">
+                      <tr key={log._id} className="hover:bg-light-surface/60">
+                        <td className="py-3 pr-4 font-semibold text-primary-20 capitalize">
                           {log.actionType.replace(/_/g, ' ')}
                         </td>
                         <td className="py-3 px-4">
                           <StatusBadge value={log.targetType} />
                         </td>
-                        <td className="py-3 px-4 text-slate-600 max-w-xs truncate">
+                        <td className="py-3 px-4 text-primary-30 max-w-xs truncate">
                           {log.reason || '—'}
                         </td>
-                        <td className="py-3 px-4 text-slate-600">
+                        <td className="py-3 px-4 text-primary-30">
                           {log.admin?.fullName || 'Admin'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-slate-500 whitespace-nowrap">
+                        <td className="py-3 pl-4 text-right text-primary-40 whitespace-nowrap">
                           {formatDateTime(log.createdAt)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="md:hidden space-y-2.5">
+                {logs.map((log) => (
+                  <div
+                    key={log._id}
+                    className="p-3.5 rounded-xl bg-light-surface border border-light-outline-variant space-y-1.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-primary-20 capitalize">
+                        {log.actionType.replace(/_/g, ' ')}
+                      </span>
+                      <StatusBadge value={log.targetType} />
+                    </div>
+                    <p className="text-primary-30">{log.reason || '—'}</p>
+                    <p className="text-primary-40">
+                      {log.admin?.fullName || 'Admin'} • {formatDateTime(log.createdAt)}
+                    </p>
+                  </div>
+                ))}
               </div>
               <PaginationBar pagination={logsPagination} onPageChange={setLogsPage} />
             </>

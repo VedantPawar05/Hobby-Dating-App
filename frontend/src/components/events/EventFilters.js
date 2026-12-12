@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, MapPin, Filter, X, Calendar, Tag, DollarSign } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { EVENT_CATEGORIES, SORT_OPTIONS, PRICE_OPTIONS } from '../../constants/categories.js';
 
 export function EventFilters({ filters, onFilterChange, onReset }) {
   const [localSearch, setLocalSearch] = useState(filters.search || '');
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const debounceTimerRef = useRef(null);
 
-  // Synchronize local search state if parent resets or updates externally
   useEffect(() => {
     setLocalSearch(filters.search || '');
   }, [filters.search]);
@@ -32,162 +32,355 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
     onFilterChange('search', '');
   };
 
-  const hasActiveFilters =
-    Boolean(filters.search) ||
-    (Boolean(filters.category) && filters.category !== 'All') ||
-    Boolean(filters.city) ||
-    Boolean(filters.activityType) ||
-    (Boolean(filters.priceType) && filters.priceType !== 'all') ||
-    Boolean(filters.startDate) ||
-    Boolean(filters.endDate);
+  const activeAdvancedCount = [
+    filters.city,
+    filters.activityType,
+    filters.priceType && filters.priceType !== 'all' ? filters.priceType : '',
+    filters.startDate,
+    filters.endDate,
+  ].filter(Boolean).length;
 
   return (
-    <div className="bg-white border border-surface-200 rounded-2xl p-5 mb-8 shadow-sm space-y-4">
-      {/* Search, City & Sort Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        {/* Search Input with Debounce & Clear Action */}
-        <div className="md:col-span-5 relative">
-          <Search className="w-4 h-4 text-surface-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search activities by title, description, or activity..."
-            value={localSearch}
-            onChange={handleSearchChange}
-            className="w-full pl-10 pr-9 py-2.5 text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
-          />
-          {localSearch && (
+    <>
+      {/* Desktop Filter Card matching ExploreEventsDesktop.html */}
+      <section
+        aria-label="Event filters"
+        className="hidden md:flex bg-light-surface-container border border-light-outline-variant rounded-lg p-5 flex-col gap-4"
+      >
+        <div className="grid grid-cols-12 gap-3">
+          <div className="col-span-5 relative flex items-center">
+            <Search
+              className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              placeholder="Search activities, titles, or keywords..."
+              value={localSearch}
+              onChange={handleSearchChange}
+              className="w-full rounded border border-light-outline bg-light-surface-container pl-10 pr-8 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+            />
+            {localSearch && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="absolute right-2.5 text-light-on-surface-variant hover:text-charcoal-text"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="col-span-3">
+            <input
+              type="text"
+              placeholder="City (e.g. Mumbai)"
+              value={filters.city || ''}
+              onChange={(e) => onFilterChange('city', e.target.value)}
+              className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+            />
+          </div>
+
+          <div className="col-span-2">
+            <select
+              value={filters.priceType || 'all'}
+              onChange={(e) => onFilterChange('priceType', e.target.value)}
+              aria-label="Price filter"
+              className="w-full rounded border border-light-outline bg-light-surface-container px-3 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            >
+              {PRICE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="col-span-2">
+            <select
+              value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
+              onChange={(e) => {
+                const [sortBy, sortOrder] = e.target.value.split('_');
+                onFilterChange('sortBy', sortBy);
+                onFilterChange('sortOrder', sortOrder);
+              }}
+              aria-label="Sort order"
+              className="w-full rounded border border-light-outline bg-light-surface-container px-3 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-12 gap-3 items-end">
+          <label className="col-span-3 flex flex-col gap-1">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Activity Type
+            </span>
+            <input
+              type="text"
+              placeholder="e.g. Trail, Doubles..."
+              value={filters.activityType || ''}
+              onChange={(e) => onFilterChange('activityType', e.target.value)}
+              className="w-full rounded border border-light-outline px-3 py-2 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            />
+          </label>
+
+          <label className="col-span-3 flex flex-col gap-1">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              From Date
+            </span>
+            <input
+              type="date"
+              aria-label="From date"
+              value={filters.startDate || ''}
+              onChange={(e) => onFilterChange('startDate', e.target.value)}
+              className="w-full rounded border border-light-outline px-3 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            />
+          </label>
+
+          <label className="col-span-3 flex flex-col gap-1">
+            <span className="font-label text-label-sm text-light-on-surface-variant">To Date</span>
+            <input
+              type="date"
+              aria-label="To date"
+              min={filters.startDate || undefined}
+              value={filters.endDate || ''}
+              onChange={(e) => onFilterChange('endDate', e.target.value)}
+              className="w-full rounded border border-light-outline px-3 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+            />
+          </label>
+
+          <div className="col-span-3 flex items-end">
             <button
               type="button"
-              onClick={handleClearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-700"
-              aria-label="Clear search"
+              onClick={onReset}
+              className="px-4 py-2.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md transition-colors"
             >
-              <X className="w-3.5 h-3.5" />
+              Reset Filters
             </button>
-          )}
+          </div>
         </div>
 
-        {/* City / Location Filter */}
-        <div className="md:col-span-3 relative">
-          <MapPin className="w-4 h-4 text-surface-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Filter by city..."
-            value={filters.city || ''}
-            onChange={(e) => onFilterChange('city', e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
-          />
+        {/* Category Pill Bar */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-light-outline-variant">
+          {EVENT_CATEGORIES.map((cat) => {
+            const isSelected = filters.category === cat || (!filters.category && cat === 'All');
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => onFilterChange('category', cat === 'All' ? '' : cat)}
+                className={`px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors ${
+                  isSelected
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'bg-sage-secondary text-charcoal-text border border-light-outline-variant hover:border-emerald-primary'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
+      </section>
 
-        {/* Price Filter (Free vs Paid) */}
-        <div className="md:col-span-2 relative">
-          <select
-            value={filters.priceType || 'all'}
-            onChange={(e) => onFilterChange('priceType', e.target.value)}
-            aria-label="Filter by price"
-            className="w-full px-3 py-2.5 text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 text-surface-800 transition-colors"
-          >
-            {PRICE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Mobile Compact Search + Scrollable Pills + Bottom Sheet matching ExploreEventsMobile.html */}
+      <div className="md:hidden flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 flex items-center">
+            <Search
+              className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              placeholder="Search activities..."
+              value={localSearch}
+              onChange={handleSearchChange}
+              className="w-full rounded border border-light-outline bg-light-surface-container pl-10 pr-8 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none"
+            />
+            {localSearch && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="absolute right-2.5 text-light-on-surface-variant"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
 
-        {/* Sort Select */}
-        <div className="md:col-span-2">
-          <select
-            value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
-            onChange={(e) => {
-              const [sortBy, sortOrder] = e.target.value.split('_');
-              onFilterChange('sortBy', sortBy);
-              onFilterChange('sortOrder', sortOrder);
-            }}
-            aria-label="Sort activities"
-            className="w-full px-3 py-2.5 text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 text-surface-800 transition-colors"
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Activity Type & Date Range Filter Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="relative">
-          <Tag className="w-4 h-4 text-surface-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Activity type (e.g. Trail, Padel)..."
-            value={filters.activityType || ''}
-            onChange={(e) => onFilterChange('activityType', e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
-          />
-        </div>
-        <div className="relative">
-          <Calendar className="w-4 h-4 text-surface-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="date"
-            aria-label="From date"
-            value={filters.startDate || ''}
-            onChange={(e) => onFilterChange('startDate', e.target.value)}
-            className="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
-          />
-        </div>
-        <div className="relative">
-          <Calendar className="w-4 h-4 text-surface-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="date"
-            aria-label="To date"
-            min={filters.startDate || undefined}
-            value={filters.endDate || ''}
-            onChange={(e) => onFilterChange('endDate', e.target.value)}
-            className="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-surface-50 border border-surface-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
-          />
-        </div>
-      </div>
-
-      {/* Category Pills Row */}
-      <div className="pt-2 border-t border-surface-100 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-semibold text-surface-400 mr-1 flex items-center">
-          <Filter className="w-3.5 h-3.5 mr-1" />
-          Categories:
-        </span>
-        {EVENT_CATEGORIES.map((cat) => {
-          const isSelected =
-            filters.category === cat || (!filters.category && cat === 'All');
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => onFilterChange('category', cat === 'All' ? '' : cat)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                isSelected
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-surface-100 text-surface-700 hover:bg-surface-200'
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
-
-        {hasActiveFilters && (
           <button
             type="button"
-            onClick={onReset}
-            className="ml-auto inline-flex items-center text-xs font-semibold text-surface-500 hover:text-red-600 transition-colors pl-2"
+            onClick={() => setMobileSheetOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant font-label text-label-md shrink-0"
           >
-            <X className="w-3.5 h-3.5 mr-1" />
-            Reset Filters
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            <span>Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}</span>
           </button>
-        )}
+        </div>
+
+        {/* Horizontal Category Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {EVENT_CATEGORIES.map((cat) => {
+            const isSelected = filters.category === cat || (!filters.category && cat === 'All');
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => onFilterChange('category', cat === 'All' ? '' : cat)}
+                className={`px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${
+                  isSelected
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'bg-sage-secondary text-charcoal-text'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </div>
+
+      {/* Mobile Filter Bottom Sheet */}
+      {mobileSheetOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          <div
+            className="fixed inset-0 bg-charcoal-text/40"
+            onClick={() => setMobileSheetOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter Activities"
+            className="relative z-10 bg-light-surface-container border-t border-light-outline-variant rounded-t-xl shadow-xl p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-title text-title-lg text-charcoal-text">Filter Activities</h2>
+              <button
+                type="button"
+                onClick={() => setMobileSheetOpen(false)}
+                aria-label="Close filters"
+                className="p-1.5 rounded-full hover:bg-sage-secondary text-charcoal-text"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">City</span>
+                <input
+                  type="text"
+                  placeholder="City..."
+                  value={filters.city || ''}
+                  onChange={(e) => onFilterChange('city', e.target.value)}
+                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Price</span>
+                <select
+                  value={filters.priceType || 'all'}
+                  onChange={(e) => onFilterChange('priceType', e.target.value)}
+                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                >
+                  {PRICE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Sort</span>
+                <select
+                  value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
+                  onChange={(e) => {
+                    const [sortBy, sortOrder] = e.target.value.split('_');
+                    onFilterChange('sortBy', sortBy);
+                    onFilterChange('sortOrder', sortOrder);
+                  }}
+                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  Activity Type
+                </span>
+                <input
+                  type="text"
+                  placeholder="Trail, Doubles..."
+                  value={filters.activityType || ''}
+                  onChange={(e) => onFilterChange('activityType', e.target.value)}
+                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  From Date
+                </span>
+                <input
+                  type="date"
+                  value={filters.startDate || ''}
+                  onChange={(e) => onFilterChange('startDate', e.target.value)}
+                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  To Date
+                </span>
+                <input
+                  type="date"
+                  min={filters.startDate || undefined}
+                  value={filters.endDate || ''}
+                  onChange={(e) => onFilterChange('endDate', e.target.value)}
+                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                />
+              </label>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onReset();
+                  setMobileSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-md border border-light-outline text-charcoal-text font-label text-label-md"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

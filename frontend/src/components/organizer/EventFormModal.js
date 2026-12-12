@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, AlertCircle } from 'lucide-react';
+import { X, AlertCircle, ShieldAlert } from 'lucide-react';
 import { EVENT_CATEGORIES } from '../../constants/categories.js';
 import eventService from '../../services/event.service.js';
 import Button from '../common/Button.js';
-import Input from '../common/Input.js';
 
 const CATEGORY_OPTIONS = EVENT_CATEGORIES.filter((c) => c !== 'All');
 
@@ -40,6 +39,9 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
   useEffect(() => {
     if (!isOpen) return;
     if (initialEvent) {
+      const editableStatus = ['draft', 'pending'].includes(initialEvent.status)
+        ? initialEvent.status
+        : 'pending';
       setFormData({
         title: initialEvent.title || '',
         description: initialEvent.description || '',
@@ -52,7 +54,7 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
         endDateTime: toDateTimeLocal(initialEvent.endDateTime),
         capacity: initialEvent.capacity ?? 20,
         price: initialEvent.price ?? 0,
-        status: initialEvent.status || 'draft',
+        status: editableStatus,
       });
     } else {
       const tomorrowStart = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -84,8 +86,7 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
     if (error) setError('');
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submitWithStatus = async (requestedStatus) => {
     setError('');
 
     const start = new Date(formData.startDateTime);
@@ -113,7 +114,7 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
       endDateTime: end.toISOString(),
       capacity: Number(formData.capacity),
       price: Number(formData.price || 0),
-      status: formData.status,
+      status: requestedStatus,
     };
 
     setSubmitting(true);
@@ -135,52 +136,82 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-text/45 p-4"
       role="dialog"
       aria-modal="true"
+      aria-label={isEditing ? 'Edit Event' : 'Create New Event'}
     >
-      <div className="bg-white border border-surface-200 rounded-2xl max-w-2xl w-full shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-surface-100 flex items-center justify-between shrink-0">
-          <h3 className="text-lg font-bold text-surface-900">
-            {isEditing ? 'Edit Activity' : 'Create New Activity'}
-          </h3>
+      <div className="bg-light-surface-container border border-light-outline-variant rounded-xl max-w-2xl w-full shadow-[0_16px_36px_-8px_rgba(23,35,31,0.18)] overflow-hidden max-h-[92vh] flex flex-col">
+        <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between shrink-0">
+          <h2 className="font-title text-title-lg text-charcoal-text">
+            {isEditing ? 'Edit Event' : 'Create New Event'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-surface-100"
+            aria-label="Close modal"
+            className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitWithStatus(formData.status === 'draft' ? 'draft' : 'pending');
+          }}
+          className="p-6 space-y-4 overflow-y-auto"
+        >
+          {/* Admin Moderation Notice matching CreateEventDesktop */}
+          <div
+            role="status"
+            className="flex items-start gap-3 p-4 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20"
+          >
+            <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-body-sm">
+              <strong>Admin Moderation Required:</strong> Organizers cannot publish events directly.
+              Save as a draft or submit for admin approval before your event appears in Explore
+              Events.
+            </div>
+          </div>
+
           {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="p-3.5 rounded-md bg-light-error-container border border-light-error text-light-on-error-container text-body-sm flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          <Input
-            label="Activity Title"
-            name="title"
-            value={formData.title}
-            onChange={handleChange}
-            placeholder="e.g. Saturday 5K Sunrise Run & Espresso"
-            required
-          />
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-charcoal-text">
+              Event Title * (3–120 chars)
+            </span>
+            <input
+              type="text"
+              name="title"
+              required
+              minLength={3}
+              maxLength={120}
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="e.g., Sunset Coastal Trail Run & Tea"
+              className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+            />
+          </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-surface-700">
-                Category
-              </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">Category *</span>
               <select
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
               >
                 {CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>
@@ -188,123 +219,170 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            <Input
-              label="Activity Type"
-              name="activityType"
-              value={formData.activityType}
-              onChange={handleChange}
-              placeholder="e.g. Trail Run, Mixed Doubles"
-            />
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">
+                Activity Type (Optional)
+              </span>
+              <input
+                type="text"
+                name="activityType"
+                maxLength={100}
+                value={formData.activityType}
+                onChange={handleChange}
+                placeholder="e.g., Casual 5K Social Pace"
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
           </div>
 
-          <div>
-            <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-surface-700">
-              Description
-            </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-charcoal-text">
+              Description * (10–2000 chars)
+            </span>
             <textarea
               name="description"
               rows={3}
-              value={formData.description}
-              onChange={handleChange}
               required
               minLength={10}
               maxLength={2000}
-              placeholder="Describe pace, equipment needed, meeting point, and vibe..."
-              className="w-full px-3.5 py-2.5 text-sm bg-white border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Describe the meetup flow, skill level, and what to bring..."
+              className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
             />
-          </div>
+          </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="City"
-              name="city"
-              value={formData.city}
-              onChange={handleChange}
-              placeholder="e.g. Mumbai"
-              required
-            />
-            <Input
-              label="Venue / Address"
-              name="address"
-              value={formData.address}
-              onChange={handleChange}
-              placeholder="e.g. Marine Drive Promenade"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Start Date & Time"
-              name="startDateTime"
-              type="datetime-local"
-              value={formData.startDateTime}
-              onChange={handleChange}
-              required
-            />
-            <Input
-              label="End Date & Time"
-              name="endDateTime"
-              type="datetime-local"
-              value={formData.endDateTime}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Input
-              label="Capacity"
-              name="capacity"
-              type="number"
-              min={initialEvent?.bookedCount || 1}
-              value={formData.capacity}
-              onChange={handleChange}
-              required
-            />
-            <Input
-              label="Entry Price ($)"
-              name="price"
-              type="number"
-              min={0}
-              step="0.01"
-              value={formData.price}
-              onChange={handleChange}
-            />
-            <div>
-              <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-surface-700">
-                Publish Status
-              </label>
-              <select
-                name="status"
-                value={formData.status}
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">City *</span>
+              <input
+                type="text"
+                name="city"
+                required
+                minLength={2}
+                maxLength={100}
+                value={formData.city}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
-              >
-                <option value="draft">Draft</option>
-                <option value="pending">Pending Review</option>
-                <option value="published">Published</option>
-              </select>
-            </div>
+                placeholder="Mumbai"
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">Meeting Address *</span>
+              <input
+                type="text"
+                name="address"
+                required
+                minLength={3}
+                maxLength={200}
+                value={formData.address}
+                onChange={handleChange}
+                placeholder="Marine Drive Promenade"
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
           </div>
 
-          <Input
-            label="Cover Image URL (Optional)"
-            name="coverImage"
-            type="url"
-            value={formData.coverImage}
-            onChange={handleChange}
-            placeholder="https://example.com/event-cover.jpg"
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">
+                Start Date &amp; Time *
+              </span>
+              <input
+                type="datetime-local"
+                name="startDateTime"
+                required
+                value={formData.startDateTime}
+                onChange={handleChange}
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-surface-100">
-            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">
+                End Date &amp; Time *
+              </span>
+              <input
+                type="datetime-local"
+                name="endDateTime"
+                required
+                value={formData.endDateTime}
+                onChange={handleChange}
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">
+                Capacity * (min {initialEvent?.bookedCount || 1})
+              </span>
+              <input
+                type="number"
+                name="capacity"
+                required
+                min={initialEvent?.bookedCount || 1}
+                value={formData.capacity}
+                onChange={handleChange}
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">
+                Price (USD, 0 for Free)
+              </span>
+              <input
+                type="number"
+                name="price"
+                min={0}
+                step="0.01"
+                value={formData.price}
+                onChange={handleChange}
+                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-charcoal-text">
+              Cover Image URL (Optional)
+            </span>
+            <input
+              type="url"
+              name="coverImage"
+              value={formData.coverImage}
+              onChange={handleChange}
+              placeholder="https://example.com/cover.jpg"
+              className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-light-outline-variant">
+            <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" loading={submitting}>
-              {isEditing ? 'Save Changes' : 'Create Activity'}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={submitting}
+              onClick={() => submitWithStatus('draft')}
+            >
+              Save as Draft
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={submitting}
+              onClick={() => submitWithStatus('pending')}
+            >
+              {isEditing ? 'Save & Submit for Approval' : 'Submit for Approval'}
             </Button>
           </div>
         </form>

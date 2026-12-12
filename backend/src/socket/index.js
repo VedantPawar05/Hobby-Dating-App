@@ -61,6 +61,10 @@ export function initSocketServer(httpServer) {
         return next(new Error('Invalid authentication token.'));
       }
 
+      if (decoded.purpose === 'admin_2fa_login') {
+        return next(new Error('Two-factor authentication required.'));
+      }
+
       const user = await User.findById(decoded.id);
       if (
         !user ||
@@ -69,6 +73,14 @@ export function initSocketServer(httpServer) {
         (typeof user.hasTokenBeenRevoked === 'function' && user.hasTokenBeenRevoked(decoded))
       ) {
         return next(new Error('Session expired or user account deactivated.'));
+      }
+
+      if (
+        user.role === 'admin' &&
+        user.adminSessionExpiresAt &&
+        new Date(user.adminSessionExpiresAt).getTime() <= Date.now()
+      ) {
+        return next(new Error('Admin session expired due to inactivity.'));
       }
 
       socket.user = user;

@@ -282,7 +282,37 @@ describe('Phase 2 — Real MongoDB Integration Tests (Booking, Dummy Payments, Q
     // User can cleanly re-initiate a fresh checkout after a failed payment
     const retryCheckout = await BookingService.createBookingCheckout(loserUser._id, paidEvent._id);
     expect(retryCheckout.booking.status).toBe(BOOKING_STATUSES.PENDING_PAYMENT);
+    expect(retryCheckout.booking.paymentExpiresAt).toBeTruthy();
+    expect(retryCheckout.paymentCapabilities.realGatewayConfigured).toBe(false);
     expect(retryCheckout.payment._id.toString()).not.toBe(loserCheckout.payment._id.toString());
+
+    // Duplicate checkout attempt while pending_payment hold is active is idempotent and does NOT double-book
+    const dupCheckoutRes = await request(app)
+      .post(`/api/bookings/${paidEvent._id}`)
+      .set('Authorization', `Bearer ${loserToken}`);
+    expect(dupCheckoutRes.status).toBe(200);
+    expect(dupCheckoutRes.body.data.requiresPayment).toBe(true);
+    expect(dupCheckoutRes.body.data.booking._id).toBe(retryCheckout.booking._id.toString());
+    const eventDuringHold = await Event.findById(paidEvent._id);
+    expect(eventDuringHold.bookedCount).toBe(1);
+
+    // Simulate abandoned checkout expiry: past paymentExpiresAt automatically releases capacity once
+    await Booking.findByIdAndUpdate(retryCheckout.booking._id, {
+      $set: { paymentExpiresAt: new Date(Date.now() - 60 * 1000) },
+    });
+    const [sweep1, sweep2] = await Promise.all([
+      BookingService.releaseExpiredPendingBookings({ eventId: paidEvent._id }),
+      BookingService.releaseExpiredPendingBookings({ eventId: paidEvent._id }),
+    ]);
+    expect(sweep1.releasedCount + sweep2.releasedCount).toBe(1);
+
+    const expiredBooking = await Booking.findById(retryCheckout.booking._id);
+    expect(expiredBooking.status).toBe(BOOKING_STATUSES.CANCELLED);
+    expect(expiredBooking.paymentStatus).toBe(BOOKING_PAYMENT_STATUSES.CANCELLED);
+    const expiredTx = await PaymentTransaction.findById(retryCheckout.payment._id);
+    expect(expiredTx.status).toBe(PAYMENT_STATUSES.CANCELLED);
+    const eventAfterAbandonment = await Event.findById(paidEvent._id);
+    expect(eventAfterAbandonment.bookedCount).toBe(0);
   }, 20000);
 
   it('enforces real DB QR uniqueness, wrong-event rejection, check-in authorization, and single-use check-in', async () => {

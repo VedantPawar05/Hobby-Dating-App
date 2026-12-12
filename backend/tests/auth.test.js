@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import { User } from '../src/models/user.model.js';
+import { EmailService } from '../src/services/email.service.js';
 import { generateToken } from '../src/utils/token.js';
 import bcrypt from 'bcryptjs';
 
@@ -264,6 +266,120 @@ describe('Authentication API (/api/auth)', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.user.email).toBe('sarah@example.com');
       expect(res.body.data.user.password).toBeUndefined();
+    });
+  });
+
+  describe('Email Verification (POST /api/auth/verify-email & /resend-verification)', () => {
+    it('rejects missing or malformed verification tokens with 400', async () => {
+      const missingRes = await request(app).post('/api/auth/verify-email').send({});
+      expect(missingRes.status).toBe(400);
+      expect(missingRes.body.success).toBe(false);
+
+      const shortRes = await request(app)
+        .post('/api/auth/verify-email')
+        .send({ token: 'short' });
+      expect(shortRes.status).toBe(400);
+      expect(shortRes.body.success).toBe(false);
+    });
+
+    it('rejects invalid or expired verification tokens with 400', async () => {
+      vi.spyOn(User, 'findOne').mockReturnValue({
+        select: vi.fn().mockResolvedValue(null),
+      });
+
+      const res = await request(app)
+        .post('/api/auth/verify-email')
+        .send({ token: 'a'.repeat(64) });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toBe('Email verification token is invalid or has expired');
+    });
+
+    it('verifies email with a valid token and clears single-use token fields', async () => {
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+      const mockUser = new User({
+        _id: '507f191e810c19729de860ea',
+        fullName: 'Sarah Connor',
+        email: 'sarah@example.com',
+        dateOfBirth: new Date('1995-04-12'),
+        city: 'Los Angeles',
+        isActive: true,
+        isEmailVerified: false,
+        emailVerificationTokenHash: tokenHash,
+        emailVerificationExpiresAt: new Date(Date.now() + 3600 * 1000),
+      });
+      mockUser.save = vi.fn().mockResolvedValue(mockUser);
+
+      vi.spyOn(User, 'findOne').mockReturnValue({
+        select: vi.fn().mockResolvedValue(mockUser),
+      });
+
+      const res = await request(app)
+        .post('/api/auth/verify-email')
+        .send({ token: rawToken });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.message).toBe('Email verified successfully');
+      expect(res.body.data.verified).toBe(true);
+      expect(res.body.data.user.isEmailVerified).toBe(true);
+      expect(mockUser.emailVerificationTokenHash).toBeNull();
+      expect(mockUser.emailVerificationExpiresAt).toBeNull();
+    });
+
+    it('resends verification email for unverified accounts and skips email dispatch for already-verified accounts', async () => {
+      const sendSpy = vi
+        .spyOn(EmailService, 'sendVerificationEmail')
+        .mockResolvedValue({ delivered: true, provider: 'console' });
+
+      const unverifiedUser = new User({
+        _id: '507f191e810c19729de860ea',
+        fullName: 'Sarah Connor',
+        email: 'sarah@example.com',
+        dateOfBirth: new Date('1995-04-12'),
+        city: 'Los Angeles',
+        isActive: true,
+        isEmailVerified: false,
+      });
+      unverifiedUser.save = vi.fn().mockResolvedValue(unverifiedUser);
+      vi.spyOn(User, 'findOne').mockResolvedValue(unverifiedUser);
+
+      const resendRes = await request(app)
+        .post('/api/auth/resend-verification')
+        .send({ email: 'sarah@example.com' });
+
+      expect(resendRes.status).toBe(200);
+      expect(resendRes.body.data.sent).toBe(true);
+      expect(sendSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'sarah@example.com',
+          verifyUrl: expect.stringContaining('/verify-email?token='),
+        })
+      );
+
+      sendSpy.mockClear();
+
+      const verifiedUser = new User({
+        _id: '507f191e810c19729de860eb',
+        fullName: 'Verified Member',
+        email: 'verified@example.com',
+        dateOfBirth: new Date('1995-04-12'),
+        city: 'Mumbai',
+        isActive: true,
+        isEmailVerified: true,
+      });
+      vi.spyOn(User, 'findOne').mockResolvedValue(verifiedUser);
+
+      const alreadyVerifiedRes = await request(app)
+        .post('/api/auth/resend-verification')
+        .send({ email: 'verified@example.com' });
+
+      expect(alreadyVerifiedRes.status).toBe(200);
+      expect(alreadyVerifiedRes.body.data.sent).toBe(true);
+      expect(sendSpy).not.toHaveBeenCalled();
     });
   });
 });

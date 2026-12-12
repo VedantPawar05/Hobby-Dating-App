@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 import { Booking } from '../models/booking.model.js';
 import { Event } from '../models/event.model.js';
 import { PaymentTransaction } from '../models/payment-transaction.model.js';
@@ -13,6 +14,8 @@ import {
   DUMMY_PAYMENT_OUTCOMES,
   ALLOWED_DUMMY_PAYMENT_OUTCOMES,
   DEFAULT_PAYMENT_CURRENCY,
+  PENDING_PAYMENT_HOLD_MINUTES,
+  PENDING_PAYMENT_HOLD_MS,
 } from '../constants/payment.constants.js';
 import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
 import { NotificationService } from './notification.service.js';
@@ -41,6 +44,22 @@ function createCheckInCode() {
 }
 
 export class PaymentService {
+  /**
+   * Reports whether a real payment gateway is configured on the server.
+   * Currently only the dummy simulator exists; live payment verification is not configured.
+   */
+  static getPaymentCapabilities() {
+    return {
+      realGatewayConfigured: false,
+      provider: PAYMENT_PROVIDERS.DUMMY,
+      isSimulated: true,
+      canConfirmPaidBookings: env.NODE_ENV === 'test',
+      holdMinutes: PENDING_PAYMENT_HOLD_MINUTES,
+      limitationReason:
+        'Live payment processing is not configured on this server. Paid bookings remain in pending_payment and cannot be confirmed without verified payment.',
+    };
+  }
+
   /**
    * Creates or reuses an active simulated payment order for a pending paid booking.
    * Never trusts client-supplied amounts; derives amount strictly from the backend Event record.
@@ -92,6 +111,17 @@ export class PaymentService {
 
     if (booking.status === BOOKING_STATUSES.CANCELLED) {
       throw createHttpError('Cancelled bookings cannot initiate payment. Create a new booking.', 400);
+    }
+
+    if (
+      booking.status === BOOKING_STATUSES.PENDING_PAYMENT &&
+      booking.paymentExpiresAt &&
+      new Date(booking.paymentExpiresAt) <= new Date()
+    ) {
+      throw createHttpError(
+        'Your pending booking reservation has expired. Please start a fresh booking.',
+        400
+      );
     }
 
     if (event.status !== EVENT_STATUSES.PUBLISHED) {
@@ -151,6 +181,8 @@ export class PaymentService {
           paymentProvider: provider.providerName,
           paymentStatus: BOOKING_PAYMENT_STATUSES.PENDING,
           currency: transaction.currency,
+          paymentExpiresAt:
+            booking.paymentExpiresAt || new Date(Date.now() + PENDING_PAYMENT_HOLD_MS),
         },
       },
       { new: true }
@@ -173,6 +205,13 @@ export class PaymentService {
       throw createHttpError(
         `Invalid simulation outcome. Allowed values: ${ALLOWED_DUMMY_PAYMENT_OUTCOMES.join(', ')}`,
         400
+      );
+    }
+
+    if (outcome === DUMMY_PAYMENT_OUTCOMES.SUCCESS && env.NODE_ENV !== 'test') {
+      throw createHttpError(
+        'Live payment gateway is not configured; simulated payment confirmation is disabled outside test environments',
+        503
       );
     }
 
@@ -341,6 +380,7 @@ export class PaymentService {
             refundAmount: 0,
             refundReference: null,
             refundedAt: null,
+            paymentExpiresAt: null,
           },
         },
         { new: true }
@@ -410,6 +450,7 @@ export class PaymentService {
           paymentStatus: mappedBookingPaymentStatus,
           paymentProvider: claimedTransaction.provider,
           paymentTransaction: claimedTransaction._id,
+          paymentExpiresAt: null,
         },
       },
       { new: true }

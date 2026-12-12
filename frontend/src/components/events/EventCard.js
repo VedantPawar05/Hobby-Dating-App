@@ -1,12 +1,25 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Calendar, MapPin, Users, ArrowUpRight } from 'lucide-react';
-import Card from '../common/Card.js';
+import { ArrowUpRight } from 'lucide-react';
 import { formatDateTime, formatPrice, getAvailableSlots } from '../../utils/formatters.js';
+import { getCategoryFallbackImage } from '../../constants/media.js';
 
-export function EventCard({ event }) {
+const CATEGORY_GRADIENTS = {
+  Running: 'from-emerald-700 to-teal-900',
+  Hiking: 'from-amber-700 to-stone-900',
+  Badminton: 'from-blue-700 to-indigo-900',
+  Football: 'from-green-700 to-emerald-950',
+  Cricket: 'from-teal-700 to-slate-900',
+  Cycling: 'from-cyan-700 to-blue-900',
+  Padel: 'from-purple-700 to-indigo-900',
+  Climbing: 'from-orange-700 to-amber-900',
+  Cooking: 'from-rose-700 to-red-900',
+  Other: 'from-slate-700 to-slate-900',
+};
+
+export function EventCard({ event, imageHeightClass = 'h-40 sm:h-44' }) {
   const {
     _id,
     title,
@@ -17,122 +30,102 @@ export function EventCard({ event }) {
     capacity,
     bookedCount = 0,
     price = 0,
-    organizer,
   } = event;
+
+  const [useFallback, setUseFallback] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+
+  useEffect(() => {
+    setUseFallback(false);
+    setFallbackFailed(false);
+  }, [coverImage, category]);
 
   const availableSlots = getAvailableSlots(bookedCount, capacity);
   const isSoldOut = capacity > 0 && availableSlots === 0;
-
-  // Category fallback banner styling
-  const categoryGradients = {
-    Running: 'from-emerald-600 to-teal-800',
-    Hiking: 'from-amber-600 to-stone-800',
-    Badminton: 'from-blue-600 to-indigo-800',
-    Football: 'from-green-600 to-emerald-900',
-    Cycling: 'from-cyan-600 to-blue-800',
-    Padel: 'from-purple-600 to-indigo-900',
-    Climbing: 'from-orange-600 to-amber-900',
-    Cooking: 'from-rose-600 to-red-800',
-    Other: 'from-slate-600 to-slate-800',
-  };
-
-  const bgGradient = categoryGradients[category] || categoryGradients.Other;
+  const isLowAvailability = !isSoldOut && availableSlots <= 5;
+  const bgGradient = CATEGORY_GRADIENTS[category] || CATEGORY_GRADIENTS.Other;
+  const fallbackSrc = getCategoryFallbackImage(category);
+  const activeSrc = coverImage && !useFallback ? coverImage : fallbackSrc;
 
   return (
-    <Card hover className="flex flex-col h-full group">
-      <Link href={`/events/${_id}`} className="block relative">
-        {coverImage ? (
-          <div className="h-48 w-full overflow-hidden bg-surface-100">
-            <img
-              src={coverImage}
-              alt={title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-          </div>
+    <Link
+      href={`/events/${_id}`}
+      className="group flex flex-col bg-light-surface-container border border-light-outline-variant hover:border-light-outline rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all h-full"
+    >
+      {/* Cover Visual */}
+      <div className={`relative ${imageHeightClass} overflow-hidden bg-sage-secondary shrink-0`}>
+        {!fallbackFailed ? (
+          <img
+            src={activeSrc}
+            alt={title}
+            onError={() => {
+              if (coverImage && !useFallback) {
+                setUseFallback(true);
+              } else {
+                setFallbackFailed(true);
+              }
+            }}
+            className="w-full h-full object-cover object-center"
+          />
         ) : (
           <div
-            className={`h-48 w-full bg-gradient-to-br ${bgGradient} flex flex-col justify-end p-5 text-white relative`}
+            className={`w-full h-full bg-gradient-to-br ${bgGradient} flex items-end p-4 text-white relative`}
           >
-            <span className="text-3xl opacity-30 font-black absolute top-4 right-4 uppercase tracking-widest">
-              {category}
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wider bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full w-max">
+            <span className="text-2xl opacity-20 font-black absolute top-3 right-4 uppercase tracking-widest select-none">
               {category}
             </span>
           </div>
         )}
 
-        {/* Price & Sold out badges */}
-        <div className="absolute top-3 left-3 flex gap-1.5">
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white/95 text-surface-900 shadow-sm backdrop-blur-sm">
-            {formatPrice(price)}
-          </span>
+        {/* Top-left category pill */}
+        <span className="absolute top-3 left-3 px-2.5 py-0.5 sm:py-1 rounded-full bg-light-surface-container text-charcoal-text font-label text-label-sm">
+          {category}
+        </span>
+
+        {/* Top-right scarcity & desktop price pill */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5">
           {isSoldOut ? (
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-600 text-white shadow-sm">
+            <span className="px-2.5 py-0.5 sm:py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">
               Full
             </span>
-          ) : (
-            <span className="text-xs font-medium px-2 py-1 rounded-full bg-surface-900/75 text-white backdrop-blur-sm">
-              {availableSlots} left
+          ) : isLowAvailability ? (
+            <span className="px-2.5 py-0.5 sm:py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm">
+              {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} left
             </span>
-          )}
-        </div>
-      </Link>
-
-      <div className="p-5 flex flex-col flex-grow">
-        {/* Category & Title */}
-        <div className="mb-2">
-          <span className="text-xs font-semibold text-brand-700 tracking-wide uppercase">
-            {category}
+          ) : null}
+          <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
+            {formatPrice(price)}
           </span>
-          <Link href={`/events/${_id}`} className="block group-hover:text-brand-700 transition-colors">
-            <h3 className="font-bold text-base text-surface-900 line-clamp-1 mt-0.5">
-              {title}
-            </h3>
-          </Link>
-        </div>
-
-        {/* Date, Location, Slots */}
-        <div className="space-y-1.5 text-xs text-surface-600 mb-4 flex-grow">
-          <div className="flex items-center">
-            <Calendar className="w-3.5 h-3.5 mr-2 text-surface-400 shrink-0" />
-            <span className="truncate">{formatDateTime(startDateTime)}</span>
-          </div>
-          <div className="flex items-center">
-            <MapPin className="w-3.5 h-3.5 mr-2 text-surface-400 shrink-0" />
-            <span className="truncate">
-              {location?.city} {location?.address ? `• ${location.address}` : ''}
-            </span>
-          </div>
-          <div className="flex items-center">
-            <Users className="w-3.5 h-3.5 mr-2 text-surface-400 shrink-0" />
-            <span>
-              {bookedCount} / {capacity} attendees booked
-            </span>
-          </div>
-        </div>
-
-        {/* Organizer & Action footer */}
-        <div className="pt-3 border-t border-surface-100 flex items-center justify-between text-xs">
-          <div className="flex items-center space-x-2">
-            <div className="w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-[10px]">
-              {organizer?.fullName?.charAt(0) || 'O'}
-            </div>
-            <span className="font-medium text-surface-700 truncate max-w-[120px]">
-              {organizer?.fullName || 'Club Organizer'}
-            </span>
-          </div>
-
-          <Link
-            href={`/events/${_id}`}
-            className="flex items-center font-semibold text-brand-700 hover:text-brand-800 transition-colors"
-          >
-            Details
-            <ArrowUpRight className="w-3.5 h-3.5 ml-0.5" />
-          </Link>
         </div>
       </div>
-    </Card>
+
+      {/* Card Body matching Stitch Explore & Homepage EventCard */}
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+        <div>
+          <h3 className="font-title text-title-md sm:text-title-lg text-charcoal-text group-hover:text-light-primary transition-colors line-clamp-1">
+            {title}
+          </h3>
+          <p className="font-body text-body-sm text-light-on-surface-variant mt-1 sm:mt-1.5 truncate">
+            {formatDateTime(startDateTime)}
+            {location?.city ? ` · ${location.city}` : ''}
+            {location?.address ? `, ${location.address}` : ''}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-light-outline-variant">
+          <span className="font-body text-body-sm text-charcoal-text font-medium tabular-nums">
+            {bookedCount} of {capacity} spots filled
+          </span>
+          <span className="sm:hidden px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
+            {formatPrice(price)}
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1 font-label text-label-md text-light-primary">
+            Details
+            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+    </Link>
   );
 }
 

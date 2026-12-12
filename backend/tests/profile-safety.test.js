@@ -255,6 +255,26 @@ describe('Phase 7 — Profile Management, Privacy Controls & User Safety', () =>
       expect(res.status).toBe(200);
       expect(res.body.data.profile.fullName).toBe('Bob Smith');
     });
+
+    it('returns 404 for missing public profile and 403 when blocked', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(null);
+      const missingRes = await request(app).get(`/api/users/${userCId}/public`);
+      expect(missingRes.status).toBe(404);
+      expect(missingRes.body.success).toBe(false);
+
+      vi.spyOn(User, 'findById').mockImplementation(async (id) => {
+        if (id.toString() === userAId) return userA;
+        if (id.toString() === userBId) return userB;
+        return null;
+      });
+      vi.spyOn(Block, 'findOne').mockResolvedValue({ _id: 'block1' });
+
+      const blockedRes = await request(app)
+        .get(`/api/users/${userBId}/public`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(blockedRes.status).toBe(403);
+      expect(blockedRes.body.message).toMatch(/restricted/i);
+    });
   });
 
   describe('User Blocking & Social Safety', () => {

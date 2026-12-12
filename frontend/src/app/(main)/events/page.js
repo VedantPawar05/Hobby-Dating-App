@@ -9,6 +9,7 @@ import LoadingState, { CardSkeleton } from '../../../components/common/LoadingSt
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import Button from '../../../components/common/Button.js';
+import BackButton from '../../../components/common/BackButton.js';
 import { ChevronLeft, ChevronRight, Compass } from 'lucide-react';
 
 function EventsDiscoveryContent() {
@@ -102,15 +103,16 @@ function EventsDiscoveryContent() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="space-y-1">
-        <h1 className="text-3xl font-extrabold tracking-tight text-surface-900">
-          Discover Real-World Activities
+    <div className="flex flex-col gap-4 md:gap-gutter-lg">
+      {/* Header matching ExploreEventsDesktop & ExploreEventsMobile */}
+      <div>
+        <div className="hidden md:block mb-2">
+          <BackButton fallbackHref="/" />
+        </div>
+        <h1 className="font-headline text-headline-md md:text-headline-lg text-charcoal-text">
+          <span className="md:hidden">Explore Events</span>
+          <span className="hidden md:inline">Discover Real-World Activities</span>
         </h1>
-        <p className="text-sm text-surface-600">
-          Explore upcoming run clubs, trail hikes, padel sessions, and hobby gatherings.
-        </p>
       </div>
 
       {/* Filter Toolbar */}
@@ -122,28 +124,28 @@ function EventsDiscoveryContent() {
 
       {/* Content State */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-gutter-lg">
           {Array.from({ length: 6 }).map((_, idx) => (
             <CardSkeleton key={idx} />
           ))}
         </div>
       ) : error ? (
         <ErrorState
-          title="Could not load events"
+          title="Unable to load activities"
           message={error}
           onRetry={() => fetchEvents(pagination.page, filters)}
         />
       ) : events.length === 0 ? (
         <EmptyState
           icon={Compass}
-          title="No activities match your filters"
-          description="Try broadening your city or category filter to discover more upcoming gatherings."
-          actionLabel="Clear all filters"
+          title="No meetups in your area right now — new events coming soon!"
+          description="Try clearing your filters or checking another nearby city."
+          actionLabel="Reset Filters"
           onAction={handleResetFilters}
         />
       ) : (
-        <>
-          <div className="flex items-center justify-between text-xs text-surface-500 font-medium px-1">
+        <section className="flex flex-col gap-gutter-md">
+          <div className="hidden sm:flex items-center justify-between text-body-sm text-light-on-surface-variant">
             <span>
               Showing {events.length} of {pagination.total} published activities
             </span>
@@ -152,15 +154,15 @@ function EventsDiscoveryContent() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch">
             {events.map((event) => (
-              <EventCard key={event._id} event={event} />
+              <EventCard key={event._id} event={event} imageHeightClass="h-40 sm:h-44" />
             ))}
           </div>
 
           {/* Pagination Controls */}
           {pagination.totalPages > 1 && (
-            <div className="pt-8 flex items-center justify-center space-x-2">
+            <div className="pt-4 flex items-center justify-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -171,7 +173,7 @@ function EventsDiscoveryContent() {
                 Previous
               </Button>
 
-              <span className="text-xs font-semibold px-4 py-2 text-surface-700 bg-white border border-surface-200 rounded-lg">
+              <span className="font-label text-label-md px-4 py-2 text-charcoal-text bg-light-surface-container border border-light-outline-variant rounded-md tabular-nums">
                 {pagination.page} / {pagination.totalPages}
               </span>
 
@@ -186,7 +188,7 @@ function EventsDiscoveryContent() {
               </Button>
             </div>
           )}
-        </>
+        </section>
       )}
     </div>
   );

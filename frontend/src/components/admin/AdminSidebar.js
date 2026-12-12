@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -15,10 +15,15 @@ import {
   Settings,
   LogOut,
   Shield,
+  Menu,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.js';
 
-const ADMIN_NAV_ITEMS = [
+export const ADMIN_NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/organizers', label: 'Organizers', icon: Award },
@@ -30,71 +35,241 @@ const ADMIN_NAV_ITEMS = [
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
+function getActiveItem(pathname) {
+  return (
+    ADMIN_NAV_ITEMS.find((item) =>
+      item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
+    ) || ADMIN_NAV_ITEMS[0]
+  );
+}
+
+function getInitials(name) {
+  if (!name) return 'AD';
+  const parts = String(name).trim().split(/\s+/);
+  return parts.length >= 2
+    ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+    : parts[0].slice(0, 2).toUpperCase();
+}
+
+export function AdminTopBar() {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const activeItem = getActiveItem(pathname);
+
+  return (
+    <header className="hidden lg:flex sticky top-0 z-20 bg-light-surface/95 backdrop-blur-sm border-b border-light-outline-variant px-8 py-4 items-center justify-between gap-4">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-primary/10 text-emerald-primary border border-emerald-primary/20">
+          <Shield className="w-3.5 h-3.5" />
+          Admin Only
+        </span>
+        <span className="text-light-outline-variant">/</span>
+        <p className="text-sm font-semibold text-primary-20 truncate">{activeItem.label}</p>
+      </div>
+
+      <div className="flex items-center gap-4 shrink-0">
+        <Link
+          href="/events"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container text-xs font-semibold text-primary-20 hover:bg-primary-95 transition-colors"
+        >
+          <span>Member App</span>
+          <ArrowUpRight className="w-3.5 h-3.5 text-primary-40" />
+        </Link>
+
+        <div className="flex items-center gap-2.5 pl-3 border-l border-light-outline-variant">
+          {user?.profilePicture ? (
+            <img
+              src={user.profilePicture}
+              alt={user.fullName || 'Admin'}
+              className="w-8 h-8 rounded-full object-cover border border-light-outline-variant"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-deep-emerald text-light-on-primary text-xs font-bold flex items-center justify-center">
+              {getInitials(user?.fullName)}
+            </div>
+          )}
+          <div className="leading-tight">
+            <p className="text-xs font-bold text-primary-20">{user?.fullName || 'Administrator'}</p>
+            <p className="text-[11px] text-primary-40 capitalize">{user?.role || 'admin'}</p>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const activeItem = getActiveItem(pathname);
 
   const isActive = (item) =>
     item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
   const handleLogout = async () => {
+    setMobileOpen(false);
     await logout();
     router.replace('/login');
   };
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0">
-        <div className="bg-white border border-surface-200 rounded-2xl p-4 shadow-sm sticky top-24 space-y-4">
-          <div className="px-3 py-2 border-b border-surface-100 flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-surface-900">Admin Console</p>
-              <p className="text-[11px] text-slate-500">Ricoz Moderation</p>
-            </div>
+      {/* Mobile / Tablet Top Header (Matches admin_dashboard_mobile) */}
+      <div className="lg:hidden sticky top-0 z-30 bg-light-surface/95 backdrop-blur-sm border-b border-light-outline-variant px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open admin navigation"
+            className="p-2 -ml-1 rounded-lg bg-light-surface-container border border-light-outline-variant text-primary-20 hover:bg-primary-95 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="font-display text-sm font-extrabold text-primary-20 tracking-tight truncate">
+              VIBEMEET Admin
+            </p>
+            <p className="text-[11px] text-primary-40 truncate">{activeItem.label}</p>
           </div>
+        </div>
 
-          <nav className="space-y-1">
-            {ADMIN_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-brand-50 text-brand-700 font-semibold'
-                      : 'text-slate-600 hover:bg-surface-50 hover:text-surface-900'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 mr-2.5 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-primary/10 text-emerald-primary border border-emerald-primary/20">
+            <Shield className="w-3 h-3" />
+            Admin Only
+          </span>
+          {user?.profilePicture ? (
+            <img
+              src={user.profilePicture}
+              alt={user.fullName || 'Admin'}
+              className="w-7 h-7 rounded-full object-cover border border-light-outline-variant"
+            />
+          ) : (
+            <div className="w-7 h-7 rounded-full bg-deep-emerald text-light-on-primary text-[11px] font-bold flex items-center justify-center">
+              {getInitials(user?.fullName)}
+            </div>
+          )}
+        </div>
+      </div>
 
-            <div className="pt-2 mt-2 border-t border-surface-100">
+      {/* Mobile Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-primary-20/50 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-deep-emerald text-light-on-primary flex flex-col h-full shadow-2xl">
+            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded bg-emerald-primary border border-white/20 flex items-center justify-center">
+                  <Shield className="w-4 h-4 text-light-on-primary" />
+                </div>
+                <div>
+                  <p className="font-display text-sm font-extrabold tracking-tight text-light-on-primary">
+                    VIBEMEET
+                  </p>
+                  <p className="text-[11px] text-primary-95/70">Admin Console</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close admin navigation"
+                className="p-1.5 rounded-lg text-primary-95/80 hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+              {ADMIN_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-emerald-primary text-light-on-primary font-semibold'
+                        : 'text-primary-95/80 hover:bg-white/10 hover:text-light-on-primary'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 mr-3 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="p-3 border-t border-white/10 space-y-1.5">
+              <Link
+                href="/events"
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium text-primary-95/80 hover:bg-white/10 hover:text-light-on-primary transition-colors"
+              >
+                <ArrowUpRight className="w-4 h-4 mr-3 shrink-0" />
+                <span>Member App</span>
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+                className="w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium text-coral-95 hover:bg-white/10 transition-colors"
               >
-                <LogOut className="w-4 h-4 mr-2.5 shrink-0" />
+                <LogOut className="w-4 h-4 mr-3 shrink-0" />
                 <span>Logout</span>
               </button>
             </div>
-          </nav>
+          </aside>
         </div>
-      </aside>
+      )}
 
-      {/* Mobile / Tablet Navigation Bar */}
-      <div className="lg:hidden mb-6 overflow-x-auto pb-1">
-        <nav className="flex items-center space-x-2 min-w-max">
+      {/* Desktop Deep Emerald Collapsible Sidebar */}
+      <aside
+        className={`hidden lg:flex lg:flex-col shrink-0 bg-deep-emerald text-light-on-primary lg:sticky lg:top-0 lg:h-screen transition-all duration-200 border-r border-deep-emerald ${
+          collapsed ? 'w-20' : 'w-64'
+        }`}
+      >
+        <div
+          className={`px-4 py-5 border-b border-white/10 flex items-center ${
+            collapsed ? 'justify-center' : 'justify-between'
+          }`}
+        >
+          {!collapsed && (
+            <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded bg-emerald-primary border border-white/20 flex items-center justify-center shrink-0">
+                <Shield className="w-4 h-4 text-light-on-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-extrabold tracking-tight text-light-on-primary">
+                  VIBEMEET
+                </p>
+                <p className="text-[11px] text-primary-95/70 truncate">Admin Console</p>
+              </div>
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-lg text-primary-95/80 hover:bg-white/10 hover:text-light-on-primary transition-colors"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
@@ -102,27 +277,36 @@ export function AdminSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                title={collapsed ? item.label : undefined}
+                className={`flex items-center rounded-lg text-sm font-medium transition-colors ${
+                  collapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
+                } ${
                   active
-                    ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-                    : 'bg-white text-slate-700 border-surface-200 hover:bg-surface-50'
+                    ? 'bg-emerald-primary text-light-on-primary font-semibold'
+                    : 'text-primary-95/80 hover:bg-white/10 hover:text-light-on-primary'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 mr-1.5" />
-                {item.label}
+                <Icon className={`w-4 h-4 shrink-0 ${collapsed ? '' : 'mr-3'}`} />
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
+        </nav>
+
+        <div className="p-3 border-t border-white/10 space-y-1">
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold border bg-white text-red-600 border-red-200 hover:bg-red-50 transition-colors"
+            title={collapsed ? 'Logout' : undefined}
+            className={`w-full flex items-center rounded-lg text-sm font-medium text-coral-95 hover:bg-white/10 transition-colors ${
+              collapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
+            }`}
           >
-            <LogOut className="w-3.5 h-3.5 mr-1.5" />
-            Logout
+            <LogOut className={`w-4 h-4 shrink-0 ${collapsed ? '' : 'mr-3'}`} />
+            {!collapsed && <span>Logout</span>}
           </button>
-        </nav>
-      </div>
+        </div>
+      </aside>
     </>
   );
 }

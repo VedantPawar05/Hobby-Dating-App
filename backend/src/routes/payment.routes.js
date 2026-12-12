@@ -15,6 +15,9 @@ import {
 
 const router = Router();
 
+// Public/Authenticated: Inspect configured payment capabilities without exposing secrets
+router.get('/config', PaymentController.getPaymentConfig);
+
 // User: List personal payment and simulated refund history
 router.get(
   '/my-transactions',

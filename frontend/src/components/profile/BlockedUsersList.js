@@ -2,9 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { userService } from '../../services/user.service.js';
-import Button from '../common/Button.js';
 import LoadingState from '../common/LoadingState.js';
-import { UserX, ShieldCheck, Check, AlertCircle, Trash2 } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function BlockedUsersList() {
   const [blockedUsers, setBlockedUsers] = useState([]);
@@ -52,77 +51,97 @@ export default function BlockedUsersList() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between pb-3 border-b border-surface-200">
-        <div>
-          <h3 className="text-base font-bold text-surface-900">Blocked Accounts</h3>
-          <p className="text-xs text-surface-500">
-            Blocked users cannot view your full profile, tag you in mixers, or send you private messages.
-          </p>
-        </div>
-        <span className="text-xs font-semibold px-2.5 py-1 bg-surface-100 rounded-full text-surface-700">
-          {blockedUsers.length} Blocked
-        </span>
+    <div className="flex flex-col gap-gutter-md">
+      <div>
+        <h2 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
+          Blocked Users
+        </h2>
+        <p className="text-body-sm sm:text-body-md text-light-on-surface-variant mt-0.5">
+          Blocked members cannot see you in mixers or send you private messages.
+        </p>
       </div>
 
       {successMessage && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center">
-          <Check className="w-4 h-4 mr-2 text-emerald-600 shrink-0" />
-          {successMessage}
+        <div
+          role="status"
+          className="flex items-center gap-3 px-4 py-3 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="text-body-sm">{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs flex items-center">
-          <AlertCircle className="w-4 h-4 mr-2 text-red-600 shrink-0" />
-          {errorMessage}
+        <div
+          role="alert"
+          className="flex items-center gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="text-body-sm">{errorMessage}</span>
         </div>
       )}
 
       {blockedUsers.length === 0 ? (
-        <div className="py-12 text-center bg-surface-50/50 rounded-2xl border border-dashed border-surface-200">
-          <ShieldCheck className="w-10 h-10 mx-auto text-emerald-600 mb-2 opacity-80" />
-          <h4 className="text-sm font-bold text-surface-800">No Blocked Users</h4>
-          <p className="text-xs text-surface-500 max-w-sm mx-auto mt-1">
-            You currently have not blocked any attendees or members. Your communication channels are open.
+        <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-8 sm:p-12 flex flex-col items-center text-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center">
+            <ShieldCheck className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h3 className="font-title text-title-lg text-charcoal-text">No blocked users</h3>
+          <p className="text-body-md text-light-on-surface-variant max-w-sm">
+            You haven&apos;t blocked anyone. You can report or block a member from an event or
+            mixer.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-surface-100 rounded-xl border border-surface-200 overflow-hidden bg-white">
-          {blockedUsers.map((user) => (
-            <div
-              key={user._id}
-              className="p-4 flex items-center justify-between gap-4 hover:bg-surface-50 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                {user.profilePicture ? (
-                  <img
-                    src={user.profilePicture}
-                    alt={user.fullName}
-                    className="w-10 h-10 rounded-full object-cover border border-surface-200"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-surface-200 text-surface-700 font-bold flex items-center justify-center text-sm">
-                    {user.fullName?.charAt(0) || 'U'}
-                  </div>
-                )}
-                <div>
-                  <h4 className="text-sm font-semibold text-surface-900">{user.fullName}</h4>
-                  <p className="text-xs text-surface-500">{user.city || 'Location hidden'}</p>
-                </div>
-              </div>
+        <div className="flex flex-col gap-3">
+          {blockedUsers.map((blocked) => {
+            const initials = blocked.fullName
+              ? blocked.fullName
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => p.charAt(0).toUpperCase())
+                  .join('')
+              : 'U';
 
-              <Button
-                variant="outline"
-                size="sm"
-                loading={unblockingId === user._id}
-                onClick={() => handleUnblock(user._id, user.fullName)}
-                className="text-xs hover:border-red-300 hover:text-red-700"
+            return (
+              <div
+                key={blocked._id}
+                className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 flex items-center justify-between gap-4"
               >
-                Unblock
-              </Button>
-            </div>
-          ))}
+                <div className="flex items-center gap-3 min-w-0">
+                  {blocked.profilePicture ? (
+                    <img
+                      src={blocked.profilePicture}
+                      alt={blocked.fullName}
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover border border-light-outline-variant shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center font-bold shrink-0">
+                      {initials}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-title text-title-md text-charcoal-text truncate">
+                      {blocked.fullName}
+                    </p>
+                    <p className="text-body-sm text-light-on-surface-variant truncate">
+                      {blocked.city || 'Location hidden'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={unblockingId === blocked._id}
+                  onClick={() => handleUnblock(blocked._id, blocked.fullName)}
+                  className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md shrink-0 disabled:opacity-50"
+                >
+                  {unblockingId === blocked._id ? 'Unblocking...' : 'Unblock'}
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

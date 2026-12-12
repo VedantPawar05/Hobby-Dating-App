@@ -7,7 +7,12 @@ import { USER_ROLES } from '../constants/user.constants.js';
 import { escapeRegex } from '../utils/regex.js';
 import { syncCompletedEventsIfConnected } from './event-lifecycle.service.js';
 import { NotificationService } from './notification.service.js';
-import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
+import {
+  NOTIFICATION_TYPES,
+  NOTIFICATION_ENTITY_TYPES,
+} from '../constants/notification.constants.js';
+import { PaymentTransaction } from '../models/payment-transaction.model.js';
+import { BOOKING_PAYMENT_STATUSES, PAYMENT_STATUSES } from '../constants/payment.constants.js';
 
 function createHttpError(message, statusCode) {
   const error = new Error(message);
@@ -94,6 +99,20 @@ export class EventService {
       organizer: organizerId,
       bookedCount: 0,
     });
+
+    if (event.status === EVENT_STATUSES.PENDING) {
+      const hostLabel = actingUser?.fullName || 'An organizer';
+      const cityLabel = event.location?.city ? ` in ${event.location.city}` : '';
+      await NotificationService.safeNotifyAdmins({
+        title: 'New Event Pending Approval',
+        message: `${hostLabel} submitted "${event.title}"${cityLabel} for moderation review.`,
+        type: NOTIFICATION_TYPES.ADMIN_PENDING_EVENT,
+        entityType: NOTIFICATION_ENTITY_TYPES.EVENT,
+        entityId: event._id,
+        link: '/admin/events?status=pending',
+        dedupeKeyPrefix: `admin_ev_pend:${event._id}`,
+      });
+    }
 
     return event;
   }
@@ -293,10 +312,65 @@ export class EventService {
       delete sanitized.location;
     }
 
+    const previousStatus = event.status;
     Object.assign(event, sanitized);
     await event.save();
 
+    if (
+      previousStatus !== EVENT_STATUSES.PENDING &&
+      event.status === EVENT_STATUSES.PENDING
+    ) {
+      const hostLabel = user?.fullName || 'An organizer';
+      const cityLabel = event.location?.city ? ` in ${event.location.city}` : '';
+      const dedupeKeyPrefix =
+        previousStatus === EVENT_STATUSES.DRAFT
+          ? `admin_ev_pend:${event._id}`
+          : `admin_ev_pend:${event._id}:${event.updatedAt ? new Date(event.updatedAt).getTime() : Date.now()}`;
+
+      await NotificationService.safeNotifyAdmins({
+        title: 'New Event Pending Approval',
+        message: `${hostLabel} submitted "${event.title}"${cityLabel} for moderation review.`,
+        type: NOTIFICATION_TYPES.ADMIN_PENDING_EVENT,
+        entityType: NOTIFICATION_ENTITY_TYPES.EVENT,
+        entityId: event._id,
+        link: '/admin/events?status=pending',
+        dedupeKeyPrefix,
+      });
+    }
+
     if (sanitized.status === EVENT_STATUSES.CANCELLED) {
+      if (canExecuteDbOperation(Booking, 'find')) {
+        const pendingBookings = await Booking.find({
+          event: event._id,
+          status: BOOKING_STATUSES.PENDING_PAYMENT,
+        }).select('_id user');
+
+        if (pendingBookings?.length && canExecuteDbOperation(Booking, 'updateMany')) {
+          await Booking.updateMany(
+            { event: event._id, status: BOOKING_STATUSES.PENDING_PAYMENT },
+            {
+              $set: {
+                status: BOOKING_STATUSES.CANCELLED,
+                cancelledAt: new Date(),
+                paymentStatus: BOOKING_PAYMENT_STATUSES.CANCELLED,
+                paymentExpiresAt: null,
+              },
+            }
+          );
+          if (canExecuteDbOperation(PaymentTransaction, 'updateMany')) {
+            await PaymentTransaction.updateMany(
+              { event: event._id, status: PAYMENT_STATUSES.CREATED },
+              {
+                $set: {
+                  status: PAYMENT_STATUSES.CANCELLED,
+                  failureReason: 'Event cancelled by organizer',
+                },
+              }
+            );
+          }
+        }
+      }
+
       const activeBookings = await Booking.find({
         event: event._id,
         status: BOOKING_STATUSES.CONFIRMED,

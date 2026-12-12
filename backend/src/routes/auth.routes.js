@@ -14,6 +14,7 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
   resendVerificationSchema,
+  adminTwoFactorLoginVerifySchema,
 } from '../validators/auth.validator.js';
 
 const router = Router();
@@ -25,6 +26,12 @@ router.post(
   authAccountRateLimiter,
   validateRequest(loginSchema),
   AuthController.login
+);
+router.post(
+  '/admin/2fa/verify-login',
+  authIpRateLimiter,
+  validateRequest(adminTwoFactorLoginVerifySchema),
+  AuthController.verifyAdminTwoFactorLogin
 );
 router.post('/logout', optionalAuthenticate, AuthController.logout);
 router.get('/me', authenticate, AuthController.getMe);

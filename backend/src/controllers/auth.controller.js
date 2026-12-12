@@ -26,20 +26,57 @@ export class AuthController {
   }
 
   /**
-   * Handles user login.
+   * Handles user login. If administrator has 2FA enabled, returns a short-lived challenge token
+   * without setting session cookies until 2FA verification completes.
    */
   static async login(req, res, next) {
     try {
-      const { user, token } = await AuthService.login(req.body);
+      const result = await AuthService.login(req.body);
 
-      res.cookie('access_token', token, getAuthCookieOptions());
+      if (result.requiresTwoFactor) {
+        return ApiResponse.success(res, {
+          statusCode: 200,
+          message: 'Two-factor authentication required',
+          data: {
+            requiresTwoFactor: true,
+            challengeToken: result.challengeToken,
+            twoFactorMethods: result.twoFactorMethods,
+          },
+        });
+      }
+
+      res.cookie('access_token', result.token, getAuthCookieOptions());
 
       return ApiResponse.success(res, {
         statusCode: 200,
         message: 'Login successful',
         data: {
-          user,
-          token,
+          user: result.user,
+          token: result.token,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Verifies administrator TOTP or recovery code and grants a full admin session.
+   */
+  static async verifyAdminTwoFactorLogin(req, res, next) {
+    try {
+      const result = await AuthService.verifyAdminTwoFactorLogin(req.body);
+
+      res.cookie('access_token', result.token, getAuthCookieOptions());
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Two-factor authentication verified successfully',
+        data: {
+          user: result.user,
+          token: result.token,
+          twoFactorVerified: result.twoFactorVerified,
+          recoveryCodesRemaining: result.recoveryCodesRemaining,
         },
       });
     } catch (error) {

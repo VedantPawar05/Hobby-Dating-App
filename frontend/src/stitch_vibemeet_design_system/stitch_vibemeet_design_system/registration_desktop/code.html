@@ -1,0 +1,343 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — VibeMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col py-gutter-lg px-gutter-md sm:px-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="max-w-5xl w-full mx-auto mb-gutter-md">
+      <a href="../homepage-desktop/HomepageDesktop.html" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="inline-flex items-center gap-2 px-3 py-2 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary font-label text-label-lg transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+        <span data-design-text-token="label-lg">Back to Home</span>
+      </a>
+    </div>
+
+    <main class="w-full max-w-xl mx-auto">
+      <div class="bg-light-surface-container border border-light-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <div class="text-center flex flex-col items-center gap-2">
+          <div class="w-10 h-10 rounded-md bg-emerald-primary border border-deep-emerald flex items-center justify-center">
+            <svg class="w-5 h-5 text-light-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 7l7 11 7-11"></path>
+              <circle cx="12" cy="6" r="1.5" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-charcoal-text">Create Your VibeMeet Account</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Join local hobby meetups and connect with real people in person.</p>
+        </div>
+
+        <div id="reg-error-banner" role="alert" hidden class="flex items-start gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container">
+          <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true"></i>
+          <span id="reg-error-text" data-design-text-token="body-sm" class="font-body text-body-sm">Please review the highlighted fields below before continuing.</span>
+        </div>
+
+        <form id="register-form" onsubmit="handleRegisterSubmit(event)" novalidate class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Full Name *</span>
+              <input id="reg-name" type="text" required placeholder="Maya Lin" class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">City *</span>
+              <input id="reg-city" type="text" required placeholder="San Francisco" class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Email *</span>
+              <input id="reg-email" type="email" required placeholder="maya@example.com" class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+            </label>
+            <div class="flex flex-col gap-1.5">
+              <label for="reg-password" data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Password *</label>
+              <div class="relative flex items-center">
+                <input id="reg-password" type="password" required placeholder="Min 8 characters" class="w-full rounded border border-light-outline bg-light-surface-container pl-3.5 pr-10 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+                <button type="button" onclick="toggleRegPw()" aria-label="Show password" class="absolute right-2.5 p-1 text-light-on-surface-variant hover:text-charcoal-text">
+                  <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+              <span id="reg-pw-hint" data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">8+ chars, uppercase, lowercase &amp; digit</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Date of Birth * (18+)</span>
+              <input id="reg-dob" type="date" required class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+              <span id="reg-dob-err" role="alert" hidden data-design-text-token="body-sm" class="text-body-sm text-light-error">You must be at least 18 years old.</span>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Gender</span>
+              <select class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none">
+                <option value>Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Connection Preference -->
+          <div class="flex flex-col gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Connection Preference</span>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="selectPref(this)" class="pref-btn rounded-md border border-light-outline-variant bg-light-surface-container p-3 text-center font-label text-label-lg text-charcoal-text">Friendship</button>
+              <button type="button" onclick="selectPref(this)" class="pref-btn rounded-md border border-light-outline-variant bg-light-surface-container p-3 text-center font-label text-label-lg text-charcoal-text">Dating</button>
+              <button type="button" onclick="selectPref(this)" class="pref-btn rounded-md border-2 border-emerald-primary bg-sage-secondary p-3 text-center font-label text-label-lg text-deep-emerald">Both</button>
+            </div>
+          </div>
+
+          <!-- Clickable Hobby Tags (Max 20) -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Interests &amp; Hobbies</span>
+              <span id="hobby-counter" data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">3/20 selected</span>
+            </div>
+            <div id="hobby-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Bio -->
+          <label class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Bio (Optional)</span>
+              <span id="bio-counter" data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">0/500</span>
+            </div>
+            <textarea id="reg-bio" rows="3" maxlength="500" oninput="document.getElementById(&#39;bio-counter&#39;).textContent = this.value.length + &#39;/500&#39;" placeholder="Share what hobbies you enjoy on weekends..." class="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"></textarea>
+          </label>
+
+          <!-- Photo Upload with Preview, Change & Remove -->
+          <div class="flex flex-col gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-charcoal-text">Profile Photo (Optional, JPEG/PNG/WebP up to 5 MB)</span>
+            <div class="flex items-center gap-4 p-4 rounded-lg border border-dashed border-light-outline bg-light-surface">
+              <div id="photo-preview-box" class="w-16 h-16 rounded-full bg-sage-secondary border border-light-outline-variant flex items-center justify-center overflow-hidden shrink-0">
+                <i id="photo-placeholder-icon" data-lucide="camera" class="w-6 h-6 text-deep-emerald" aria-hidden="true"></i>
+                <img id="photo-preview-img" src alt="Profile photo preview" hidden class="w-full h-full object-cover">
+              </div>
+              <div class="flex-1 flex flex-wrap items-center gap-2">
+                <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="previewPhoto(event)">
+                <button type="button" onclick="document.getElementById(&#39;photo-input&#39;).click()" class="px-3.5 py-2 rounded-md bg-light-surface-container border border-light-outline text-charcoal-text font-label text-label-md hover:bg-sage-secondary">
+                  <span id="photo-btn-text" data-design-text-token="label-md">Upload Photo</span>
+                </button>
+                <button id="photo-remove-btn" type="button" hidden onclick="removePhoto()" class="px-3 py-2 rounded-md text-light-error hover:bg-light-error-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Remove</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full mt-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors">
+            <span data-design-text-token="label-lg">Create My Account</span>
+          </button>
+        </form>
+
+        <p data-design-text-token="body-md" class="text-center font-body text-body-md text-light-on-surface-variant pt-2 border-t border-light-outline-variant">
+          Already have an account?
+          <a href="../login-desktop/LoginDesktop.html" class="text-light-primary font-semibold hover:underline ml-1">Sign In</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const hobbies = ['Running','Hiking','Badminton','Football','Cricket','Cycling','Padel','Climbing','Cooking','Coffee','Yoga','Tennis','Swimming','Photography','Board Games','Books','Travel','Music','Art','Fitness','Dancing','Volunteering','Movies','Food','Meditation'];
+    const selected = new Set(['Running', 'Climbing', 'Coffee']);
+    const container = document.getElementById('hobby-chips');
+    function renderHobbies() {
+      container.innerHTML = '';
+      hobbies.forEach(h => {
+        const active = selected.has(h);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm'
+          : 'px-3 py-1.5 rounded-full bg-sage-secondary text-charcoal-text border border-light-outline-variant hover:border-emerald-primary font-label text-label-sm';
+        btn.textContent = h;
+        btn.onclick = () => {
+          if (selected.has(h)) selected.delete(h);
+          else if (selected.size < 20) selected.add(h);
+          document.getElementById('hobby-counter').textContent = selected.size + '/20 selected';
+          renderHobbies();
+        };
+        container.appendChild(btn);
+      });
+    }
+    renderHobbies();
+    function selectPref(el) {
+      document.querySelectorAll('.pref-btn').forEach(b => {
+        b.className = 'pref-btn rounded-md border border-light-outline-variant bg-light-surface-container p-3 text-center font-label text-label-lg text-charcoal-text';
+      });
+      el.className = 'pref-btn rounded-md border-2 border-emerald-primary bg-sage-secondary p-3 text-center font-label text-label-lg text-deep-emerald';
+    }
+    function toggleRegPw() {
+      const inp = document.getElementById('reg-password');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+    function previewPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = document.getElementById('photo-preview-img');
+      img.src = url;
+      img.hidden = false;
+      document.getElementById('photo-placeholder-icon').hidden = true;
+      document.getElementById('photo-btn-text').textContent = 'Change Photo';
+      document.getElementById('photo-remove-btn').hidden = false;
+    }
+    function removePhoto() {
+      document.getElementById('photo-input').value = '';
+      document.getElementById('photo-preview-img').hidden = true;
+      document.getElementById('photo-placeholder-icon').hidden = false;
+      document.getElementById('photo-btn-text').textContent = 'Upload Photo';
+      document.getElementById('photo-remove-btn').hidden = true;
+    }
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const dob = document.getElementById('reg-dob').value;
+      const pw = document.getElementById('reg-password').value;
+      const pwValid = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(pw);
+      let isAdult = false;
+      if (dob) {
+        const ageDiff = Date.now() - new Date(dob).getTime();
+        isAdult = new Date(ageDiff).getUTCFullYear() - 1970 >= 18;
+      }
+      document.getElementById('reg-dob-err').hidden = isAdult;
+      document.getElementById('reg-error-banner').hidden = isAdult && pwValid;
+    }
+  </script>
+
+
+</body></html>

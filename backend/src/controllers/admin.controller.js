@@ -1,5 +1,8 @@
 import { AdminService } from '../services/admin.service.js';
+import { AdminSecurityService } from '../services/admin-security.service.js';
+import { FeedbackService } from '../services/feedback.service.js';
 import { ApiResponse } from '../utils/api-response.js';
+import { getAuthCookieOptions } from '../utils/token.js';
 import { EVENT_STATUSES } from '../constants/event.constants.js';
 import { MODERATION_ACTIONS } from '../constants/admin.constants.js';
 
@@ -322,6 +325,116 @@ export class AdminController {
       return ApiResponse.success(res, {
         statusCode: 200,
         message: 'Organizer application rejected',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async listFeedback(req, res, next) {
+    try {
+      const result = await FeedbackService.listFeedbackForAdmin(req.query);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Feedback records retrieved successfully',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getTwoFactorStatus(req, res, next) {
+    try {
+      const result = await AdminSecurityService.getTwoFactorStatus(req.user._id);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Two-factor status retrieved successfully',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async setupTwoFactor(req, res, next) {
+    try {
+      const result = await AdminSecurityService.setupTwoFactor(req.user._id, req.body);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Two-factor authentication setup initialized',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async enableTwoFactor(req, res, next) {
+    try {
+      const result = await AdminSecurityService.enableTwoFactor(req.user._id, req.body);
+      if (result.token) {
+        res.cookie('access_token', result.token, getAuthCookieOptions());
+      }
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Two-factor authentication enabled successfully',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async disableTwoFactor(req, res, next) {
+    try {
+      const result = await AdminSecurityService.disableTwoFactor(req.user._id, req.body);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Two-factor authentication disabled',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async regenerateRecoveryCodes(req, res, next) {
+    try {
+      const result = await AdminSecurityService.regenerateRecoveryCodes(req.user._id, req.body);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Recovery codes regenerated successfully',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getSessionStatus(req, res, next) {
+    try {
+      const result = AdminSecurityService.getSessionStatus(req.user);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Admin session status retrieved successfully',
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async extendSession(req, res, next) {
+    try {
+      const result = await AdminSecurityService.extendSession(req.user._id);
+      if (result.token) {
+        res.cookie('access_token', result.token, getAuthCookieOptions());
+      }
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Admin session extended',
         data: result,
       });
     } catch (error) {

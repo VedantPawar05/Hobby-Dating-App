@@ -92,6 +92,8 @@ describe('Booking API & Capacity Lifecycle (/api/bookings)', () => {
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.booking.status).toBe('confirmed');
+      expect(res.body.data.requiresPayment).toBe(false);
+      expect(res.body.data.payment).toBeNull();
       expect(Event.findOneAndUpdate).toHaveBeenCalled();
     });
 
@@ -299,6 +301,46 @@ describe('Booking API & Capacity Lifecycle (/api/bookings)', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.bookings).toHaveLength(1);
       expect(res.body.data.pagination.total).toBe(1);
+    });
+
+    it('supports filtering and visibility for pending_payment bookings', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(user);
+
+      const mockBookings = [
+        new Booking({
+          _id: new mongoose.Types.ObjectId(),
+          user: userId,
+          event: new Event({ ...baseEvent.toObject(), price: 499 }),
+          status: 'pending_payment',
+          paymentStatus: 'pending',
+          bookedAt: new Date(),
+        }),
+        new Booking({
+          _id: new mongoose.Types.ObjectId(),
+          user: userId,
+          event: baseEvent,
+          status: 'confirmed',
+          bookedAt: new Date(),
+        }),
+      ];
+
+      vi.spyOn(Booking, 'find').mockReturnValue({
+        sort: vi.fn().mockReturnThis(),
+        skip: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockReturnThis(),
+        populate: vi.fn().mockResolvedValue(mockBookings),
+      });
+      vi.spyOn(Booking, 'countDocuments').mockResolvedValue(2);
+
+      const res = await request(app)
+        .get('/api/bookings/my-bookings?limit=50')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.bookings.map((b) => b.status)).toEqual([
+        'pending_payment',
+        'confirmed',
+      ]);
     });
   });
 

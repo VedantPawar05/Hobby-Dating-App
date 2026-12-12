@@ -13,6 +13,7 @@ import { OrganizerApplication } from '../models/organizer-application.model.js';
 import { Report } from '../models/report.model.js';
 import { Notification } from '../models/notification.model.js';
 import { ModerationLog } from '../models/moderation-log.model.js';
+import { Feedback } from '../models/feedback.model.js';
 
 const MODELS = [
   { name: 'User', model: User },
@@ -28,6 +29,7 @@ const MODELS = [
   { name: 'Report', model: Report },
   { name: 'Notification', model: Notification },
   { name: 'ModerationLog', model: ModerationLog },
+  { name: 'Feedback', model: Feedback },
 ];
 
 /**

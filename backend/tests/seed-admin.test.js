@@ -109,7 +109,7 @@ describe('Environment-Configured Admin Seeding & Auth Flow', () => {
     expect(createSpy).not.toHaveBeenCalled();
   });
 
-  it('refuses to overwrite an existing non-admin user sharing ADMIN_EMAIL', async () => {
+  it('idempotently promotes an existing non-admin account sharing ADMIN_EMAIL without creating a duplicate', async () => {
     const existingMember = new User({
       _id: new mongoose.Types.ObjectId(),
       fullName: 'Regular User',
@@ -119,18 +119,25 @@ describe('Environment-Configured Admin Seeding & Auth Flow', () => {
       city: 'Pune',
       role: 'user',
       isActive: true,
+      tokenVersion: 1,
     });
 
     vi.spyOn(User, 'findOne').mockResolvedValue(existingMember);
+    const saveSpy = vi.spyOn(existingMember, 'save').mockResolvedValue(existingMember);
     const createSpy = vi.spyOn(User, 'create');
 
-    await expect(
-      seedAdminAccount({
-        email: 'member@ricoz.app',
-        password: 'StrongAdminPassword99',
-      })
-    ).rejects.toThrow(/already holds role 'user'/i);
+    const result = await seedAdminAccount({
+      email: 'member@ricoz.app',
+      password: 'StrongAdminPassword99',
+    });
 
+    expect(result.created).toBe(false);
+    expect(result.promoted).toBe(true);
+    expect(result.status).toBe('promoted');
+    expect(result.user.role).toBe('admin');
+    expect(existingMember.role).toBe('admin');
+    expect(existingMember.tokenVersion).toBe(2);
+    expect(saveSpy).toHaveBeenCalledTimes(1);
     expect(createSpy).not.toHaveBeenCalled();
   });
 

@@ -175,4 +175,50 @@ export const resendVerificationSchema = z
   })
   .strict('Unrecognized fields provided');
 
+export const adminTwoFactorLoginVerifySchema = z
+  .object({
+    challengeToken: z
+      .string({ error: 'Two-factor challenge token is required' })
+      .trim()
+      .min(16, 'Invalid two-factor challenge token'),
+    code: z
+      .string({ error: 'Verification code is required' })
+      .trim()
+      .min(6, 'Verification code must be at least 6 characters')
+      .max(20, 'Verification code cannot exceed 20 characters'),
+  })
+  .strict('Unrecognized fields provided');
+
+export const adminTwoFactorSetupSchema = z
+  .object({
+    currentPassword: z
+      .string({ error: 'Current password is required' })
+      .min(1, 'Current password is required'),
+  })
+  .strict('Unrecognized fields provided');
+
+export const adminTwoFactorCodeSchema = z
+  .object({
+    code: z
+      .string({ error: 'Verification code is required' })
+      .trim()
+      .min(6, 'Verification code must be 6 digits')
+      .max(20, 'Verification code cannot exceed 20 characters'),
+  })
+  .strict('Unrecognized fields provided');
+
+export const adminTwoFactorDisableSchema = z
+  .object({
+    currentPassword: z
+      .string({ error: 'Current password is required' })
+      .min(1, 'Current password is required'),
+    code: z
+      .string({ error: 'Verification or recovery code is required' })
+      .trim()
+      .min(6, 'Code must be at least 6 characters')
+      .max(20, 'Code cannot exceed 20 characters'),
+  })
+  .strict('Unrecognized fields provided');
+
+
 

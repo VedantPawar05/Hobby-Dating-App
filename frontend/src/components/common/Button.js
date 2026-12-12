@@ -15,25 +15,25 @@ export function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-label font-semibold rounded-md transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed';
 
   const variants = {
     primary:
-      'bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500 shadow-sm',
+      'bg-light-primary text-light-on-primary hover:bg-deep-emerald focus-visible:ring-emerald-primary shadow-sm',
     secondary:
-      'bg-surface-100 text-surface-900 hover:bg-surface-200 focus:ring-surface-400',
+      'bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 focus-visible:ring-emerald-primary',
     outline:
-      'border border-surface-200 text-surface-800 bg-white hover:bg-surface-50 focus:ring-brand-500',
+      'border border-light-outline text-charcoal-text bg-light-surface-container hover:bg-sage-secondary focus-visible:ring-emerald-primary',
     ghost:
-      'text-surface-700 hover:bg-surface-100 focus:ring-surface-400',
+      'text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary focus-visible:ring-emerald-primary',
     danger:
-      'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm',
+      'bg-light-error text-light-on-error hover:bg-error-30 focus-visible:ring-light-error shadow-sm',
   };
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-6 py-2.5 text-base',
+    sm: 'px-3 py-1.5 text-label-md',
+    md: 'px-4 py-2 text-label-lg',
+    lg: 'px-6 py-3 text-label-lg',
   };
 
   return (
@@ -46,7 +46,7 @@ export function Button({
       } ${className}`}
       {...props}
     >
-      {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+      {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin shrink-0" />}
       {children}
     </button>
   );

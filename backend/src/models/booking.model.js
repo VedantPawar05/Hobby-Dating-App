@@ -89,6 +89,11 @@ const bookingSchema = new mongoose.Schema(
       ref: 'PaymentTransaction',
       default: null,
     },
+    paymentExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
     paymentReference: {
       type: String,
       default: null,

@@ -3,6 +3,23 @@ import { ApiResponse } from '../utils/api-response.js';
 
 export class PaymentController {
   /**
+   * Returns current server payment gateway capabilities and simulation flags.
+   */
+  static async getPaymentConfig(req, res, next) {
+    try {
+      const capabilities = PaymentService.getPaymentCapabilities();
+
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Payment capabilities retrieved successfully',
+        data: capabilities,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * Initiates or reuses a simulated payment order for a pending-payment booking.
    */
   static async initiateBookingPayment(req, res, next) {

@@ -169,6 +169,44 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    adminTwoFactorEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    adminTwoFactorSecretEncrypted: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    adminTwoFactorPendingSecretEncrypted: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    adminTwoFactorLastUsedStep: {
+      type: Number,
+      default: null,
+      select: false,
+    },
+    adminTwoFactorRecoveryCodeHashes: {
+      type: [
+        {
+          _id: false,
+          hash: { type: String, required: true },
+          usedAt: { type: Date, default: null },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    adminSessionLastActivityAt: {
+      type: Date,
+      default: null,
+    },
+    adminSessionExpiresAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -180,6 +218,10 @@ const userSchema = new mongoose.Schema(
         delete ret.passwordResetExpiresAt;
         delete ret.emailVerificationTokenHash;
         delete ret.emailVerificationExpiresAt;
+        delete ret.adminTwoFactorSecretEncrypted;
+        delete ret.adminTwoFactorPendingSecretEncrypted;
+        delete ret.adminTwoFactorLastUsedStep;
+        delete ret.adminTwoFactorRecoveryCodeHashes;
         delete ret.__v;
         return ret;
       },
@@ -191,6 +233,10 @@ const userSchema = new mongoose.Schema(
         delete ret.passwordResetExpiresAt;
         delete ret.emailVerificationTokenHash;
         delete ret.emailVerificationExpiresAt;
+        delete ret.adminTwoFactorSecretEncrypted;
+        delete ret.adminTwoFactorPendingSecretEncrypted;
+        delete ret.adminTwoFactorLastUsedStep;
+        delete ret.adminTwoFactorRecoveryCodeHashes;
         delete ret.__v;
         return ret;
       },
@@ -257,6 +303,10 @@ userSchema.methods.toSafeObject = function () {
   delete obj.passwordResetExpiresAt;
   delete obj.emailVerificationTokenHash;
   delete obj.emailVerificationExpiresAt;
+  delete obj.adminTwoFactorSecretEncrypted;
+  delete obj.adminTwoFactorPendingSecretEncrypted;
+  delete obj.adminTwoFactorLastUsedStep;
+  delete obj.adminTwoFactorRecoveryCodeHashes;
   delete obj.__v;
   return obj;
 };

@@ -14,13 +14,11 @@ export default function AccountSafetyModal() {
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // Deactivate form state
   const [deactivatePassword, setDeactivatePassword] = useState('');
   const [deactivateReason, setDeactivateReason] = useState('');
   const [deactivating, setDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState('');
 
-  // Delete form state
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deleteReason, setDeleteReason] = useState('');
@@ -67,33 +65,38 @@ export default function AccountSafetyModal() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-900 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div className="text-xs space-y-1">
-          <p className="font-bold text-sm">Account Security & Danger Zone</p>
+    <div className="flex flex-col gap-gutter-md">
+      <div className="p-4 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20 flex items-start gap-3">
+        <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="text-body-sm flex flex-col gap-0.5">
+          <p className="font-title text-title-md text-charcoal-text">
+            Account Security &amp; Danger Zone
+          </p>
           <p>
-            Temporarily pause your activity or permanently remove your personal profile from Hobby Dating. All active login sessions will be immediately invalidated.
+            Temporarily pause your activity or permanently remove your personal profile from
+            VibeMeet. All active login sessions will be immediately invalidated.
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Deactivation Card */}
-        <div className="p-5 rounded-xl border border-surface-200 bg-white space-y-3 flex flex-col justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-surface-900 font-bold text-sm">
-              <PowerOff className="w-4 h-4 text-amber-600" />
-              Deactivate Account
+        <div className="p-5 rounded-lg border border-light-outline-variant bg-light-surface-container flex flex-col justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-charcoal-text font-title text-title-md">
+              <PowerOff className="w-4 h-4 text-light-tertiary" aria-hidden="true" />
+              <span>Deactivate Account</span>
             </div>
-            <p className="text-xs text-surface-500 leading-relaxed">
-              Temporarily deactivate your account. Your profile will be hidden from public discovery, event mixers, and searches until you reactivate it.
+            <p className="text-body-sm text-light-on-surface-variant leading-relaxed">
+              Deactivate your account and sign out immediately. Your profile will be hidden from
+              discovery and event mixers, and sign-in is disabled until an administrator or support
+              team reactivates your account.
             </p>
           </div>
           <Button
             type="button"
             variant="outline"
-            className="w-full text-xs font-semibold text-amber-700 border-amber-300 hover:bg-amber-50"
+            className="w-full"
             onClick={() => {
               setDeactivatePassword('');
               setDeactivateReason('');
@@ -106,20 +109,21 @@ export default function AccountSafetyModal() {
         </div>
 
         {/* Deletion Card */}
-        <div className="p-5 rounded-xl border border-red-200 bg-red-50/20 space-y-3 flex flex-col justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-red-900 font-bold text-sm">
-              <UserMinus className="w-4 h-4 text-red-600" />
-              Permanent Account Deletion
+        <div className="p-5 rounded-lg border border-light-error bg-light-error-container/40 flex flex-col justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-light-error font-title text-title-md">
+              <UserMinus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Permanent Account Deletion</span>
             </div>
-            <p className="text-xs text-surface-500 leading-relaxed">
-              Permanently erase your identity, bio, picture, and personal data. This action is irreversible and your account cannot be recovered.
+            <p className="text-body-sm text-light-on-surface-variant leading-relaxed">
+              Permanently erase your identity, bio, picture, and personal data. This action is
+              irreversible and your account cannot be recovered.
             </p>
           </div>
           <Button
             type="button"
             variant="danger"
-            className="w-full text-xs font-semibold"
+            className="w-full"
             onClick={() => {
               setDeletePassword('');
               setDeleteConfirmation('');
@@ -140,12 +144,14 @@ export default function AccountSafetyModal() {
         title="Confirm Account Deactivation"
       >
         <form onSubmit={handleDeactivate} className="space-y-4">
-          <p className="text-xs text-surface-600">
-            Please enter your password to deactivate your account. You will be logged out immediately.
+          <p className="text-body-sm text-light-on-surface-variant">
+            Please enter your password to deactivate your account. You will be logged out
+            immediately, and self-reactivation is not available—you must contact support or an
+            administrator to reactivate your account.
           </p>
 
           {deactivateError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-xs">
+            <div className="p-3 bg-light-error-container border border-light-error text-light-on-error-container rounded-md text-body-sm">
               {deactivateError}
             </div>
           )}
@@ -176,12 +182,7 @@ export default function AccountSafetyModal() {
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="danger"
-              size="sm"
-              loading={deactivating}
-            >
+            <Button type="submit" variant="danger" size="sm" loading={deactivating}>
               Deactivate
             </Button>
           </div>
@@ -195,15 +196,16 @@ export default function AccountSafetyModal() {
         title="Permanently Delete Account"
       >
         <form onSubmit={handleDelete} className="space-y-4">
-          <div className="p-3 bg-red-50 border border-red-200 text-red-900 rounded-lg text-xs flex gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+          <div className="p-3 bg-light-error-container border border-light-error text-light-on-error-container rounded-md text-body-sm flex gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <span className="font-bold">Warning:</span> This is a permanent and irreversible action. All your profile information, photos, and match preferences will be purged.
+              <span className="font-bold">Warning:</span> This is a permanent and irreversible
+              action. All your profile information, photos, and preferences will be purged.
             </div>
           </div>
 
           {deleteError && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-xs">
+            <div className="p-3 bg-light-error-container border border-light-error text-light-on-error-container rounded-md text-body-sm">
               {deleteError}
             </div>
           )}
@@ -218,7 +220,7 @@ export default function AccountSafetyModal() {
           />
 
           <div>
-            <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-surface-700">
+            <label className="block mb-1.5 font-label text-label-md uppercase tracking-wider text-charcoal-text">
               Type &quot;DELETE&quot; to confirm
             </label>
             <input
@@ -227,7 +229,7 @@ export default function AccountSafetyModal() {
               value={deleteConfirmation}
               onChange={(e) => setDeleteConfirmation(e.target.value)}
               placeholder="DELETE"
-              className="w-full px-3.5 py-2.5 text-sm bg-white border border-surface-200 rounded-lg text-surface-900 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600 font-mono uppercase"
+              className="w-full px-3.5 py-2.5 text-body-md bg-light-surface-container border border-light-outline rounded text-charcoal-text placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-error-95 focus:border-light-error font-mono uppercase"
             />
           </div>
 
@@ -252,8 +254,8 @@ export default function AccountSafetyModal() {
               type="submit"
               variant="danger"
               size="sm"
-              disabled={deleteConfirmation !== 'DELETE'}
               loading={deleting}
+              disabled={deleteConfirmation !== 'DELETE'}
             >
               Delete Permanently
             </Button>

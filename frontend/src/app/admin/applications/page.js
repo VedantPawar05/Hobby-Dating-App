@@ -100,24 +100,19 @@ export default function AdminOrganizerApplicationsPage() {
       }
       fetchApplications();
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: err.message || 'Could not process organizer application decision.',
-      });
+      setFeedback({ type: 'error', message: err.message || 'Action failed. Please try again.' });
       setConfirmState((prev) => ({ ...prev, submitting: false }));
     }
   };
 
-  const isApprove = confirmState.mode === 'approve';
-
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-surface-900">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary-20">
           Organizer Applications
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Review member applications to host activities and grant verified Organizer access.
+        <p className="text-sm text-primary-30 mt-1">
+          Review community host applications, approve organizers, or reject with written feedback.
         </p>
       </div>
 
@@ -125,20 +120,20 @@ export default function AdminOrganizerApplicationsPage() {
         <div
           className={`p-3.5 rounded-xl text-sm flex items-center ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border border-red-200 text-red-800'
+              ? 'bg-primary-95 border border-emerald-primary/30 text-deep-emerald'
+              : 'bg-light-error-container border border-light-error/30 text-light-on-error-container'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 mr-2 shrink-0" />
           ) : (
-            <AlertCircle className="w-4 h-4 mr-2 text-red-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
           )}
-          <span>{feedback.message}</span>
+          {feedback.message}
         </div>
       )}
 
-      <Card className="p-4 space-y-4">
+      <Card className="p-4 sm:p-5 space-y-4 bg-light-surface-container border-light-outline-variant">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {STATUS_TABS.map((tab) => (
@@ -148,8 +143,8 @@ export default function AdminOrganizerApplicationsPage() {
                 onClick={() => setFilters((prev) => ({ ...prev, status: tab.value, page: 1 }))}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                   filters.status === tab.value
-                    ? 'bg-brand-600 text-white'
-                    : 'bg-surface-100 text-slate-600 hover:bg-surface-200'
+                    ? 'bg-emerald-primary text-light-on-primary'
+                    : 'bg-light-surface border border-light-outline-variant text-primary-30 hover:bg-primary-95'
                 }`}
               >
                 {tab.label}
@@ -159,13 +154,13 @@ export default function AdminOrganizerApplicationsPage() {
 
           <form onSubmit={handleSearchSubmit} className="flex gap-2 w-full sm:w-auto">
             <div className="relative flex-grow sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-primary-40 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search club, city, or applicant..."
-                className="w-full pl-9 pr-3 py-1.5 text-sm border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                className="w-full pl-9 pr-3 py-1.5 text-sm bg-light-surface border border-light-outline-variant rounded-lg text-primary-20 placeholder:text-primary-40 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
               />
             </div>
             <Button type="submit" variant="outline" size="sm">
@@ -177,32 +172,36 @@ export default function AdminOrganizerApplicationsPage() {
         {loading ? (
           <LoadingState message="Loading organizer applications..." />
         ) : error ? (
-          <ErrorState title="Unable to load applications" message={error} onRetry={fetchApplications} />
+          <ErrorState
+            title="Unable to load applications"
+            message={error}
+            onRetry={fetchApplications}
+          />
         ) : applications.length === 0 ? (
           <EmptyState
             icon={FileCheck2}
             title="No organizer applications found"
-            message="Applications matching your current filter will appear here."
+            description="Applications matching your current filter will appear here."
           />
         ) : (
           <>
-            <div className="divide-y divide-surface-100">
+            <div className="divide-y divide-light-outline-variant/60">
               {applications.map((app) => (
                 <div
                   key={app._id}
                   className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-surface-900 truncate">
+                      <h3 className="font-display text-sm font-bold text-primary-20 truncate">
                         {app.organizationName}
                       </h3>
                       <StatusBadge value={app.status} />
-                      <span className="text-xs text-slate-500">{app.hostingCity}</span>
+                      <span className="text-xs text-primary-40">{app.hostingCity}</span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-primary-30">
                       Applicant:{' '}
-                      <span className="font-semibold text-surface-800">
+                      <span className="font-semibold text-primary-20">
                         {app.applicant?.fullName || 'Member'}
                       </span>{' '}
                       ({app.applicant?.email || app.contactEmail}) • Submitted{' '}
@@ -213,7 +212,7 @@ export default function AdminOrganizerApplicationsPage() {
                         {app.hobbyCategories.map((cat) => (
                           <span
                             key={cat}
-                            className="px-2 py-0.5 rounded-md bg-surface-100 text-slate-700 text-[11px] font-medium"
+                            className="px-2 py-0.5 rounded-md bg-light-surface border border-light-outline-variant text-primary-30 text-[11px] font-medium"
                           >
                             {cat}
                           </span>
@@ -221,18 +220,14 @@ export default function AdminOrganizerApplicationsPage() {
                       </div>
                     )}
                     {app.status === 'rejected' && app.rejectionReason && (
-                      <p className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1 mt-1">
+                      <p className="text-xs text-light-on-error-container bg-light-error-container border border-light-error/20 rounded-lg px-2.5 py-1 mt-1">
                         Rejection reason: {app.rejectionReason}
                       </p>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDetailApp(app)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => setDetailApp(app)}>
                       <Eye className="w-3.5 h-3.5 mr-1" />
                       View
                     </Button>
@@ -286,25 +281,16 @@ export default function AdminOrganizerApplicationsPage() {
 
       {/* Application Detail Modal */}
       {detailApp && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white border border-surface-200 rounded-2xl max-w-xl w-full shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-surface-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-surface-900">
-                  {detailApp.organizationName}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Submitted {formatDateTime(detailApp.createdAt)}
-                </p>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-20/50 backdrop-blur-xs p-4">
+          <div className="bg-light-surface-container rounded-2xl border border-light-outline-variant shadow-xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-primary-20 truncate pr-4">
+                {detailApp.organizationName}
+              </h3>
               <button
                 type="button"
                 onClick={() => setDetailApp(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-surface-100"
+                className="p-1.5 rounded-lg text-primary-40 hover:text-primary-20 hover:bg-light-surface"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -313,27 +299,27 @@ export default function AdminOrganizerApplicationsPage() {
             <div className="p-6 overflow-y-auto space-y-4 text-sm">
               <div className="flex items-center justify-between">
                 <StatusBadge value={detailApp.status} />
-                <span className="text-xs text-slate-500">City: {detailApp.hostingCity}</span>
+                <span className="text-xs text-primary-40">City: {detailApp.hostingCity}</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-surface-50 rounded-xl border border-surface-200 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-light-surface rounded-xl border border-light-outline-variant text-xs">
                 <div>
-                  <p className="text-slate-500 font-semibold uppercase">Applicant</p>
-                  <p className="font-bold text-surface-900 mt-0.5">
+                  <p className="text-primary-40 font-semibold uppercase">Applicant</p>
+                  <p className="font-bold text-primary-20 mt-0.5">
                     {detailApp.applicant?.fullName || 'N/A'}
                   </p>
-                  <p className="text-slate-600">{detailApp.applicant?.email}</p>
+                  <p className="text-primary-30">{detailApp.applicant?.email}</p>
                 </div>
                 <div>
-                  <p className="text-slate-500 font-semibold uppercase">Contact</p>
-                  <p className="text-surface-900 mt-0.5">{detailApp.contactEmail}</p>
-                  <p className="text-slate-600">{detailApp.contactPhone}</p>
+                  <p className="text-primary-40 font-semibold uppercase">Contact</p>
+                  <p className="text-primary-20 mt-0.5">{detailApp.contactEmail}</p>
+                  <p className="text-primary-30">{detailApp.contactPhone}</p>
                   {detailApp.websiteOrSocial && (
                     <a
                       href={detailApp.websiteOrSocial}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-brand-700 hover:underline break-all"
+                      className="text-emerald-primary hover:underline break-all"
                     >
                       {detailApp.websiteOrSocial}
                     </a>
@@ -342,36 +328,38 @@ export default function AdminOrganizerApplicationsPage() {
               </div>
 
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-primary-40 mb-1">
                   Hosting Experience
                 </h4>
-                <p className="text-slate-700 whitespace-pre-line">{detailApp.experience}</p>
+                <p className="text-primary-30 whitespace-pre-line">{detailApp.experience}</p>
               </div>
 
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-primary-40 mb-1">
                   Reason for Applying
                 </h4>
-                <p className="text-slate-700 whitespace-pre-line">{detailApp.reason}</p>
+                <p className="text-primary-30 whitespace-pre-line">{detailApp.reason}</p>
               </div>
 
               {detailApp.reviewedAt && (
-                <div className="p-3 rounded-xl bg-surface-50 border border-surface-200 text-xs space-y-1">
-                  <p className="font-semibold text-surface-800">
+                <div className="p-3 rounded-xl bg-light-surface border border-light-outline-variant text-xs space-y-1">
+                  <p className="font-semibold text-primary-20">
                     Reviewed by {detailApp.reviewedBy?.fullName || 'Admin'} on{' '}
                     {formatDateTime(detailApp.reviewedAt)}
                   </p>
                   {detailApp.rejectionReason && (
-                    <p className="text-red-700">Rejection reason: {detailApp.rejectionReason}</p>
+                    <p className="text-light-error">
+                      Rejection reason: {detailApp.rejectionReason}
+                    </p>
                   )}
                   {detailApp.decisionNote && !detailApp.rejectionReason && (
-                    <p className="text-slate-600">Note: {detailApp.decisionNote}</p>
+                    <p className="text-primary-30">Note: {detailApp.decisionNote}</p>
                   )}
                 </div>
               )}
             </div>
 
-            <div className="px-6 py-3.5 border-t border-surface-100 flex items-center justify-end gap-2">
+            <div className="px-6 py-3.5 border-t border-light-outline-variant flex items-center justify-end gap-2">
               {detailApp.status === 'pending' && (
                 <>
                   <Button
@@ -415,26 +403,26 @@ export default function AdminOrganizerApplicationsPage() {
       <ConfirmDialog
         isOpen={confirmState.open}
         title={
-          isApprove
+          confirmState.mode === 'approve'
             ? `Approve "${confirmState.application?.organizationName}"?`
             : `Reject "${confirmState.application?.organizationName}"?`
         }
         description={
-          isApprove
-            ? `This grants ${
-                confirmState.application?.applicant?.fullName || 'the applicant'
-              } the Organizer role and unlocks Organizer Studio.`
-            : 'Please provide a clear rejection reason so the applicant understands what to improve.'
+          confirmState.mode === 'approve'
+            ? `Approving promotes ${
+                confirmState.application?.applicant?.fullName || 'this member'
+              } to the Organizer role so they can create and submit activities.`
+            : 'Please explain why this organizer application was rejected (visible to the applicant).'
         }
-        confirmLabel={isApprove ? 'Approve & Grant Organizer Role' : 'Reject Application'}
-        confirmVariant={isApprove ? 'primary' : 'danger'}
-        showReason={true}
-        requireReason={!isApprove}
-        reasonLabel={isApprove ? 'Approval Note (Optional)' : 'Rejection Reason'}
+        confirmLabel={confirmState.mode === 'approve' ? 'Approve & Promote' : 'Reject Application'}
+        confirmVariant={confirmState.mode === 'approve' ? 'primary' : 'danger'}
+        showReason
+        requireReason={confirmState.mode === 'reject'}
+        reasonLabel={confirmState.mode === 'approve' ? 'Approval Note (Optional)' : 'Rejection Reason'}
         reasonPlaceholder={
-          isApprove
-            ? 'Optional note recorded in moderation logs...'
-            : 'Explain why this application was rejected (minimum 3 characters)...'
+          confirmState.mode === 'approve'
+            ? 'Welcome to VibeMeet Organizers!'
+            : 'Minimum 3 characters explaining why the application could not be approved...'
         }
         loading={confirmState.submitting}
         onConfirm={handleConfirmDecision}
@@ -445,4 +433,3 @@ export default function AdminOrganizerApplicationsPage() {
     </div>
   );
 }
-

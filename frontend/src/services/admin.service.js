@@ -95,6 +95,38 @@ export const adminService = {
   async cancelBooking(bookingId, reason) {
     return api.patch(`/admin/bookings/${bookingId}/cancel`, { reason });
   },
+
+  async getFeedback(params = {}) {
+    return api.get('/admin/feedback', { params: cleanQuery(params) });
+  },
+
+  async getTwoFactorStatus() {
+    return api.get('/admin/security/2fa/status');
+  },
+
+  async setupTwoFactor(currentPassword) {
+    return api.post('/admin/security/2fa/setup', { currentPassword });
+  },
+
+  async enableTwoFactor(code) {
+    return api.post('/admin/security/2fa/enable', { code });
+  },
+
+  async disableTwoFactor(payload) {
+    return api.post('/admin/security/2fa/disable', payload);
+  },
+
+  async regenerateRecoveryCodes(payload) {
+    return api.post('/admin/security/2fa/recovery-codes/regenerate', payload);
+  },
+
+  async getAdminSession() {
+    return api.get('/admin/security/session');
+  },
+
+  async extendAdminSession() {
+    return api.post('/admin/security/session/extend');
+  },
 };
 
 export default adminService;

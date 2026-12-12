@@ -1,11 +1,22 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { User } from '../models/user.model.js';
-import { generateToken } from '../utils/token.js';
+import { generateToken, verifyToken } from '../utils/token.js';
 import { env } from '../config/env.js';
 import { EmailService } from './email.service.js';
 import { NotificationService } from './notification.service.js';
 import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
+import { USER_ROLES } from '../constants/user.constants.js';
+import {
+  ADMIN_SESSION_TIMEOUT_MS,
+  ADMIN_2FA_CHALLENGE_EXPIRES_IN,
+} from '../constants/admin.constants.js';
+import {
+  decryptTotpSecret,
+  verifyTotpCode,
+  hashRecoveryCode,
+  normalizeRecoveryCode,
+} from '../utils/totp.js';
 import { disconnectUserSockets } from '../socket/index.js';
 
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -145,6 +156,42 @@ export class AuthService {
       throw error;
     }
 
+    if (user.role === USER_ROLES.ADMIN && user.adminTwoFactorEnabled === true) {
+      const challengeToken = generateToken(
+        {
+          id: user._id.toString(),
+          email: user.email,
+          role: user.role,
+          tv: user.tokenVersion || 0,
+          purpose: 'admin_2fa_login',
+        },
+        { expiresIn: ADMIN_2FA_CHALLENGE_EXPIRES_IN }
+      );
+
+      return {
+        requiresTwoFactor: true,
+        challengeToken,
+        twoFactorMethods: ['totp', 'recovery_code'],
+        user: null,
+        token: null,
+      };
+    }
+
+    if (user.role === USER_ROLES.ADMIN) {
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + ADMIN_SESSION_TIMEOUT_MS);
+      user.adminSessionLastActivityAt = now;
+      user.adminSessionExpiresAt = expiresAt;
+      if (canExecuteDbOperation(User, 'findByIdAndUpdate')) {
+        await User.findByIdAndUpdate(user._id, {
+          $set: {
+            adminSessionLastActivityAt: now,
+            adminSessionExpiresAt: expiresAt,
+          },
+        });
+      }
+    }
+
     const token = generateToken({
       id: user._id.toString(),
       email: user.email,
@@ -153,8 +200,119 @@ export class AuthService {
     });
 
     return {
+      requiresTwoFactor: false,
       user: user.toSafeObject(),
       token,
+    };
+  }
+
+  /**
+   * Completes administrator login by verifying a 6-digit TOTP code or a single-use recovery code
+   * against the pre-auth 2FA challenge token.
+   */
+  static async verifyAdminTwoFactorLogin({ challengeToken, code }) {
+    let decoded;
+    try {
+      decoded = verifyToken(challengeToken);
+    } catch {
+      const error = new Error('Two-factor challenge token is invalid or has expired');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (!decoded?.id || decoded.purpose !== 'admin_2fa_login') {
+      const error = new Error('Invalid two-factor authentication challenge');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const query = User.findById(decoded.id);
+    const user = await (typeof query?.select === 'function'
+      ? query.select(
+          '+adminTwoFactorSecretEncrypted +adminTwoFactorRecoveryCodeHashes +adminTwoFactorLastUsedStep'
+        )
+      : query);
+
+    if (!user || !user.isActive || user.deletedAt) {
+      const error = new Error('User account not found or deactivated');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (user.role !== USER_ROLES.ADMIN) {
+      const error = new Error('Forbidden: Administrator two-factor verification only');
+      error.statusCode = 403;
+      throw error;
+    }
+
+    if (typeof user.hasTokenBeenRevoked === 'function' && user.hasTokenBeenRevoked(decoded)) {
+      const error = new Error('Challenge session has been invalidated. Please sign in again.');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (!user.adminTwoFactorEnabled || !user.adminTwoFactorSecretEncrypted) {
+      const error = new Error('Two-factor authentication is not enabled for this admin account');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    let verified = false;
+    const rawSecret = decryptTotpSecret(user.adminTwoFactorSecretEncrypted);
+    const totpCheck = verifyTotpCode(rawSecret, code, {
+      lastUsedStep: user.adminTwoFactorLastUsedStep,
+    });
+
+    if (totpCheck.valid) {
+      verified = true;
+      user.adminTwoFactorLastUsedStep = totpCheck.matchedStep;
+    } else if (totpCheck.reason !== 'replayed') {
+      const normalized = normalizeRecoveryCode(code);
+      if (normalized.length >= 6 && Array.isArray(user.adminTwoFactorRecoveryCodeHashes)) {
+        const candidateHash = hashRecoveryCode(normalized);
+        const matchEntry = user.adminTwoFactorRecoveryCodeHashes.find(
+          (entry) => !entry.usedAt && entry.hash === candidateHash
+        );
+        if (matchEntry) {
+          matchEntry.usedAt = new Date();
+          verified = true;
+        }
+      }
+    }
+
+    if (!verified) {
+      const error = new Error(
+        totpCheck.reason === 'replayed'
+          ? 'This verification code has already been used. Wait for the next 30-second code.'
+          : 'Invalid or expired two-factor verification code'
+      );
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ADMIN_SESSION_TIMEOUT_MS);
+    user.adminSessionLastActivityAt = now;
+    user.adminSessionExpiresAt = expiresAt;
+    await user.save();
+
+    const token = generateToken({
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+      tv: user.tokenVersion || 0,
+      twoFactorVerified: true,
+    });
+
+    const recoveryCodesRemaining = Array.isArray(user.adminTwoFactorRecoveryCodeHashes)
+      ? user.adminTwoFactorRecoveryCodeHashes.filter((entry) => !entry.usedAt).length
+      : 0;
+
+    return {
+      user: user.toSafeObject(),
+      token,
+      twoFactorVerified: true,
+      recoveryCodesRemaining,
     };
   }
 
@@ -164,7 +322,13 @@ export class AuthService {
   static async logout(userId) {
     if (userId) {
       if (canExecuteDbOperation(User, 'findByIdAndUpdate')) {
-        await User.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } });
+        await User.findByIdAndUpdate(userId, {
+          $inc: { tokenVersion: 1 },
+          $set: {
+            adminSessionLastActivityAt: null,
+            adminSessionExpiresAt: null,
+          },
+        });
       }
       disconnectUserSockets(userId);
     }

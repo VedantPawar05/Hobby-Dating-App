@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizer Dashboard — VibeMeet Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Organizer Sidebar -->
+    <aside class="w-64 shrink-0 bg-light-surface-container border-r border-light-outline-variant min-h-[1024px] hidden md:flex flex-col justify-between p-5" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <a href="../organizer-dashboard-desktop/OrganizerDashboardDesktop.html" class="inline-flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded bg-emerald-primary border border-deep-emerald flex items-center justify-center">
+            <svg class="w-4 h-4 text-light-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l7 11 7-11"></path></svg>
+          </div>
+          <div>
+            <span class="font-headline text-title-md font-extrabold text-charcoal-text block leading-none">VIBEMEET</span>
+            <span class="text-label-sm text-light-primary">Organizer Studio</span>
+          </div>
+        </a>
+
+        <nav aria-label="Organizer navigation" class="flex flex-col gap-1">
+          <a href="../organizer-dashboard-desktop/OrganizerDashboardDesktop.html" class="px-3 py-2.5 rounded-md bg-sage-secondary text-deep-emerald font-label text-label-md inline-flex items-center gap-2.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i> Dashboard
+          </a>
+          <a href="../event-management-desktop/EventManagementDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5">
+            <i data-lucide="calendar" class="w-4 h-4" aria-hidden="true"></i> Event Management
+          </a>
+          <a href="../create-event-desktop/CreateEventDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5">
+            <i data-lucide="plus-circle" class="w-4 h-4" aria-hidden="true"></i> Create Event
+          </a>
+          <a href="../attendee-management-desktop/AttendeeManagementDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5">
+            <i data-lucide="users" class="w-4 h-4" aria-hidden="true"></i> Attendees
+          </a>
+          <a href="../qr-checkin-desktop/QrCheckInDesktop.html" class="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5">
+            <i data-lucide="qr-code" class="w-4 h-4" aria-hidden="true"></i> QR Check-In
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-light-outline-variant flex flex-col gap-2">
+        <a href="../organizer-application-desktop/OrganizerApplicationDesktop.html" class="px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface text-label-md inline-flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-primary" aria-hidden="true"></i> Host Status: Approved
+        </a>
+        <a href="../member-hub-desktop/MemberHubDesktop.html" class="px-3 py-2 rounded-md border border-light-outline text-charcoal-text text-label-md text-center">Switch to Member Hub</a>
+      </div>
+    </aside>
+
+    <!-- Main Operational Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-navbar-height bg-light-surface-container border-b border-light-outline-variant px-gutter-lg flex items-center justify-between">
+        <div>
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-charcoal-text">Organizer Dashboard</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="../qr-checkin-desktop/QrCheckInDesktop.html" class="px-4 py-2 rounded-md border border-light-outline font-label text-label-md inline-flex items-center gap-1.5">
+            <i data-lucide="qr-code" class="w-4 h-4" aria-hidden="true"></i> QR Check-In
+          </a>
+          <a href="../create-event-desktop/CreateEventDesktop.html" class="px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md inline-flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i> Create Event
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-6 max-w-6xl w-full">
+        <!-- Metrics Row -->
+        <section aria-label="Event summary metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5">
+            <span class="text-label-md text-light-on-surface-variant">Total Events</span>
+            <p class="font-headline text-display-sm text-charcoal-text mt-1 tabular-nums">12</p>
+            <span class="text-body-sm text-light-on-surface-variant">All-time hosted</span>
+          </div>
+          <div class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5">
+            <span class="text-label-md text-light-on-surface-variant">Published Events</span>
+            <p class="font-headline text-display-sm text-light-primary mt-1 tabular-nums">4</p>
+            <span class="text-body-sm text-light-on-surface-variant">Live in Explore</span>
+          </div>
+          <div class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5">
+            <span class="text-label-md text-light-on-surface-variant">Pending Approval</span>
+            <p class="font-headline text-display-sm text-tertiary-20 mt-1 tabular-nums">2</p>
+            <span class="text-body-sm text-light-on-surface-variant">In admin moderation</span>
+          </div>
+          <div class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5">
+            <span class="text-label-md text-light-on-surface-variant">Completed Events</span>
+            <p class="font-headline text-display-sm text-charcoal-text mt-1 tabular-nums">6</p>
+            <span class="text-body-sm text-light-on-surface-variant">94% avg check-in</span>
+          </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-title text-title-md text-charcoal-text">Quick Actions</h2>
+            <p class="text-body-sm text-light-on-surface-variant">Events created here enter admin moderation before going live.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <a href="../create-event-desktop/CreateEventDesktop.html" class="px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md">New Event Draft</a>
+            <a href="../attendee-management-desktop/AttendeeManagementDesktop.html" class="px-4 py-2 rounded-md bg-sage-secondary text-deep-emerald font-label text-label-md">View Attendees</a>
+            <a href="../qr-checkin-desktop/QrCheckInDesktop.html" class="px-4 py-2 rounded-md border border-light-outline font-label text-label-md">Launch Scanner</a>
+          </div>
+        </section>
+
+        <!-- Recent Event Cards -->
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-sm text-charcoal-text">Recent Events</h2>
+            <a href="../event-management-desktop/EventManagementDesktop.html" class="text-label-md text-light-primary hover:underline">Manage all events</a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <article class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-label-sm uppercase text-light-primary">Running</span>
+                  <h3 class="font-title text-title-lg text-charcoal-text">Morning 5K Promenade Run &amp; Coffee</h3>
+                  <p class="text-body-sm text-light-on-surface-variant">Sat, Dec 14 · 8:00 AM · San Francisco</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary font-label text-label-sm shrink-0">Published</span>
+              </div>
+              <div class="flex items-center justify-between text-body-sm text-light-on-surface-variant pt-3 border-t border-light-outline-variant">
+                <span>10 / 12 spots booked</span>
+                <div class="flex gap-2">
+                  <a href="../attendee-management-desktop/AttendeeManagementDesktop.html" class="px-3 py-1.5 rounded border border-light-outline text-label-sm text-charcoal-text">Attendees</a>
+                  <a href="../qr-checkin-desktop/QrCheckInDesktop.html" class="px-3 py-1.5 rounded bg-light-primary text-light-on-primary text-label-sm">Check-In</a>
+                </div>
+              </div>
+            </article>
+
+            <article class="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-label-sm uppercase text-light-primary">Hiking</span>
+                  <h3 class="font-title text-title-lg text-charcoal-text">Marin Headlands Sunset Ridge Hike</h3>
+                  <p class="text-body-sm text-light-on-surface-variant">Sun, Dec 22 · 3:30 PM · Sausalito</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm shrink-0">Pending Approval</span>
+              </div>
+              <div class="flex items-center justify-between text-body-sm text-light-on-surface-variant pt-3 border-t border-light-outline-variant">
+                <span>Awaiting admin review</span>
+                <div class="flex gap-2">
+                  <a href="../edit-event-desktop/EditEventDesktop.html" class="px-3 py-1.5 rounded border border-light-outline text-label-sm text-charcoal-text">Edit Event</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

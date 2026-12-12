@@ -26,11 +26,73 @@ export const PRICE_OPTIONS = [
   { label: 'Paid Only', value: 'paid' },
 ];
 
+// Exact backend GENDERS enum values: 'Male', 'Female', 'Other', 'Prefer not to say'
 export const GENDER_OPTIONS = [
-  { label: 'Select gender', value: '' },
-  { label: 'Male', value: 'male' },
-  { label: 'Female', value: 'female' },
-  { label: 'Non-binary', value: 'non-binary' },
-  { label: 'Other', value: 'other' },
-  { label: 'Prefer not to say', value: 'prefer_not_to_say' },
+  { label: 'Select gender (optional)', value: '' },
+  { label: 'Male', value: 'Male' },
+  { label: 'Female', value: 'Female' },
+  { label: 'Other', value: 'Other' },
+  { label: 'Prefer not to say', value: 'Prefer not to say' },
+];
+
+export function normalizeGenderValue(value) {
+  if (!value || typeof value !== 'string') return '';
+  const map = {
+    male: 'Male',
+    female: 'Female',
+    other: 'Other',
+    'prefer not to say': 'Prefer not to say',
+    prefer_not_to_say: 'Prefer not to say',
+  };
+  return map[value.trim().toLowerCase()] || value;
+}
+
+// Exact backend CONNECTION_PREFERENCES enum values: 'Friendship', 'Dating', 'Both'
+export const CONNECTION_PREFERENCE_OPTIONS = [
+  {
+    value: 'Friendship',
+    label: 'Friendship',
+    description: 'Meet activity partners and build platonic social circles.',
+  },
+  {
+    value: 'Dating',
+    label: 'Dating',
+    description: 'Open to romantic sparks through shared real-world hobbies.',
+  },
+  {
+    value: 'Both',
+    label: 'Both',
+    description: 'Open to meaningful friendships as well as dating connections.',
+  },
+];
+
+// Exact backend SUPPORTED_INTERESTS values
+export const MAX_INTEREST_SELECTIONS = 20;
+
+export const SUPPORTED_INTEREST_OPTIONS = [
+  { value: 'running', label: 'Running' },
+  { value: 'hiking', label: 'Hiking' },
+  { value: 'badminton', label: 'Badminton' },
+  { value: 'football', label: 'Football' },
+  { value: 'cricket', label: 'Cricket' },
+  { value: 'cycling', label: 'Cycling' },
+  { value: 'padel', label: 'Padel' },
+  { value: 'climbing', label: 'Climbing' },
+  { value: 'bouldering', label: 'Bouldering' },
+  { value: 'tennis', label: 'Tennis' },
+  { value: 'yoga', label: 'Yoga' },
+  { value: 'swimming', label: 'Swimming' },
+  { value: 'cooking', label: 'Cooking' },
+  { value: 'photography', label: 'Photography' },
+  { value: 'coffee', label: 'Coffee' },
+  { value: 'boardgames', label: 'Board Games' },
+  { value: 'fitness', label: 'Fitness' },
+  { value: 'pickleball', label: 'Pickleball' },
+  { value: 'dance', label: 'Dance' },
+  { value: 'art', label: 'Art' },
+  { value: 'music', label: 'Music' },
+  { value: 'reading', label: 'Reading' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'volunteering', label: 'Volunteering' },
+  { value: 'other', label: 'Other' },
 ];

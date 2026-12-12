@@ -8,10 +8,10 @@ export function PaginationBar({ pagination, onPageChange }) {
   if (!pagination || pagination.totalPages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between pt-4 border-t border-surface-100">
-      <p className="text-xs text-slate-500">
-        Page <span className="font-semibold text-surface-800">{pagination.page}</span> of{' '}
-        <span className="font-semibold text-surface-800">{pagination.totalPages}</span> (
+    <div className="flex items-center justify-between pt-4 border-t border-light-outline-variant">
+      <p className="text-body-sm text-light-on-surface-variant">
+        Page <span className="font-semibold text-charcoal-text">{pagination.page}</span> of{' '}
+        <span className="font-semibold text-charcoal-text">{pagination.totalPages}</span> (
         {pagination.total} total)
       </p>
       <div className="flex items-center gap-2">
@@ -39,4 +39,3 @@ export function PaginationBar({ pagination, onPageChange }) {
 }
 
 export default PaginationBar;
-

@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — VibeMeet Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[884px] flex flex-col p-gutter-md gap-4" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <a href="../homepage-mobile/HomepageMobile.html" class="inline-flex items-center gap-1.5 py-1 text-label-lg text-light-on-surface-variant">
+      <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Back
+    </a>
+
+    <main class="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 flex flex-col gap-5">
+      <div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-charcoal-text">Create Account</h1>
+        <p class="text-body-sm text-light-on-surface-variant mt-1">Must be 18+ to join VibeMeet.</p>
+      </div>
+
+      <form class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">Full Name *</span>
+          <input type="text" placeholder="Maya Lin" class="w-full rounded border border-light-outline px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">City *</span>
+          <input type="text" placeholder="San Francisco" class="w-full rounded border border-light-outline px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">Email *</span>
+          <input type="email" placeholder="maya@example.com" class="w-full rounded border border-light-outline px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">Password *</span>
+          <input type="password" placeholder="8+ chars, upper, lower &amp; digit" class="w-full rounded border border-light-outline px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">Date of Birth * (18+)</span>
+          <input type="date" class="w-full rounded border border-light-outline px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">Gender</span>
+          <select class="w-full rounded border border-light-outline px-3.5 py-2.5 text-body-md">
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+            <option>Prefer not to say</option>
+          </select>
+        </label>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-charcoal-text">Connection Preference</span>
+          <div class="grid grid-cols-3 gap-2">
+            <span class="py-2 rounded border border-light-outline-variant text-center text-label-md">Friendship</span>
+            <span class="py-2 rounded border border-light-outline-variant text-center text-label-md">Dating</span>
+            <span class="py-2 rounded border-2 border-emerald-primary bg-sage-secondary text-deep-emerald text-center text-label-md">Both</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-charcoal-text">Interests</span>
+            <span class="px-2 py-0.5 rounded-full bg-sage-secondary text-deep-emerald text-label-sm">3/20</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary text-label-sm">Running</span>
+            <span class="px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary text-label-sm">Climbing</span>
+            <span class="px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary text-label-sm">Coffee</span>
+            <span class="px-3 py-1 rounded-full bg-sage-secondary text-charcoal-text text-label-sm">Hiking</span>
+            <span class="px-3 py-1 rounded-full bg-sage-secondary text-charcoal-text text-label-sm">Cooking</span>
+          </div>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-charcoal-text">Bio (Optional)</span>
+          <textarea rows="2" placeholder="Tell others what you love doing..." class="w-full rounded border border-light-outline px-3.5 py-2 text-body-md"></textarea>
+        </label>
+
+        <div class="flex items-center gap-3 p-3 rounded-lg border border-dashed border-light-outline bg-light-surface">
+          <div class="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
+            <i data-lucide="camera" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <button type="button" class="px-3 py-1.5 rounded border border-light-outline bg-light-surface-container text-label-md text-charcoal-text">Upload Photo</button>
+        </div>
+
+        <button type="button" class="w-full py-3 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Create My Account</button>
+      </form>
+    </main>
+  </div>
+
+
+</body></html>

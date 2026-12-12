@@ -38,6 +38,13 @@ api.interceptors.response.use(
       // Clear client storage if unauthorized
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+
+      if (
+        Array.isArray(errorResponse?.errors) &&
+        errorResponse.errors.some((entry) => entry?.code === 'ADMIN_SESSION_EXPIRED')
+      ) {
+        window.dispatchEvent(new CustomEvent('vibemeet:admin-session-expired'));
+      }
     }
 
     return Promise.reject(errorResponse);

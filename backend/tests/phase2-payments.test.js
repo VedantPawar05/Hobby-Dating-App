@@ -7,6 +7,7 @@ import { Event } from '../src/models/event.model.js';
 import { Booking } from '../src/models/booking.model.js';
 import { PaymentTransaction } from '../src/models/payment-transaction.model.js';
 import { generateToken } from '../src/utils/token.js';
+import { env } from '../src/config/env.js';
 import { NotificationService } from '../src/services/notification.service.js';
 import { BookingService } from '../src/services/booking.service.js';
 import { EventService } from '../src/services/event.service.js';
@@ -476,6 +477,83 @@ describe('Phase 2 — Dummy Payment Lifecycle & Security (Mocked Unit/API Tests)
         });
       expect(wrongEventRes.status).toBe(400);
       expect(wrongEventRes.body.message).toMatch(/different event/i);
+    });
+  });
+
+  describe('Payment Gateway Capability & Non-Test Confirmation Safeguards', () => {
+    it('exposes explicit payment capability metadata via GET /api/payments/config', async () => {
+      const res = await request(app).get('/api/payments/config');
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toMatchObject({
+        realGatewayConfigured: false,
+        provider: PAYMENT_PROVIDERS.DUMMY,
+        isSimulated: true,
+      });
+      expect(res.body.data.holdMinutes).toBeGreaterThan(0);
+      expect(res.body.data.limitationReason).toMatch(/not configured/i);
+    });
+
+    it('rejects simulated payment success outside test environments (503 Service Unavailable)', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(user);
+      const originalEnv = env.NODE_ENV;
+      env.NODE_ENV = 'production';
+
+      try {
+        const res = await request(app)
+          .post(`/api/payments/${transactionId}/process`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ outcome: 'success' });
+
+        expect(res.status).toBe(503);
+        expect(res.body.success).toBe(false);
+        expect(res.body.message).toMatch(/not configured/i);
+      } finally {
+        env.NODE_ENV = originalEnv;
+      }
+    });
+
+    it('cancelling a pending_payment booking directly via DELETE /api/bookings/:bookingId cancels transaction and releases capacity', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(user);
+      const pendingBooking = new Booking({
+        _id: bookingId,
+        user: userId,
+        event: eventId,
+        status: BOOKING_STATUSES.PENDING_PAYMENT,
+        paymentStatus: BOOKING_PAYMENT_STATUSES.PENDING,
+        checkedIn: false,
+      });
+      const cancelledBooking = new Booking({
+        ...pendingBooking.toObject(),
+        status: BOOKING_STATUSES.CANCELLED,
+        cancelledAt: new Date(),
+        paymentExpiresAt: null,
+      });
+
+      vi.spyOn(Booking, 'findById').mockResolvedValue(pendingBooking);
+      vi.spyOn(Event, 'findById').mockResolvedValue(paidEvent);
+      vi.spyOn(Booking, 'findOneAndUpdate').mockResolvedValue(cancelledBooking);
+      const decrSpy = vi.spyOn(Event, 'findByIdAndUpdate').mockResolvedValue(paidEvent);
+      const txUpdateSpy = vi
+        .spyOn(PaymentTransaction, 'updateMany')
+        .mockResolvedValue({ modifiedCount: 1 });
+      vi.spyOn(Booking, 'findByIdAndUpdate').mockResolvedValue(
+        new Booking({
+          ...cancelledBooking.toObject(),
+          paymentStatus: BOOKING_PAYMENT_STATUSES.CANCELLED,
+        })
+      );
+
+      const res = await request(app)
+        .delete(`/api/bookings/${bookingId}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.booking.status).toBe(BOOKING_STATUSES.CANCELLED);
+      expect(res.body.data.booking.paymentStatus).toBe(BOOKING_PAYMENT_STATUSES.CANCELLED);
+      expect(decrSpy).toHaveBeenCalledWith(eventId, { $inc: { bookedCount: -1 } });
+      expect(txUpdateSpy).toHaveBeenCalled();
     });
   });
 });

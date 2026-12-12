@@ -15,7 +15,7 @@ const adminSeedSchema = z.object({
     .trim()
     .min(2, 'ADMIN_FULL_NAME must be at least 2 characters')
     .max(100, 'ADMIN_FULL_NAME cannot exceed 100 characters')
-    .default('Ricoz Platform Admin'),
+    .default('VibeMeet Platform Admin'),
   city: z
     .string()
     .trim()
@@ -45,15 +45,15 @@ export function getAdminSeedConfig(rawEnv = process.env) {
   return {
     email: rawEnv?.ADMIN_EMAIL,
     password: rawEnv?.ADMIN_PASSWORD,
-    fullName: rawEnv?.ADMIN_FULL_NAME || 'Ricoz Platform Admin',
+    fullName: rawEnv?.ADMIN_FULL_NAME || 'VibeMeet Platform Admin',
     city: rawEnv?.ADMIN_CITY || 'Mumbai',
   };
 }
 
 /**
- * Idempotently creates the initial admin user using environment credentials.
+ * Idempotently creates or promotes the initial admin user using environment credentials.
  * Reuses User schema validation and pre-save bcrypt password hashing.
- * Never deletes or overwrites existing users.
+ * Never creates duplicate accounts or stores plaintext passwords.
  */
 export async function seedAdminAccount(rawConfig = getAdminSeedConfig()) {
   if (!rawConfig?.email || !rawConfig?.password) {
@@ -74,17 +74,33 @@ export async function seedAdminAccount(rawConfig = getAdminSeedConfig()) {
   const existing = await User.findOne({ email });
 
   if (existing) {
+    if (existing.deletedAt) {
+      throw new Error(
+        `Cannot seed admin account for ${email}: matching account has been permanently deleted.`
+      );
+    }
+
     if (existing.role === USER_ROLES.ADMIN) {
       return {
         user: existing.toSafeObject(),
         created: false,
+        promoted: false,
         status: 'exists',
       };
     }
 
-    throw new Error(
-      `Cannot create admin account: an existing user (${email}) already holds role '${existing.role}'. Use a dedicated ADMIN_EMAIL so existing user data is not overwritten.`
-    );
+    existing.role = USER_ROLES.ADMIN;
+    existing.isActive = true;
+    existing.isEmailVerified = true;
+    existing.tokenVersion = Number(existing.tokenVersion || 0) + 1;
+    await existing.save();
+
+    return {
+      user: existing.toSafeObject(),
+      created: false,
+      promoted: true,
+      status: 'promoted',
+    };
   }
 
   const adminUser = await User.create({
@@ -98,11 +114,13 @@ export async function seedAdminAccount(rawConfig = getAdminSeedConfig()) {
     interests: ['running', 'hiking'],
     role: USER_ROLES.ADMIN,
     isActive: true,
+    isEmailVerified: true,
   });
 
   return {
     user: adminUser.toSafeObject(),
     created: true,
+    promoted: false,
     status: 'created',
   };
 }

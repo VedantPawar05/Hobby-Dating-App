@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Details — VibeMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Global Public Header -->
+    <header class="sticky top-0 z-30 h-navbar-height bg-light-surface-container border-b border-light-outline-variant">
+      <nav aria-label="Primary navigation" class="max-w-7xl mx-auto h-full px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex items-center justify-between gap-gutter-md">
+        <a href="../homepage-desktop/HomepageDesktop.html" class="inline-flex items-center gap-2.5 shrink-0">
+          <div class="w-8 h-8 rounded bg-emerald-primary border border-deep-emerald flex items-center justify-center">
+            <svg class="w-4 h-4 text-light-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 7l7 11 7-11"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg font-extrabold text-charcoal-text">VIBEMEET</span>
+        </a>
+        <div class="hidden md:flex items-center gap-gutter-xs">
+          <a href="../homepage-desktop/HomepageDesktop.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary font-label text-label-lg"><span data-design-text-token="label-lg">Home</span></a>
+          <a href="../explore-events-desktop/ExploreEventsDesktop.html" class="px-3 py-2 rounded bg-sage-secondary text-deep-emerald font-label text-label-lg"><span data-design-text-token="label-lg">Explore Events</span></a>
+          <a href="../homepage-desktop/HomepageDesktop.html#how-it-works" class="px-3 py-2 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary font-label text-label-lg"><span data-design-text-token="label-lg">How It Works</span></a>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../login-desktop/LoginDesktop.html" class="px-4 py-2 rounded-md text-charcoal-text hover:bg-sage-secondary font-label text-label-lg"><span data-design-text-token="label-lg">Log In</span></a>
+          <a href="../register-desktop/RegisterDesktop.html" class="px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg"><span data-design-text-token="label-lg">Join Free</span></a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <a href="../explore-events-desktop/ExploreEventsDesktop.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded text-label-lg text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary">
+          <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Back to Events</span>
+        </a>
+
+        <!-- Booking State Variants Switcher -->
+        <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-md bg-light-surface-container border border-light-outline-variant">
+          <button type="button" onclick="setBookingState(&#39;open&#39;)" class="px-3 py-1 rounded text-label-sm bg-light-primary text-light-on-primary">Open to Book</button>
+          <button type="button" onclick="setBookingState(&#39;confirmed&#39;)" class="px-3 py-1 rounded text-label-sm text-light-on-surface-variant hover:text-charcoal-text">Spot Confirmed</button>
+          <button type="button" onclick="setBookingState(&#39;full&#39;)" class="px-3 py-1 rounded text-label-sm text-light-on-surface-variant hover:text-charcoal-text">Sold Out</button>
+          <button type="button" onclick="setBookingState(&#39;ended&#39;)" class="px-3 py-1 rounded text-label-sm text-light-on-surface-variant hover:text-charcoal-text">Ended</button>
+        </div>
+      </div>
+
+      <article class="bg-light-surface-container border border-light-outline-variant rounded-xl overflow-hidden shadow-sm">
+        <div class="relative h-80">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-uEuXmmSQrarctLvsOwwQgxv9sey6g3Sgo9PVHteTeY8diqshUVKTTGKlQvv0ASX5fKbzxjKXNMd7ZZ2rAcCh7VElToV60HirjYJrnh1P0KcEjP92iojBZppa3QBeA_M7FzTkWLyc3v03ih2ztVWNxuSv4XAS1L4pDma6rtisLVYqYyQ54bBfb07M-auiMlIZIvnftcqSvoBQY9e4EOWD5mDiQnPj84DjyQpXnTKaxMAgRUgSfQ" alt="Morning 5K Promenade Run &amp; Coffee" class="w-full h-full object-cover">
+          <div class="absolute top-4 left-4 flex items-center gap-2">
+            <span data-design-text-token="label-md" class="px-3.5 py-1 rounded-full bg-light-surface-container text-charcoal-text font-label text-label-md">Running</span>
+            <span data-design-text-token="label-md" class="px-3.5 py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-md">2 spots left</span>
+          </div>
+        </div>
+
+        <div class="p-gutter-xl flex flex-col gap-gutter-lg">
+          <header>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-charcoal-text">Morning 5K Promenade Run &amp; Coffee</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant mt-1">Illustrative activity listing · Hosted by Alex Rivera</p>
+          </header>
+
+          <!-- 3-Tile Quick Info Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <div class="rounded-lg bg-light-surface border border-light-outline-variant p-4 flex items-start gap-3">
+              <i data-lucide="calendar" class="w-5 h-5 text-emerald-primary shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div>
+                <span data-design-text-token="label-sm" class="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Date &amp; Time</span>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-charcoal-text mt-0.5">Sat, Dec 14, 2026</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">8:00 AM – 9:30 AM</p>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-light-surface border border-light-outline-variant p-4 flex items-start gap-3">
+              <i data-lucide="map-pin" class="w-5 h-5 text-emerald-primary shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div>
+                <span data-design-text-token="label-sm" class="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Location</span>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-charcoal-text mt-0.5">San Francisco, CA</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Embarcadero Pier 14 Plaza</p>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-light-surface border border-light-outline-variant p-4 flex items-start gap-3">
+              <i data-lucide="users" class="w-5 h-5 text-emerald-primary shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div>
+                <span data-design-text-token="label-sm" class="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Availability</span>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-charcoal-text mt-0.5 tabular-nums">8 of 10 spots filled</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-tertiary-20 font-medium">2 spots left</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <section class="flex flex-col gap-2">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-charcoal-text">About This Activity</h2>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">
+              Join a relaxed-pace 5K run along the Embarcadero waterfront, followed by pour-over coffee at Ferry Building. All paces welcome—we group up at warm-up and regroup at the finish for QR check-in and conversation.
+            </p>
+          </section>
+
+          <!-- Booking Action Strip -->
+          <section class="rounded-lg bg-sage-secondary border border-light-outline-variant p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span data-design-text-token="label-sm" class="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Entry Fee</span>
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-deep-emerald">Free</p>
+            </div>
+
+            <!-- Variant 1: Open -->
+            <div id="state-open" class="flex items-center gap-3">
+              <button type="button" onclick="setBookingState(&#39;confirmed&#39;)" class="px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors">
+                <span data-design-text-token="label-lg">Book My Spot</span>
+              </button>
+            </div>
+
+            <!-- Variant 2: Confirmed -->
+            <div id="state-confirmed" hidden class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-95 border border-emerald-primary text-deep-emerald font-label text-label-md">
+                <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i> Spot Confirmed
+              </span>
+              <button type="button" class="px-4 py-2.5 rounded-md bg-light-surface-container border border-light-outline text-charcoal-text font-label text-label-md hover:bg-light-surface">View QR Ticket</button>
+              <button type="button" onclick="setBookingState(&#39;open&#39;)" class="px-4 py-2.5 rounded-md text-light-error hover:bg-light-error-container font-label text-label-md">Cancel Booking</button>
+            </div>
+
+            <!-- Variant 3: Full -->
+            <div id="state-full" hidden>
+              <button type="button" disabled class="px-6 py-3 rounded-md bg-light-primary text-light-on-primary opacity-45 cursor-not-allowed font-label text-label-lg">Capacity Full</button>
+            </div>
+
+            <!-- Variant 4: Ended -->
+            <div id="state-ended" hidden>
+              <button type="button" disabled class="px-6 py-3 rounded-md bg-light-surface-container border border-light-outline text-light-on-surface-variant cursor-not-allowed font-label text-label-lg">Activity Has Ended</button>
+            </div>
+          </section>
+
+          <!-- Organizer Card -->
+          <section class="pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary flex items-center justify-center font-headline text-title-md font-bold">AR</div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-charcoal-text">Alex Rivera</h3>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5" aria-hidden="true"></i> Verified Host
+                  </span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Community Host · San Francisco</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded text-label-md text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container">
+                <i data-lucide="flag" class="w-4 h-4" aria-hidden="true"></i> Report Event
+              </button>
+              <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded text-label-md text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container">
+                <i data-lucide="shield-alert" class="w-4 h-4" aria-hidden="true"></i> Report Host
+              </button>
+            </div>
+          </section>
+        </div>
+      </article>
+    </main>
+
+    <footer class="bg-light-surface-container border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-8 flex flex-wrap items-center justify-between gap-4">
+        <span class="text-body-sm text-light-on-surface-variant">VibeMeet — Sample event data is illustrative only.</span>
+        <a href="../safety-guidelines-desktop/SafetyGuidelinesDesktop.html" class="text-body-sm text-light-on-surface-variant hover:text-charcoal-text">Safety Guidelines</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function setBookingState(s) {
+      ['open', 'confirmed', 'full', 'ended'].forEach(k => {
+        document.getElementById('state-' + k).hidden = k !== s;
+      });
+    }
+  </script>
+
+
+</body></html>

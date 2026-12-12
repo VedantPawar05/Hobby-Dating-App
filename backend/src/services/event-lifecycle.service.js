@@ -5,6 +5,7 @@ import { EVENT_STATUSES } from '../constants/event.constants.js';
 import { BOOKING_STATUSES } from '../constants/booking.constants.js';
 import { NotificationService } from './notification.service.js';
 import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
+import { BookingService } from './booking.service.js';
 
 function isModelMethodMocked(model, method) {
   const fn = model?.[method];
@@ -89,6 +90,7 @@ export async function syncCompletedEventsIfConnected(now = new Date()) {
   if (mongoose.connection.readyState !== 1) {
     return null;
   }
+  await BookingService.releaseExpiredPendingBookings({ now });
   return syncCompletedEvents(now);
 }
 

@@ -12,6 +12,7 @@ import {
   BOOKING_PAYMENT_STATUSES,
   BOOKING_REFUND_STATUSES,
   DEFAULT_PAYMENT_CURRENCY,
+  PENDING_PAYMENT_HOLD_MS,
 } from '../constants/payment.constants.js';
 import { NotificationService } from './notification.service.js';
 import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
@@ -38,10 +39,84 @@ function createCheckInCode() {
 
 export class BookingService {
   /**
+   * Releases expired pending_payment reservations atomically so abandoned checkouts
+   * never permanently consume Event.bookedCount. Only runs when connected to MongoDB.
+   */
+  static async releaseExpiredPendingBookings({
+    eventId = null,
+    userId = null,
+    now = new Date(),
+  } = {}) {
+    if (mongoose.connection?.readyState !== 1) {
+      return { releasedCount: 0 };
+    }
+
+    const legacyCutoff = new Date(now.getTime() - PENDING_PAYMENT_HOLD_MS);
+    const query = {
+      status: BOOKING_STATUSES.PENDING_PAYMENT,
+      $or: [
+        { paymentExpiresAt: { $lte: now } },
+        { paymentExpiresAt: null, bookedAt: { $lte: legacyCutoff } },
+      ],
+    };
+    if (eventId) {
+      query.event = eventId;
+    }
+    if (userId) {
+      query.user = userId;
+    }
+
+    const expiredCandidates = await Booking.find(query).select('_id event');
+    let releasedCount = 0;
+
+    for (const candidate of expiredCandidates || []) {
+      const transitioned = await Booking.findOneAndUpdate(
+        {
+          _id: candidate._id,
+          status: BOOKING_STATUSES.PENDING_PAYMENT,
+        },
+        {
+          $set: {
+            status: BOOKING_STATUSES.CANCELLED,
+            cancelledAt: now,
+            paymentStatus: BOOKING_PAYMENT_STATUSES.CANCELLED,
+            paymentExpiresAt: null,
+          },
+        },
+        { new: true }
+      );
+
+      if (transitioned) {
+        releasedCount += 1;
+        await Event.findOneAndUpdate(
+          {
+            _id: candidate.event,
+            bookedCount: { $gt: 0 },
+          },
+          { $inc: { bookedCount: -1 } }
+        );
+        await PaymentTransaction.updateMany(
+          { booking: candidate._id, status: PAYMENT_STATUSES.CREATED },
+          {
+            $set: {
+              status: PAYMENT_STATUSES.CANCELLED,
+              failureReason: 'Payment reservation expired (abandoned checkout)',
+            },
+          }
+        );
+      }
+    }
+
+    return { releasedCount };
+  }
+
+  /**
    * Registers a user for an event with atomic concurrency protection.
    * Handles simultaneous requests safely and rolls back capacity on duplicate keys.
    */
   static async createBooking(userId, eventId) {
+    await BookingService.releaseExpiredPendingBookings({ eventId });
+
     const event = await Event.findById(eventId);
 
     if (!event) {
@@ -89,13 +164,54 @@ export class BookingService {
 
     const isPaidEvent = Number(event.price || 0) > 0;
 
-    // Return existing pending-payment booking idempotently without double-reserving event capacity
+    // Return active existing pending-payment booking idempotently without double-reserving event capacity
     if (
       isPaidEvent &&
       existingBooking &&
       existingBooking.status === BOOKING_STATUSES.PENDING_PAYMENT
     ) {
-      return existingBooking;
+      const isExpired =
+        existingBooking.paymentExpiresAt &&
+        new Date(existingBooking.paymentExpiresAt) <= new Date();
+
+      if (!isExpired) {
+        return existingBooking;
+      }
+
+      // Release expired hold cleanly before creating a fresh reservation
+      const releasedExpired = await Booking.findOneAndUpdate(
+        {
+          _id: existingBooking._id,
+          status: BOOKING_STATUSES.PENDING_PAYMENT,
+        },
+        {
+          $set: {
+            status: BOOKING_STATUSES.CANCELLED,
+            cancelledAt: new Date(),
+            paymentStatus: BOOKING_PAYMENT_STATUSES.CANCELLED,
+            paymentExpiresAt: null,
+          },
+        },
+        { new: true }
+      );
+      if (releasedExpired) {
+        await Event.findOneAndUpdate(
+          { _id: eventId, bookedCount: { $gt: 0 } },
+          { $inc: { bookedCount: -1 } }
+        );
+        if (canExecuteDbOperation(PaymentTransaction, 'updateMany')) {
+          await PaymentTransaction.updateMany(
+            { booking: existingBooking._id, status: PAYMENT_STATUSES.CREATED },
+            {
+              $set: {
+                status: PAYMENT_STATUSES.CANCELLED,
+                failureReason: 'Payment reservation expired (abandoned checkout)',
+              },
+            }
+          );
+        }
+        existingBooking.status = BOOKING_STATUSES.CANCELLED;
+      }
     }
 
     // Atomic capacity reservation: increments bookedCount ONLY if bookedCount < capacity
@@ -130,6 +246,9 @@ export class BookingService {
     const targetPaymentStatus = isPaidEvent
       ? BOOKING_PAYMENT_STATUSES.PENDING
       : BOOKING_PAYMENT_STATUSES.NOT_REQUIRED;
+    const targetPaymentExpiresAt = isPaidEvent
+      ? new Date(Date.now() + PENDING_PAYMENT_HOLD_MS)
+      : null;
 
     // Reactivate cancelled booking cleanly or create a new booking record.
     // Retry bounded times if a random checkInCode collides on the unique index.
@@ -150,6 +269,7 @@ export class BookingService {
           existingBooking.amountPaid = 0;
           existingBooking.currency = DEFAULT_PAYMENT_CURRENCY;
           existingBooking.paymentTransaction = null;
+          existingBooking.paymentExpiresAt = targetPaymentExpiresAt;
           existingBooking.paymentReference = null;
           existingBooking.refundStatus = BOOKING_REFUND_STATUSES.NONE;
           existingBooking.refundAmount = 0;
@@ -170,6 +290,7 @@ export class BookingService {
             bookingPayload.paymentStatus = BOOKING_PAYMENT_STATUSES.PENDING;
             bookingPayload.paymentProvider = PAYMENT_PROVIDERS.DUMMY;
             bookingPayload.currency = DEFAULT_PAYMENT_CURRENCY;
+            bookingPayload.paymentExpiresAt = targetPaymentExpiresAt;
           }
 
           finalBooking = await Booking.create(bookingPayload);
@@ -253,6 +374,7 @@ export class BookingService {
         requiresPayment: true,
         payment: initiated.transaction,
         idempotent: Boolean(initiated.idempotent),
+        paymentCapabilities: PaymentService.getPaymentCapabilities(),
       };
     }
 
@@ -261,6 +383,7 @@ export class BookingService {
       requiresPayment: false,
       payment: null,
       idempotent: false,
+      paymentCapabilities: PaymentService.getPaymentCapabilities(),
     };
   }
 
@@ -318,6 +441,7 @@ export class BookingService {
         $set: {
           status: BOOKING_STATUSES.CANCELLED,
           cancelledAt: new Date(),
+          paymentExpiresAt: null,
         },
       },
       { new: true }
@@ -436,6 +560,8 @@ export class BookingService {
    * Retrieves bookings made by the authenticated user with pagination and optional status filter.
    */
   static async getUserBookings(userId, { status, page = 1, limit = 10 } = {}) {
+    await BookingService.releaseExpiredPendingBookings({ userId });
+
     const query = { user: userId };
     if (status) {
       query.status = status;

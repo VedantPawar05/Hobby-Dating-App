@@ -3,8 +3,8 @@ import React from 'react';
 export function Card({ children, className = '', hover = false, ...props }) {
   return (
     <div
-      className={`bg-white border border-surface-200 rounded-xl overflow-hidden transition-all duration-200 ${
-        hover ? 'hover:shadow-md hover:border-surface-300' : 'shadow-sm'
+      className={`bg-light-surface-container border border-light-outline-variant rounded-lg overflow-hidden transition-all duration-state-change shadow-[0_1px_2px_rgba(23,35,31,0.04)] ${
+        hover ? 'hover:border-light-outline hover:shadow-[0_6px_16px_rgba(23,35,31,0.06)]' : ''
       } ${className}`}
       {...props}
     >
@@ -14,7 +14,7 @@ export function Card({ children, className = '', hover = false, ...props }) {
 }
 
 export function CardHeader({ children, className = '' }) {
-  return <div className={`p-5 border-b border-surface-100 ${className}`}>{children}</div>;
+  return <div className={`p-5 border-b border-light-outline-variant ${className}`}>{children}</div>;
 }
 
 export function CardBody({ children, className = '' }) {
@@ -23,7 +23,7 @@ export function CardBody({ children, className = '' }) {
 
 export function CardFooter({ children, className = '' }) {
   return (
-    <div className={`p-4 bg-surface-50 border-t border-surface-100 ${className}`}>
+    <div className={`p-4 bg-light-surface border-t border-light-outline-variant ${className}`}>
       {children}
     </div>
   );

@@ -46,3 +46,10 @@ export const REPORT_STATUSES = {
 };
 
 export const ALLOWED_REPORT_STATUSES = Object.values(REPORT_STATUSES);
+
+export const ADMIN_SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes inactivity timeout
+export const ADMIN_SESSION_WARNING_MS = 2 * 60 * 1000; // Warn 2 minutes prior to expiry
+export const ADMIN_2FA_CHALLENGE_EXPIRES_IN = '5m';
+export const ADMIN_TOTP_STEP_SECONDS = 30;
+export const ADMIN_TOTP_WINDOW_STEPS = 1;
+export const ADMIN_RECOVERY_CODE_COUNT = 8;

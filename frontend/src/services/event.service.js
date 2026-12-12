@@ -28,8 +28,11 @@ export const eventService = {
   /**
    * Books a spot in an event for the authenticated user.
    */
-  async bookEvent(eventId) {
-    return api.post(`/bookings/${eventId}`);
+  async bookEvent(eventId, idempotencyKey = null) {
+    const config = idempotencyKey
+      ? { headers: { 'x-idempotency-key': idempotencyKey } }
+      : undefined;
+    return api.post(`/bookings/${eventId}`, {}, config);
   },
 
   /**

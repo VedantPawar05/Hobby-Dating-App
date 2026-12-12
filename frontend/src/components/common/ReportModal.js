@@ -18,6 +18,12 @@ const PRESET_REASONS = {
     'Spam or solicitation',
     'Safety concern at event',
   ],
+  message: [
+    'Harassment or abusive language',
+    'Spam or unwanted solicitation',
+    'Inappropriate or explicit content',
+    'Threats or safety concern',
+  ],
 };
 
 export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose }) {
@@ -68,29 +74,36 @@ export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-text/40 p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white border border-surface-200 rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-surface-100 flex items-center justify-between">
+      <div className="bg-light-surface-container border border-light-outline-variant rounded-xl max-w-md w-full shadow-[0_16px_36px_-8px_rgba(23,35,31,0.14)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded bg-coral-95 text-coral-20 flex items-center justify-center">
               <Flag className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-surface-900">
-                Report {targetType === 'user' ? 'Member' : 'Activity'}
+              <h3 className="font-title text-title-md text-charcoal-text">
+                Report{' '}
+                {targetType === 'user'
+                  ? 'Member'
+                  : targetType === 'message'
+                  ? 'Message'
+                  : 'Activity'}
               </h3>
               {targetLabel && (
-                <p className="text-xs text-slate-500 truncate max-w-[240px]">{targetLabel}</p>
+                <p className="text-body-sm text-light-on-surface-variant truncate max-w-[240px]">
+                  {targetLabel}
+                </p>
               )}
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-surface-100"
+            className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary"
             aria-label="Close report modal"
           >
             <X className="w-4 h-4" />
@@ -99,31 +112,31 @@ export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose
 
         {submitted ? (
           <div className="p-6 space-y-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-primary-95 text-deep-emerald flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h4 className="font-bold text-surface-900">Report Submitted</h4>
-              <p className="text-sm text-slate-600">
-                Thank you for helping keep Hobby Dating safe. Our moderation team will review your
+              <h4 className="font-title text-title-lg text-charcoal-text">Report Submitted</h4>
+              <p className="text-body-md text-light-on-surface-variant">
+                Thank you for helping keep VibeMeet safe. Our moderation team will review your
                 report.
               </p>
             </div>
-            <Button variant="primary" size="sm" onClick={onClose} className="w-full">
+            <Button variant="primary" size="md" onClick={onClose} className="w-full">
               Done
             </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div className="p-3 rounded bg-light-error-container border border-light-error/30 text-light-on-error-container text-body-sm flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-light-error shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+              <label className="block font-label text-label-md uppercase tracking-wider text-charcoal-text">
                 Quick Reasons
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -135,10 +148,10 @@ export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose
                       setReason(preset);
                       setError('');
                     }}
-                    className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-label-md border transition-colors ${
                       reason === preset
-                        ? 'bg-brand-50 border-brand-600 text-brand-800 font-semibold'
-                        : 'bg-surface-50 border-surface-200 text-slate-600 hover:bg-surface-100'
+                        ? 'bg-light-primary text-light-on-primary border-light-primary font-semibold'
+                        : 'bg-sage-secondary border-light-outline-variant text-charcoal-text hover:border-emerald-primary'
                     }`}
                   >
                     {preset}
@@ -148,8 +161,8 @@ export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose
             </div>
 
             <div>
-              <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-700">
-                Reason <span className="text-red-500">*</span>
+              <label className="block mb-1.5 font-label text-label-md uppercase tracking-wider text-charcoal-text">
+                Reason <span className="text-light-error">*</span>
               </label>
               <input
                 type="text"
@@ -161,12 +174,12 @@ export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose
                 placeholder="Briefly describe the issue..."
                 maxLength={200}
                 required
-                className="w-full px-3.5 py-2 text-sm border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                className="w-full px-3.5 py-2.5 text-body-md bg-light-surface-container border border-light-outline rounded text-charcoal-text placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-sage-secondary focus:border-emerald-primary"
               />
             </div>
 
             <div>
-              <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-700">
+              <label className="block mb-1.5 font-label text-label-md uppercase tracking-wider text-charcoal-text">
                 Additional Details (Optional)
               </label>
               <textarea
@@ -175,11 +188,11 @@ export function ReportModal({ isOpen, targetType, targetId, targetLabel, onClose
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="Share any context that helps moderators investigate..."
                 maxLength={1000}
-                className="w-full px-3.5 py-2 text-sm border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                className="w-full px-3.5 py-2.5 text-body-md bg-light-surface-container border border-light-outline rounded text-charcoal-text placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-sage-secondary focus:border-emerald-primary"
               />
             </div>
 
-            <div className="pt-2 flex items-center justify-end gap-2">
+            <div className="pt-2 flex items-center justify-end gap-2.5">
               <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
                 Cancel
               </Button>

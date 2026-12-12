@@ -19,12 +19,13 @@ export class BookingController {
       return ApiResponse.success(res, {
         statusCode: checkout.idempotent ? 200 : 201,
         message: checkout.requiresPayment
-          ? 'Booking reserved. Complete simulated payment to confirm.'
+          ? 'Booking reserved (Payment Pending). Payment verification is required before confirmation.'
           : 'Event booked successfully',
         data: {
           booking: checkout.booking,
           requiresPayment: checkout.requiresPayment,
           payment: checkout.payment,
+          paymentCapabilities: checkout.paymentCapabilities,
         },
       });
     } catch (error) {

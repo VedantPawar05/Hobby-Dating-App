@@ -288,8 +288,8 @@ export class UserService {
       privacy: isOwnProfile
         ? targetUser.privacy
         : {
-            profileVisibility: targetUser.privacy?.profileVisibility || 'public',
-          },
+          profileVisibility: targetUser.privacy?.profileVisibility || 'public',
+        },
     };
   }
 

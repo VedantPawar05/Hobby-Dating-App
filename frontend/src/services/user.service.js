@@ -16,6 +16,29 @@ export const userService = {
   },
 
   /**
+   * Uploads a profile image file (JPEG, PNG, WebP up to 5 MB) via multipart form data.
+   * Uses field name 'photo' expected by backend uploadProfilePhotoMiddleware.
+   */
+  async uploadProfilePhoto(file, onUploadProgress) {
+    const formData = new FormData();
+    formData.append('photo', file);
+
+    return api.post('/users/profile/photo', formData, {
+      headers: {
+        'Content-Type': undefined,
+      },
+      onUploadProgress: onUploadProgress
+        ? (progressEvent) => {
+            if (progressEvent.total) {
+              const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+              onUploadProgress(percent);
+            }
+          }
+        : undefined,
+    });
+  },
+
+  /**
    * Calculates profile completion status and missing fields.
    */
   async getProfileCompletion() {

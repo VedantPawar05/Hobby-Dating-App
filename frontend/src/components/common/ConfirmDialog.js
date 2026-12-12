@@ -42,29 +42,29 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-text/40 p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white border border-surface-200 rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-surface-100 flex items-center justify-between">
+      <div className="bg-light-surface-container border border-light-outline-variant rounded-xl max-w-md w-full shadow-[0_16px_36px_-8px_rgba(23,35,31,0.14)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
             <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+              className={`w-8 h-8 rounded flex items-center justify-center ${
                 confirmVariant === 'danger'
-                  ? 'bg-red-50 text-red-600'
-                  : 'bg-brand-50 text-brand-700'
+                  ? 'bg-light-error-container text-light-error'
+                  : 'bg-sage-secondary text-deep-emerald'
               }`}
             >
               <AlertTriangle className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-bold text-surface-900">{title}</h3>
+            <h3 className="font-title text-title-md text-charcoal-text">{title}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-surface-100"
+            className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -72,12 +72,12 @@ export function ConfirmDialog({
         </div>
 
         <div className="p-6 space-y-4">
-          <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
+          <p className="text-body-md text-light-on-surface-variant leading-relaxed">{description}</p>
 
           {showReason && (
             <div>
-              <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-700">
-                {reasonLabel} {requireReason && <span className="text-red-500">*</span>}
+              <label className="block mb-1.5 font-label text-label-md uppercase tracking-wider text-charcoal-text">
+                {reasonLabel} {requireReason && <span className="text-light-error">*</span>}
               </label>
               <textarea
                 rows={3}
@@ -87,16 +87,16 @@ export function ConfirmDialog({
                   if (validationError) setValidationError('');
                 }}
                 placeholder={reasonPlaceholder}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-surface-200 rounded-lg text-surface-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+                className="w-full px-3.5 py-2.5 text-body-md bg-light-surface-container border border-light-outline rounded text-charcoal-text placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-sage-secondary focus:border-emerald-primary"
               />
               {validationError && (
-                <p className="mt-1.5 text-xs font-medium text-red-600">{validationError}</p>
+                <p className="mt-1.5 text-label-md text-light-error">{validationError}</p>
               )}
             </div>
           )}
         </div>
 
-        <div className="px-6 py-4 bg-surface-50 border-t border-surface-100 flex items-center justify-end gap-2.5">
+        <div className="px-6 py-4 bg-light-surface border-t border-light-outline-variant flex items-center justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Button>
@@ -115,4 +115,3 @@ export function ConfirmDialog({
 }
 
 export default ConfirmDialog;
-

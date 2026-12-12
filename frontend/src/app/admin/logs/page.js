@@ -113,25 +113,25 @@ export default function AdminModerationLogsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-surface-900">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary-20">
           Moderation Activity Logs
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-primary-30 mt-1">
           Searchable audit trail of all admin moderation actions recorded across users, events, and reports.
         </p>
       </div>
 
       {/* Filters Card */}
-      <Card className="p-4 space-y-3">
+      <Card className="p-4 space-y-3 bg-light-surface-container border-light-outline-variant">
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative sm:col-span-2">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-primary-40 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by reason, target email/title, or admin name..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 placeholder:text-primary-40 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
             />
           </div>
 
@@ -153,7 +153,7 @@ export default function AdminModerationLogsPage() {
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, actionType: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm border border-surface-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
           >
             <option value="">All Action Types</option>
             {ACTION_OPTIONS.map((opt) => (
@@ -168,7 +168,7 @@ export default function AdminModerationLogsPage() {
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, targetType: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm border border-surface-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
           >
             <option value="">All Targets</option>
             <option value="user">Users</option>
@@ -183,7 +183,7 @@ export default function AdminModerationLogsPage() {
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, adminId: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm border border-surface-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
           >
             <option value="">All Admins</option>
             {admins.map((admin) => (
@@ -200,7 +200,7 @@ export default function AdminModerationLogsPage() {
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, startDate: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm border border-surface-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
           />
 
           <input
@@ -210,7 +210,7 @@ export default function AdminModerationLogsPage() {
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, endDate: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm border border-surface-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
           />
         </div>
       </Card>
@@ -224,7 +224,7 @@ export default function AdminModerationLogsPage() {
           onRetry={fetchLogs}
         />
       ) : logs.length === 0 ? (
-        <Card className="p-6">
+        <Card className="p-6 bg-light-surface-container border-light-outline-variant">
           <EmptyState
             icon={hasActiveFilters ? Filter : History}
             title="No moderation logs found"
@@ -238,48 +238,73 @@ export default function AdminModerationLogsPage() {
           />
         </Card>
       ) : (
-        <Card className="p-5">
-          <div className="overflow-x-auto">
+        <Card className="p-4 sm:p-5 bg-light-surface-container border-light-outline-variant space-y-4">
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-surface-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-light-outline-variant text-xs font-semibold uppercase tracking-wider text-primary-40">
                   <th className="py-3 pr-4">Timestamp</th>
                   <th className="py-3 px-4">Admin</th>
                   <th className="py-3 px-4">Action</th>
                   <th className="py-3 px-4">Affected Target</th>
-                  <th className="py-3 pl-4">Reason</th>
+                  <th className="py-3 pl-4">Reason / Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-surface-100 text-sm">
+              <tbody className="divide-y divide-light-outline-variant/60 text-sm">
                 {logs.map((log) => (
-                  <tr key={log._id} className="hover:bg-surface-50/70">
-                    <td className="py-3.5 pr-4 text-xs text-slate-600 whitespace-nowrap">
+                  <tr key={log._id} className="hover:bg-light-surface/60 transition-colors">
+                    <td className="py-3.5 pr-4 text-xs text-primary-30 whitespace-nowrap">
                       {formatDateTime(log.createdAt)}
                     </td>
                     <td className="py-3.5 px-4">
-                      <p className="font-semibold text-surface-900">
+                      <p className="font-semibold text-primary-20">
                         {log.admin?.fullName || 'Admin'}
                       </p>
-                      <p className="text-xs text-slate-500">{log.admin?.email || ''}</p>
+                      <p className="text-xs text-primary-40">{log.admin?.email || ''}</p>
                     </td>
                     <td className="py-3.5 px-4">
                       <StatusBadge value={log.actionType} />
                     </td>
                     <td className="py-3.5 px-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-primary-20">
                         {log.targetType}
                       </p>
-                      <p className="text-xs text-slate-500 truncate max-w-[220px]">
+                      <p className="text-xs text-primary-40 truncate max-w-[220px]">
                         {log.metadata?.title || log.metadata?.email || log.targetId}
                       </p>
                     </td>
-                    <td className="py-3.5 pl-4 text-xs text-slate-600 max-w-xs">
-                      {log.reason || <span className="italic text-slate-400">No reason recorded</span>}
+                    <td className="py-3.5 pl-4 text-xs text-primary-30 max-w-xs">
+                      {log.reason || (
+                        <span className="italic text-primary-40">No reason recorded</span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Stacked Cards */}
+          <div className="md:hidden space-y-3">
+            {logs.map((log) => (
+              <div
+                key={log._id}
+                className="p-4 rounded-xl bg-light-surface border border-light-outline-variant space-y-2 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <StatusBadge value={log.actionType} />
+                  <span className="text-primary-40">{formatDateTime(log.createdAt)}</span>
+                </div>
+                <p className="font-semibold text-primary-20">
+                  Admin: {log.admin?.fullName || 'Admin'} ({log.targetType})
+                </p>
+                <p className="text-primary-40 truncate">
+                  Target: {log.metadata?.title || log.metadata?.email || log.targetId}
+                </p>
+                <p className="text-primary-30">{log.reason || 'No reason recorded'}</p>
+              </div>
+            ))}
           </div>
 
           <PaginationBar

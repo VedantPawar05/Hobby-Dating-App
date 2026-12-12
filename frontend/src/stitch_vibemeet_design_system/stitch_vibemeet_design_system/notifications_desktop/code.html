@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications — VibeMeet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-off-white': '#F7F8F4',
+        'emerald-primary': '#059669',
+        'deep-emerald': '#064E3B',
+        'sage-secondary': '#ECF3ED',
+        'charcoal-text': '#17231F',
+        'muted-text': '#66736C',
+        'warm-amber': '#F2B66D',
+        'coral-match': '#F47778',
+        'primary-10': '#002114',
+        'primary-20': '#003825',
+        'primary-30': '#005137',
+        'primary-40': '#006C4A',
+        'primary-90': '#85F8C4',
+        'primary-95': '#BEFFDC',
+        'primary-99': '#F4FFF6',
+        'secondary-90': '#DDE4DE',
+        'secondary-95': '#EBF2EC',
+        'tertiary-10': '#2B1700',
+        'tertiary-20': '#472A00',
+        'tertiary-40': '#825514',
+        'tertiary-90': '#FFDDB8',
+        'tertiary-95': '#FFEEDE',
+        'coral-20': '#640915',
+        'coral-30': '#842329',
+        'coral-90': '#FFDAD8',
+        'coral-95': '#FFEDEB',
+        'neutral-30': '#3D4945',
+        'neutral-50': '#6D7A75',
+        'neutral-80': '#BCCAC3',
+        'neutral-90': '#D8E6DF',
+        'neutral-95': '#E6F4ED',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'light-primary': '#006C4A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECF3ED',
+        'light-on-primary-container': '#064E3B',
+        'light-secondary': '#064E3B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECF3ED',
+        'light-on-secondary-container': '#17231F',
+        'light-tertiary': '#825514',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#472A00',
+        'light-surface': '#F7F8F4',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-variant': '#ECF3ED',
+        'light-on-surface': '#17231F',
+        'light-on-surface-variant': '#65716B',
+        'light-outline': '#88928D',
+        'light-outline-variant': '#D8E6DF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+        'sidebar-width': '256px',
+        'navbar-height': '64px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@700;800&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="sticky top-0 z-30 h-navbar-height bg-light-surface-container border-b border-light-outline-variant">
+      <nav aria-label="Member navigation" class="max-w-7xl mx-auto h-full px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex items-center justify-between">
+        <a href="../homepage-desktop/HomepageDesktop.html" class="inline-flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded bg-emerald-primary border border-deep-emerald flex items-center justify-center">
+            <svg class="w-4 h-4 text-light-on-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l7 11 7-11"></path></svg>
+          </div>
+          <span class="font-headline text-title-lg font-extrabold text-charcoal-text">VIBEMEET</span>
+        </a>
+        <div class="hidden md:flex items-center gap-1">
+          <a href="../member-hub-desktop/MemberHubDesktop.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-sage-secondary font-label text-label-lg">My Hub</a>
+          <a href="../my-bookings-desktop/MyBookingsDesktop.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-sage-secondary font-label text-label-lg">Bookings</a>
+        </div>
+        <a href="../profile-desktop/ProfileDesktop.html" class="w-9 h-9 rounded-full bg-sage-secondary border border-emerald-primary text-deep-emerald flex items-center justify-center font-label text-label-md font-bold">ML</a>
+      </nav>
+    </header>
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-charcoal-text">Notifications</h1>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="markAllRead()" class="px-4 py-2 rounded-md bg-sage-secondary text-deep-emerald font-label text-label-md hover:bg-secondary-90">Mark all as read</button>
+          <button type="button" onclick="toggleNotifEmpty()" class="px-3 py-2 rounded-md border border-light-outline text-label-sm text-charcoal-text">Toggle Empty</button>
+        </div>
+      </div>
+
+      <div id="notif-list" class="flex flex-col gap-3">
+        <article class="notif-item bg-light-surface-container border border-emerald-primary rounded-lg p-4 flex items-start gap-3.5 shadow-sm">
+          <div class="w-10 h-10 rounded-full bg-coral-95 text-coral-20 flex items-center justify-center shrink-0"><i data-lucide="heart-handshake" class="w-5 h-5" aria-hidden="true"></i></div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-title text-title-md text-charcoal-text flex items-center gap-2">It&#39;s a Mutual Match with Jordan! <span class="unread-dot w-2 h-2 rounded-full bg-coral-match inline-block"></span></p>
+              <span class="text-body-sm text-light-on-surface-variant">5m ago</span>
+            </div>
+            <p class="text-body-md text-light-on-surface-variant mt-0.5">You both tagged each other after Morning 5K Promenade Run.</p>
+            <button type="button" onclick="this.closest(&#39;article&#39;).classList.remove(&#39;border-emerald-primary&#39;); this.closest(&#39;article&#39;).querySelector(&#39;.unread-dot&#39;).hidden=true;" class="mt-2 text-label-md text-light-primary hover:underline">Mark as read</button>
+          </div>
+        </article>
+
+        <article class="notif-item bg-light-surface-container border border-light-outline-variant rounded-lg p-4 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0"><i data-lucide="calendar-check" class="w-5 h-5" aria-hidden="true"></i></div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-title text-title-md text-charcoal-text">Booking Confirmed: Mission Cliffs Bouldering</p>
+              <span class="text-body-sm text-light-on-surface-variant">Yesterday</span>
+            </div>
+            <p class="text-body-md text-light-on-surface-variant mt-0.5">Your QR Check-In Pass is ready in My Bookings.</p>
+          </div>
+        </article>
+      </div>
+
+      <div id="notif-empty" hidden class="bg-light-surface-container border border-light-outline-variant rounded-lg p-12 flex flex-col items-center text-center gap-3">
+        <div class="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center"><i data-lucide="bell-off" class="w-6 h-6" aria-hidden="true"></i></div>
+        <h2 class="font-title text-title-lg text-charcoal-text">You&#39;re all caught up</h2>
+        <p class="text-body-md text-light-on-surface-variant">No new notifications right now.</p>
+      </div>
+    </main>
+  </div>
+  <script>
+    function markAllRead() {
+      document.querySelectorAll('.notif-item').forEach(el => el.classList.remove('border-emerald-primary'));
+      document.querySelectorAll('.unread-dot').forEach(d => d.hidden = true);
+    }
+    function toggleNotifEmpty() {
+      const l = document.getElementById('notif-list');
+      const e = document.getElementById('notif-empty');
+      l.hidden = !l.hidden;
+      e.hidden = !e.hidden;
+    }
+  </script>
+
+
+</body></html>

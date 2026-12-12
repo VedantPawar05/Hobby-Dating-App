@@ -22,6 +22,8 @@ import { syncCompletedEventsIfConnected } from './event-lifecycle.service.js';
 import { UserService } from './user.service.js';
 import { NotificationService } from './notification.service.js';
 import { PaymentService } from './payment.service.js';
+import { PaymentTransaction } from '../models/payment-transaction.model.js';
+import { BOOKING_PAYMENT_STATUSES, PAYMENT_STATUSES } from '../constants/payment.constants.js';
 import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
 
 /**
@@ -751,6 +753,7 @@ export class AdminService {
         $set: {
           status: BOOKING_STATUSES.CANCELLED,
           cancelledAt: new Date(),
+          paymentExpiresAt: null,
         },
       },
       { new: true }
@@ -787,6 +790,30 @@ export class AdminService {
     const refundResult = await PaymentService.processSimulatedRefundForBooking(booking, {
       reason: reason || 'Booking cancelled by admin moderation',
     });
+
+    if (!refundResult && booking.paymentStatus === BOOKING_PAYMENT_STATUSES.PENDING) {
+      if (typeof PaymentTransaction.updateMany === 'function') {
+        await PaymentTransaction.updateMany(
+          { booking: booking._id, status: PAYMENT_STATUSES.CREATED },
+          {
+            $set: {
+              status: PAYMENT_STATUSES.CANCELLED,
+              failureReason: reason || 'Pending booking cancelled by admin moderation',
+            },
+          }
+        );
+      }
+      if (typeof Booking.findByIdAndUpdate === 'function') {
+        const updatedPending = await Booking.findByIdAndUpdate(
+          booking._id,
+          { $set: { paymentStatus: BOOKING_PAYMENT_STATUSES.CANCELLED } },
+          { new: true }
+        );
+        if (updatedPending) {
+          booking.paymentStatus = updatedPending.paymentStatus;
+        }
+      }
+    }
 
     await recordModerationLog({
       adminId,

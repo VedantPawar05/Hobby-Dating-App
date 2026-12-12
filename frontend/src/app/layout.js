@@ -1,18 +1,43 @@
+import { Mulish, Instrument_Sans, Source_Code_Pro } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '../context/AuthContext.js';
 import Navbar from '../components/layout/Navbar.js';
 import Footer from '../components/layout/Footer.js';
 
+const mulish = Mulish({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+const instrumentSans = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
+});
+
+const sourceCodePro = Source_Code_Pro({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-mono',
+  display: 'swap',
+});
+
 export const metadata = {
-  title: 'Ricoz Club – Activity-First Run Club & Hobby Platform',
+  title: 'VibeMeet – Activity-First Community, Events & Meaningful Connections',
   description:
-    'Discover real-world run clubs, hiking, padel, and hobby events. Meet genuine people naturally through the activities you enjoy.',
+    'Discover real-world run clubs, hiking, climbing, padel, workshops, and hobby events. Verify attendance with QR, join the 24-hour mixer, and connect naturally.',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className="flex flex-col min-h-screen">
+    <html
+      lang="en"
+      className={`${mulish.variable} ${instrumentSans.variable} ${sourceCodePro.variable}`}
+    >
+      <body className="flex flex-col min-h-screen bg-light-surface text-light-on-surface font-body">
         <AuthProvider>
           <Navbar />
           <main className="flex-grow">{children}</main>

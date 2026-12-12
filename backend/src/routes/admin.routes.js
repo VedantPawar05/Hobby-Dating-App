@@ -20,6 +20,12 @@ import {
   adminUpdateRoleSchema,
   adminOrganizerApplicationsQuerySchema,
 } from '../validators/admin.validator.js';
+import { adminFeedbackQuerySchema } from '../validators/feedback.validator.js';
+import {
+  adminTwoFactorSetupSchema,
+  adminTwoFactorCodeSchema,
+  adminTwoFactorDisableSchema,
+} from '../validators/auth.validator.js';
 
 const router = Router();
 
@@ -120,5 +126,21 @@ router.patch(
   validateRequest(adminRequiredReasonSchema),
   AdminController.cancelBooking
 );
+
+// Post-Event Feedback (Admin Review)
+router.get('/feedback', validateQuery(adminFeedbackQuerySchema), AdminController.listFeedback);
+
+// Admin Security: 2FA & Session Management
+router.get('/security/2fa/status', AdminController.getTwoFactorStatus);
+router.post('/security/2fa/setup', validateRequest(adminTwoFactorSetupSchema), AdminController.setupTwoFactor);
+router.post('/security/2fa/enable', validateRequest(adminTwoFactorCodeSchema), AdminController.enableTwoFactor);
+router.post('/security/2fa/disable', validateRequest(adminTwoFactorDisableSchema), AdminController.disableTwoFactor);
+router.post(
+  '/security/2fa/recovery-codes/regenerate',
+  validateRequest(adminTwoFactorDisableSchema),
+  AdminController.regenerateRecoveryCodes
+);
+router.get('/security/session', AdminController.getSessionStatus);
+router.post('/security/session/extend', AdminController.extendSession);
 
 export default router;

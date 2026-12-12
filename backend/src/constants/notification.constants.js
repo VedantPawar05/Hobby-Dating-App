@@ -19,6 +19,7 @@ export const NOTIFICATION_TYPES = {
   NEW_MESSAGE: 'new_message',
   ADMIN_NEW_APPLICATION: 'admin_new_application',
   ADMIN_NEW_REPORT: 'admin_new_report',
+  ADMIN_PENDING_EVENT: 'admin_pending_event',
 };
 
 export const ALLOWED_NOTIFICATION_TYPES = Object.values(NOTIFICATION_TYPES);
