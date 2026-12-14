@@ -29,10 +29,26 @@ const feedbackSchema = new mongoose.Schema(
         message: 'Rating must be a whole integer between 1 and 5',
       },
     },
+    connectionHelpfulness: {
+      type: Number,
+      min: [1, 'Helpfulness rating must be at least 1'],
+      max: [5, 'Helpfulness rating cannot exceed 5'],
+      validate: {
+        validator: (val) => val === null || val === undefined || Number.isInteger(val),
+        message: 'Connection helpfulness must be a whole integer between 1 and 5',
+      },
+      default: null,
+    },
     comment: {
       type: String,
       trim: true,
       maxlength: [1000, 'Feedback comment cannot exceed 1000 characters'],
+      default: '',
+    },
+    improvementSuggestion: {
+      type: String,
+      trim: true,
+      maxlength: [1000, 'Improvement suggestion cannot exceed 1000 characters'],
       default: '',
     },
     submittedAt: {

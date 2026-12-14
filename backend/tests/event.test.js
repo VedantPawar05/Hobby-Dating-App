@@ -517,6 +517,18 @@ describe('Event Management & Discovery API (/api/events)', () => {
       expect(queryArg.status).not.toBe('cancelled');
     });
 
+    it('supports timeframe=past for completed/past approved events while excluding pending, rejected, draft, and cancelled', async () => {
+      const findSpy = vi.spyOn(Event, 'find').mockReturnValue(mockEventQueryChain([]));
+      vi.spyOn(Event, 'countDocuments').mockResolvedValue(0);
+
+      const res = await request(app).get('/api/events?timeframe=past');
+      expect(res.status).toBe(200);
+
+      const queryArg = findSpy.mock.calls[0][0];
+      expect(queryArg.status).toEqual({ $in: ['published', 'completed'] });
+      expect(queryArg.endDateTime).toHaveProperty('$lt');
+    });
+
     it('safely escapes special regex characters in search and location queries', async () => {
       const findSpy = vi.spyOn(Event, 'find').mockReturnValue(mockEventQueryChain([]));
       vi.spyOn(Event, 'countDocuments').mockResolvedValue(0);

@@ -17,7 +17,11 @@ function LoginForm() {
   const isDeactivatedRedirect = searchParams.get('deactivated') === 'true';
   const isDeletedRedirect = searchParams.get('deleted') === 'true';
   const isSessionExpiredRedirect = searchParams.get('sessionExpired') === 'true';
-  const getDefaultDestination = (role) => (role === 'admin' ? '/admin' : '/events');
+  const getDefaultDestination = (loggedUser) => {
+    if (loggedUser?.role === 'admin') return '/admin';
+    if (loggedUser?.onboardingCompleted === false) return '/onboarding';
+    return '/events';
+  };
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +34,7 @@ function LoginForm() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      router.replace(explicitRedirect || getDefaultDestination(user.role));
+      router.replace(explicitRedirect || getDefaultDestination(user));
     }
   }, [isAuthenticated, user, explicitRedirect, router]);
 
@@ -66,7 +70,7 @@ function LoginForm() {
         setTwoFactorCode('');
         return;
       }
-      const destination = explicitRedirect || getDefaultDestination(data?.user?.role);
+      const destination = explicitRedirect || getDefaultDestination(data?.user);
       router.replace(destination);
     } catch (err) {
       const msg = err?.message || '';
@@ -98,7 +102,8 @@ function LoginForm() {
     setLoading(true);
     try {
       const data = await verifyAdminTwoFactor(twoFactorChallenge.challengeToken, trimmedCode);
-      const destination = explicitRedirect || getDefaultDestination(data?.user?.role || 'admin');
+      const destination = explicitRedirect || getDefaultDestination(data?.user || { role: 'admin' });
+      router.replace(destination);
       router.replace(destination);
     } catch (err) {
       setErrorMessage(err?.message || 'Invalid or expired two-factor verification code.');

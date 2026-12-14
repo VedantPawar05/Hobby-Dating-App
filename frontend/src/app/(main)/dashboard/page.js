@@ -222,6 +222,7 @@ function DashboardContent() {
             </h1>
             <p className="font-body text-body-sm sm:text-body-md text-primary-95 mt-0.5">
               {user?.city || 'Your City'}
+              {user?.locality ? `, ${user.locality}` : ''}
               {user?.connectionPreference ? ` · ${user.connectionPreference}` : ''}
               <span className="lg:hidden"> · {completionPct}% Profile Complete</span>
             </p>

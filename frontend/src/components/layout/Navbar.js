@@ -23,11 +23,16 @@ import VibeMeetLogo from '../common/VibeMeetLogo.js';
 import NotificationBell from '../notifications/NotificationBell.js';
 
 export function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, loading, logout } = useAuth();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navLinks = isAuthenticated
+  const navLinks = loading
+    ? [
+        { href: '/', label: 'Home', icon: Home, exact: true },
+        { href: '/events', label: 'Explore Events', icon: Compass },
+      ]
+    : isAuthenticated
     ? [
         { href: '/', label: 'Home', icon: Home, exact: true },
         { href: '/events', label: 'Explore', icon: Compass },
@@ -116,7 +121,12 @@ export function Navbar() {
 
         {/* Desktop User Account Actions */}
         <div className="hidden md:flex items-center gap-gutter-sm shrink-0">
-          {isAuthenticated ? (
+          {loading ? (
+            <div className="flex items-center gap-2.5" aria-busy="true" aria-label="Loading account menu">
+              <div className="w-9 h-9 rounded-full bg-sage-secondary/70 animate-pulse" />
+              <div className="w-20 h-8 rounded-md bg-sage-secondary/70 animate-pulse" />
+            </div>
+          ) : isAuthenticated ? (
             <div className="flex items-center gap-3">
               <NotificationBell />
               <Link
@@ -159,7 +169,9 @@ export function Navbar() {
 
         {/* Mobile Quick Actions & Menu Trigger matching HomepageMobile */}
         <div className="flex md:hidden items-center gap-2">
-          {isAuthenticated ? (
+          {loading ? (
+            <div className="w-9 h-9 rounded-full bg-sage-secondary/70 animate-pulse" aria-hidden="true" />
+          ) : isAuthenticated ? (
             <>
               <NotificationBell />
               <Link
@@ -218,7 +230,7 @@ export function Navbar() {
             );
           })}
 
-          {isAuthenticated && (
+          {!loading && isAuthenticated && (
             <>
               <Link
                 href="/notifications"
@@ -248,7 +260,11 @@ export function Navbar() {
           )}
 
           <div className="pt-3 mt-1 border-t border-light-outline-variant">
-            {isAuthenticated ? (
+            {loading ? (
+              <div className="px-3 py-2 text-body-sm text-light-on-surface-variant">
+                Loading account...
+              </div>
+            ) : isAuthenticated ? (
               <div className="flex items-center justify-between px-3 py-2">
                 <div className="flex items-center space-x-2.5 min-w-0">
                   {renderProfileAvatar()}

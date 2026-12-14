@@ -23,6 +23,7 @@ export function ProfileForm({ initialProfile, onProfileUpdated }) {
   const [formData, setFormData] = useState({
     fullName: initialProfile.fullName || '',
     city: initialProfile.city || '',
+    locality: initialProfile.locality || '',
     gender: normalizeGenderValue(initialProfile.gender),
     connectionPreference: initialProfile.connectionPreference || 'Both',
     dateOfBirth: formattedDob,
@@ -127,6 +128,7 @@ export function ProfileForm({ initialProfile, onProfileUpdated }) {
       const payload = {
         fullName: formData.fullName.trim(),
         city: formData.city.trim(),
+        locality: formData.locality.trim(),
         gender: formData.gender || null,
         connectionPreference: formData.connectionPreference || 'Both',
         bio: formData.bio.trim(),
@@ -240,6 +242,19 @@ export function ProfileForm({ initialProfile, onProfileUpdated }) {
           {validationErrors.city && (
             <span className="text-body-sm text-light-error">{validationErrors.city}</span>
           )}
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="font-label text-label-md text-charcoal-text">Area / Locality</span>
+          <input
+            type="text"
+            name="locality"
+            maxLength={100}
+            placeholder="e.g. Bandra West, Koregaon Park"
+            value={formData.locality}
+            onChange={handleChange}
+            className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:outline-none focus:ring-2 focus:border-emerald-primary focus:ring-sage-secondary"
+          />
         </label>
 
         <label className="flex flex-col gap-1.5">

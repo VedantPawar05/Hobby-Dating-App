@@ -30,6 +30,7 @@ export default function RegisterPage() {
     password: '',
     dateOfBirth: '',
     city: '',
+    locality: '',
     gender: '',
     connectionPreference: 'Both',
     bio: '',
@@ -163,6 +164,7 @@ export default function RegisterPage() {
         password: formData.password,
         dateOfBirth: formData.dateOfBirth,
         city: formData.city.trim(),
+        locality: formData.locality.trim(),
         gender: formData.gender || null,
         connectionPreference: formData.connectionPreference || 'Both',
         bio: formData.bio.trim(),
@@ -178,12 +180,12 @@ export default function RegisterPage() {
             updateUser(uploadRes.data.profile);
           }
         } catch {
-          router.replace('/profile?photoUploadPending=1');
+          router.replace('/onboarding?photoUploadPending=1');
           return;
         }
       }
 
-      router.replace('/events');
+      router.replace('/onboarding');
     } catch (err) {
       if (err?.errors && Array.isArray(err.errors)) {
         const fieldErrors = {};
@@ -310,6 +312,22 @@ export default function RegisterPage() {
                 )}
               </label>
             </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-charcoal-text">
+                Area or Locality (Optional)
+              </span>
+              <input
+                id="reg-locality"
+                name="locality"
+                type="text"
+                maxLength={100}
+                placeholder="e.g. Bandra West, Indiranagar"
+                value={formData.locality}
+                onChange={handleChange}
+                className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              />
+            </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-gutter-md">
               <label className="flex flex-col gap-1.5">

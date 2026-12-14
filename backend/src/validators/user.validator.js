@@ -23,6 +23,12 @@ export const updateProfileSchema = z
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters')
       .optional(),
+    locality: z
+      .string()
+      .trim()
+      .max(100, 'Area or locality cannot exceed 100 characters')
+      .optional(),
+    onboardingCompleted: z.boolean().optional(),
     gender: z.preprocess(
       (val) => (val === '' ? null : typeof val === 'string' ? normalizeGender(val) : val),
       z

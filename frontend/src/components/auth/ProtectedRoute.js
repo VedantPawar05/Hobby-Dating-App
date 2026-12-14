@@ -5,17 +5,33 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext.js';
 import LoadingState from '../common/LoadingState.js';
 
+const ONBOARDING_EXEMPT_PREFIXES = ['/onboarding', '/profile', '/verify-email', '/safety'];
+
 export function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+
+  const needsOnboarding =
+    !loading &&
+    isAuthenticated &&
+    user?.role !== 'admin' &&
+    user?.onboardingCompleted === false &&
+    !ONBOARDING_EXEMPT_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       // Preserve destination in redirect query parameter
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+      return;
     }
-  }, [isAuthenticated, loading, router, pathname]);
+
+    if (needsOnboarding) {
+      const target =
+        pathname && pathname !== '/' ? `/onboarding?redirect=${encodeURIComponent(pathname)}` : '/onboarding';
+      router.replace(target);
+    }
+  }, [isAuthenticated, loading, needsOnboarding, router, pathname]);
 
   if (loading) {
     return (
@@ -25,7 +41,7 @@ export function ProtectedRoute({ children }) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || needsOnboarding) {
     return null;
   }
 

@@ -696,12 +696,14 @@ export default function EventDetailsPage() {
             )}
           </section>
 
-          <FeedbackPromptCard
-            eventId={eventId}
-            eventTitle={title}
-            hasEnded={hasEnded}
-            isAuthenticated={isAuthenticated}
-          />
+          <div id="feedback">
+            <FeedbackPromptCard
+              eventId={eventId}
+              eventTitle={title}
+              hasEnded={hasEnded}
+              isAuthenticated={isAuthenticated}
+            />
+          </div>
         </div>
       </article>
 

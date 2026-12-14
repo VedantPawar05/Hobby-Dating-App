@@ -73,6 +73,12 @@ export const registerSchema = z
       .trim()
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters'),
+    locality: z
+      .string()
+      .trim()
+      .max(100, 'Area or locality cannot exceed 100 characters')
+      .optional()
+      .default(''),
     bio: z
       .string()
       .trim()

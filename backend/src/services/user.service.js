@@ -29,12 +29,14 @@ function canExecuteDbOperation(model, method) {
 const PERMITTED_UPDATE_FIELDS = [
   'fullName',
   'city',
+  'locality',
   'gender',
   'connectionPreference',
   'bio',
   'profilePicture',
   'dateOfBirth',
   'interests',
+  'onboardingCompleted',
   'privacy',
 ];
 
@@ -93,6 +95,37 @@ export class UserService {
       const error = new Error('No valid profile update fields provided');
       error.statusCode = 400;
       throw error;
+    }
+
+    if (sanitizedUpdates.onboardingCompleted === true) {
+      const currentUser = await User.findById(userId);
+      if (!currentUser) {
+        const error = new Error('User not found');
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const effectiveCity =
+        sanitizedUpdates.city !== undefined ? sanitizedUpdates.city : currentUser.city;
+      const effectiveInterests =
+        sanitizedUpdates.interests !== undefined
+          ? sanitizedUpdates.interests
+          : currentUser.interests;
+
+      if (
+        !effectiveCity ||
+        String(effectiveCity).trim().length < 2 ||
+        !Array.isArray(effectiveInterests) ||
+        effectiveInterests.length < 1
+      ) {
+        const error = new Error(
+          'Please enter your city and select at least one hobby before completing onboarding'
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      sanitizedUpdates.onboardingCompletedAt = new Date();
     }
 
     const updatedUser = await User.findByIdAndUpdate(
@@ -281,6 +314,7 @@ export class UserService {
       profilePicture: targetUser.profilePicture || null,
       bio: targetUser.bio || '',
       city: showCity ? targetUser.city : undefined,
+      locality: showCity ? targetUser.locality || '' : undefined,
       interests: showInterests ? targetUser.interests || [] : [],
       gender: targetUser.gender || null,
       connectionPreference: targetUser.connectionPreference || 'Both',

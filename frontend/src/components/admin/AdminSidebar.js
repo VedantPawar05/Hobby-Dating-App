@@ -12,6 +12,7 @@ import {
   Ticket,
   ShieldAlert,
   History,
+  MessageSquareHeart,
   Settings,
   LogOut,
   Shield,
@@ -22,6 +23,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.js';
+import BackButton from '../common/BackButton.js';
 
 export const ADMIN_NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -30,6 +32,7 @@ export const ADMIN_NAV_ITEMS = [
   { href: '/admin/applications', label: 'Applications', icon: FileCheck2 },
   { href: '/admin/events', label: 'Events', icon: CalendarDays },
   { href: '/admin/bookings', label: 'Bookings', icon: Ticket },
+  { href: '/admin/feedback', label: 'Feedback', icon: MessageSquareHeart },
   { href: '/admin/reports', label: 'Reports & Moderation', icon: ShieldAlert },
   { href: '/admin/logs', label: 'Moderation Logs', icon: History },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
@@ -59,6 +62,9 @@ export function AdminTopBar() {
   return (
     <header className="hidden lg:flex sticky top-0 z-20 bg-light-surface/95 backdrop-blur-sm border-b border-light-outline-variant px-8 py-4 items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
+        {pathname !== '/admin' && (
+          <BackButton fallbackHref="/admin" label="Back" className="text-xs py-1 px-2 ml-0" />
+        )}
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-primary/10 text-emerald-primary border border-emerald-primary/20">
           <Shield className="w-3.5 h-3.5" />
           Admin Only
@@ -129,11 +135,16 @@ export function AdminSidebar() {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div className="min-w-0">
-            <p className="font-display text-sm font-extrabold text-primary-20 tracking-tight truncate">
-              VIBEMEET Admin
-            </p>
-            <p className="text-[11px] text-primary-40 truncate">{activeItem.label}</p>
+          <div className="min-w-0 flex items-center gap-2">
+            {pathname !== '/admin' && (
+              <BackButton fallbackHref="/admin" label="Back" className="text-xs py-1 px-1.5 ml-0" />
+            )}
+            <div className="min-w-0">
+              <p className="font-display text-sm font-extrabold text-primary-20 tracking-tight truncate">
+                VIBEMEET Admin
+              </p>
+              <p className="text-[11px] text-primary-40 truncate">{activeItem.label}</p>
+            </div>
           </div>
         </div>
 

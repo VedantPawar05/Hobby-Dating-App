@@ -18,6 +18,7 @@ import {
 import ProtectedRoute from '../../../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../../../context/AuthContext.js';
 import eventService from '../../../../../services/event.service.js';
+import BackButton from '../../../../../components/common/BackButton.js';
 import Button from '../../../../../components/common/Button.js';
 import LoadingState from '../../../../../components/common/LoadingState.js';
 import ErrorState from '../../../../../components/common/ErrorState.js';
@@ -236,13 +237,7 @@ function OrganizerEventManageContent() {
   if (error || !event) {
     return (
       <div className="max-w-4xl mx-auto flex flex-col gap-4">
-        <Link
-          href="/organizer"
-          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-charcoal-text"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Organizer Studio</span>
-        </Link>
+        <BackButton fallbackHref="/organizer" label="Back to Organizer Studio" />
         <ErrorState
           title="Unable to load event roster"
           message={error || 'Event unavailable.'}
@@ -268,13 +263,7 @@ function OrganizerEventManageContent() {
   return (
     <div className="max-w-6xl mx-auto flex flex-col gap-5 sm:gap-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/organizer"
-          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-charcoal-text"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Organizer Studio</span>
-        </Link>
+        <BackButton fallbackHref="/organizer" label="Back to Organizer Studio" />
         <StatusBadge value={event.status} />
       </div>
 

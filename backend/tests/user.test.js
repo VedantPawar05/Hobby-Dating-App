@@ -125,6 +125,51 @@ describe('User Profile & Authorization API (/api/users)', () => {
       expect(res.body.data.profile.interests).toEqual(['running', 'climbing']);
       expect(res.body.data.profile.password).toBeUndefined();
     });
+
+    it('persists locality and prevents completing onboarding without hobbies selected', async () => {
+      const incompleteUser = new User({
+        ...normalUser.toObject(),
+        interests: [],
+        onboardingCompleted: false,
+      });
+      vi.spyOn(User, 'findById').mockResolvedValue(incompleteUser);
+
+      const token = generateToken({
+        id: normalUser._id.toString(),
+        email: normalUser.email,
+        role: normalUser.role,
+      });
+
+      const incompleteRes = await request(app)
+        .patch('/api/users/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ locality: 'Bandra West', onboardingCompleted: true });
+
+      expect(incompleteRes.status).toBe(400);
+      expect(incompleteRes.body.message).toMatch(/at least one hobby/i);
+
+      const completedUser = new User({
+        ...normalUser.toObject(),
+        locality: 'Bandra West',
+        interests: ['running'],
+        onboardingCompleted: true,
+      });
+      vi.spyOn(User, 'findByIdAndUpdate').mockResolvedValue(completedUser);
+
+      const completeRes = await request(app)
+        .patch('/api/users/profile')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          city: 'Mumbai',
+          locality: 'Bandra West',
+          interests: ['running'],
+          onboardingCompleted: true,
+        });
+
+      expect(completeRes.status).toBe(200);
+      expect(completeRes.body.data.profile.locality).toBe('Bandra West');
+      expect(completeRes.body.data.profile.onboardingCompleted).toBe(true);
+    });
   });
 
   describe('Role-Based Authorization (/api/users/admin-test)', () => {

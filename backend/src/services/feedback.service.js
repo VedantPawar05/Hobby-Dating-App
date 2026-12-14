@@ -17,7 +17,11 @@ export class FeedbackService {
    * Strictly enforces: event has ended, caller has a confirmed & checked-in booking,
    * and no duplicate feedback exists for (user, event).
    */
-  static async submitFeedback(userId, eventId, { rating, comment = '' }) {
+  static async submitFeedback(
+    userId,
+    eventId,
+    { rating, connectionHelpfulness = null, comment = '', improvementSuggestion = '' }
+  ) {
     const event = await Event.findById(eventId).select(
       '_id title status startDateTime endDateTime'
     );
@@ -56,7 +60,9 @@ export class FeedbackService {
         event: eventId,
         booking: booking._id,
         rating,
+        connectionHelpfulness: connectionHelpfulness ?? null,
         comment: String(comment || '').trim(),
+        improvementSuggestion: String(improvementSuggestion || '').trim(),
         submittedAt: new Date(),
       });
 
@@ -64,7 +70,9 @@ export class FeedbackService {
         _id: feedback._id,
         event: feedback.event,
         rating: feedback.rating,
+        connectionHelpfulness: feedback.connectionHelpfulness ?? null,
         comment: feedback.comment,
+        improvementSuggestion: feedback.improvementSuggestion || '',
         submittedAt: feedback.submittedAt,
       };
     } catch (err) {
@@ -90,7 +98,7 @@ export class FeedbackService {
     const [booking, existing] = await Promise.all([
       Booking.findOne({ event: eventId, user: userId }).select('_id status checkedIn'),
       Feedback.findOne({ event: eventId, user: userId }).select(
-        '_id event rating comment submittedAt'
+        '_id event rating connectionHelpfulness comment improvementSuggestion submittedAt'
       ),
     ]);
 
@@ -137,6 +145,7 @@ export class FeedbackService {
           _id: null,
           totalReviews: { $sum: 1 },
           averageRating: { $avg: '$rating' },
+          averageHelpfulness: { $avg: '$connectionHelpfulness' },
         },
       },
     ];
@@ -160,12 +169,17 @@ export class FeedbackService {
       summaryRow?.averageRating != null
         ? Math.round(summaryRow.averageRating * 10) / 10
         : null;
+    const averageHelpfulness =
+      summaryRow?.averageHelpfulness != null
+        ? Math.round(summaryRow.averageHelpfulness * 10) / 10
+        : null;
 
     return {
       feedback: items,
       summary: {
         totalReviews,
         averageRating,
+        averageHelpfulness,
       },
       pagination: {
         total,

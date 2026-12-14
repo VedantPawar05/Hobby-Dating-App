@@ -19,7 +19,7 @@ import EventCard from '../components/events/EventCard.js';
 import EmptyState from '../components/common/EmptyState.js';
 import ErrorState from '../components/common/ErrorState.js';
 import { CardSkeleton } from '../components/common/LoadingState.js';
-import { HERO_IMAGES } from '../constants/media.js';
+import { HERO_IMAGES, CATEGORY_COVER_IMAGES } from '../constants/media.js';
 
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
@@ -73,7 +73,7 @@ export default function HomePage() {
             <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 lg:gap-gutter-md">
               <Link
                 href="/events"
-                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors shadow-sm"
               >
                 <span>Explore Events</span>
                 <ArrowRight className="hidden sm:inline w-4 h-4" aria-hidden="true" />
@@ -82,14 +82,14 @@ export default function HomePage() {
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 font-label text-label-lg transition-colors"
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-full bg-lime-200/80 text-deep-emerald border border-emerald-primary/20 hover:bg-lime-300 font-label text-label-lg transition-colors"
                 >
                   <span>Go to My Hub</span>
                 </Link>
               ) : (
                 <Link
                   href="/register"
-                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 font-label text-label-lg transition-colors"
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-full bg-lime-200/80 text-deep-emerald border border-emerald-primary/20 hover:bg-lime-300 font-label text-label-lg transition-colors"
                 >
                   <span>Join Free</span>
                 </Link>
@@ -226,82 +226,100 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. How It Works (Exact 3 Steps) */}
+      {/* 3. How It Works (Deep Forest-Green Showcase, 3 Steps) */}
       <section
         id="how-it-works"
-        className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-4 md:py-section"
+        className="bg-deep-emerald text-light-on-primary py-10 md:py-16"
       >
-        <div className="max-w-2xl mb-3 md:mb-gutter-xl">
-          <h2 className="font-headline text-headline-md md:text-headline-lg text-charcoal-text">
-            How It Works
-          </h2>
-          <p className="hidden md:block font-body text-body-lg text-light-on-surface-variant mt-2">
-            Three simple steps from finding an activity to starting a real conversation.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-gutter-lg items-stretch">
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 md:p-6 flex flex-row md:flex-col items-center md:items-stretch gap-3">
-            <div className="flex items-center justify-between shrink-0">
-              <span className="px-2.5 md:px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm md:text-label-md">
-                <span className="md:hidden">1</span>
-                <span className="hidden md:inline">Step 1</span>
+        <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl space-y-6 md:space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-300 text-deep-emerald font-label text-label-sm font-bold uppercase tracking-wider">
+                Simple 3-Step Flow
               </span>
-              <CalendarCheck
-                className="hidden md:block w-5 h-5 text-emerald-primary"
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <h3 className="font-title text-title-md md:text-title-lg text-charcoal-text">
-                <span className="md:hidden">Join Activity &amp; Get QR Pass</span>
-                <span className="hidden md:inline">Join Activity</span>
-              </h3>
-              <p className="hidden md:block font-body text-body-md text-light-on-surface-variant mt-2">
-                Pick an upcoming hobby meetup in your city and reserve your spot to receive your
-                personal QR Check-In Pass.
+              <h2 className="font-headline text-headline-md md:text-headline-lg text-light-on-primary mt-3">
+                How It Works
+              </h2>
+              <p className="font-body text-body-md md:text-body-lg text-primary-95/90 mt-1.5">
+                Discover real activities, verify attendance in person, and connect naturally
+                without awkward cold swiping.
               </p>
             </div>
+
+            <Link
+              href="/events"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-lime-300 text-deep-emerald hover:bg-lime-200 font-label text-label-lg font-bold transition-colors shadow-sm"
+            >
+              <span>Explore Events</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 md:p-6 flex flex-row md:flex-col items-center md:items-stretch gap-3">
-            <div className="flex items-center justify-between shrink-0">
-              <span className="px-2.5 md:px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm md:text-label-md">
-                <span className="md:hidden">2</span>
-                <span className="hidden md:inline">Step 2</span>
-              </span>
-              <QrCode className="hidden md:block w-5 h-5 text-emerald-primary" aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="font-title text-title-md md:text-title-lg text-charcoal-text">
-                <span className="md:hidden">QR Check-In at Venue</span>
-                <span className="hidden md:inline">QR Check-In</span>
-              </h3>
-              <p className="hidden md:block font-body text-body-md text-light-on-surface-variant mt-2">
-                Show up in person and have the verified organizer scan your QR pass. Only
-                checked-in attendees can enter the mixer.
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 md:p-6 flex flex-row md:flex-col items-center md:items-stretch gap-3">
-            <div className="flex items-center justify-between shrink-0">
-              <span className="px-2.5 md:px-3 py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm md:text-label-md">
-                <span className="md:hidden">3</span>
-                <span className="hidden md:inline">Step 3</span>
-              </span>
-              <Clock className="hidden md:block w-5 h-5 text-light-tertiary" aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="font-title text-title-md md:text-title-lg text-charcoal-text">
-                <span className="md:hidden">24-Hour Private Mixer</span>
-                <span className="hidden md:inline">24-Hour Mixer</span>
-              </h3>
-              <p className="hidden md:block font-body text-body-md text-light-on-surface-variant mt-2">
-                After the event wraps, privately tag people you&apos;d like to stay in touch
-                with. Mutual tags unlock private chat.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch">
+            {[
+              {
+                step: '01',
+                title: 'Join an Activity',
+                description: 'Discover and join activities based on your interests.',
+                image: CATEGORY_COVER_IMAGES.Running,
+                alt: 'Group of runners enjoying a morning city run',
+                badgeClass: 'bg-primary-95 text-deep-emerald',
+                Icon: CalendarCheck,
+              },
+              {
+                step: '02',
+                title: 'QR Check-In',
+                description:
+                  'Attend the meetup and verify your attendance through QR check-in.',
+                image: CATEGORY_COVER_IMAGES.Hiking,
+                alt: 'Hikers meeting together along a scenic outdoor trail',
+                badgeClass: 'bg-lime-200 text-deep-emerald',
+                Icon: QrCode,
+              },
+              {
+                step: '03',
+                title: '24-Hour Mixer',
+                description:
+                  'After attending, participate in the post-meetup mixer and discover potential connections.',
+                image: HERO_IMAGES.socialMeetup,
+                alt: 'Attendees chatting happily at a post-activity social meetup',
+                badgeClass: 'bg-tertiary-95 text-tertiary-20',
+                Icon: Clock,
+              },
+            ].map(({ step, title, description, image, alt, badgeClass, Icon }) => (
+              <article
+                key={step}
+                className="rounded-2xl overflow-hidden bg-light-surface-container text-charcoal-text border border-white/15 shadow-md flex flex-col"
+              >
+                <div className="relative h-36 sm:h-40 overflow-hidden bg-primary-20">
+                  <img
+                    src={image}
+                    alt={alt}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <span
+                    className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-sm font-bold shadow-xs ${badgeClass}`}
+                  >
+                    Step {step}
+                  </span>
+                </div>
+                <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-title text-title-md md:text-title-lg text-charcoal-text font-bold">
+                        {title}
+                      </h3>
+                      <div className="w-9 h-9 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                      </div>
+                    </div>
+                    <p className="font-body text-body-sm md:text-body-md text-light-on-surface-variant mt-2 leading-relaxed">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>

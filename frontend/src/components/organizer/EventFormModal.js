@@ -16,8 +16,16 @@ function toDateTimeLocal(value) {
   return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
 }
 
-export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }) {
+export function EventFormModal({
+  isOpen,
+  initialEvent = null,
+  mode = 'organizer',
+  onSaved,
+  onClose,
+}) {
   const isEditing = Boolean(initialEvent?._id);
+  const isPublishedEdit = isEditing && initialEvent?.status === 'published';
+  const isAdminMode = mode === 'admin';
 
   const [formData, setFormData] = useState({
     title: '',
@@ -114,7 +122,7 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
       endDateTime: end.toISOString(),
       capacity: Number(formData.capacity),
       price: Number(formData.price || 0),
-      status: requestedStatus,
+      ...(requestedStatus ? { status: requestedStatus } : {}),
     };
 
     setSubmitting(true);
@@ -160,20 +168,37 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            submitWithStatus(formData.status === 'draft' ? 'draft' : 'pending');
+            submitWithStatus(
+              isPublishedEdit ? null : formData.status === 'draft' ? 'draft' : 'pending'
+            );
           }}
           className="p-6 space-y-4 overflow-y-auto"
         >
-          {/* Admin Moderation Notice matching CreateEventDesktop */}
+          {/* Admin Moderation Notice */}
           <div
             role="status"
             className="flex items-start gap-3 p-4 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20"
           >
             <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-body-sm">
-              <strong>Admin Moderation Required:</strong> Organizers cannot publish events directly.
-              Save as a draft or submit for admin approval before your event appears in Explore
-              Events.
+              {isPublishedEdit ? (
+                <>
+                  <strong>Editing Published Event:</strong> Saving changes updates this live
+                  event directly without reverting its approval status and notifies confirmed
+                  attendees.
+                </>
+              ) : isAdminMode ? (
+                <>
+                  <strong>Moderation Workflow Preserved:</strong> New events start as draft or
+                  pending review and can be published via Approve in the moderation queue.
+                </>
+              ) : (
+                <>
+                  <strong>Admin Moderation Required:</strong> Organizers cannot publish events
+                  directly. Save as a draft or submit for admin approval before your event appears
+                  in Explore Events.
+                </>
+              )}
             </div>
           </div>
 
@@ -366,24 +391,32 @@ export function EventFormModal({ isOpen, initialEvent = null, onSaved, onClose }
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              loading={submitting}
-              onClick={() => submitWithStatus('draft')}
-            >
-              Save as Draft
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              loading={submitting}
-              onClick={() => submitWithStatus('pending')}
-            >
-              {isEditing ? 'Save & Submit for Approval' : 'Submit for Approval'}
-            </Button>
+            {isPublishedEdit ? (
+              <Button type="submit" variant="primary" size="sm" loading={submitting}>
+                Save Changes
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  loading={submitting}
+                  onClick={() => submitWithStatus('draft')}
+                >
+                  Save as Draft
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  loading={submitting}
+                  onClick={() => submitWithStatus('pending')}
+                >
+                  {isEditing ? 'Save & Submit for Approval' : 'Submit for Approval'}
+                </Button>
+              </>
+            )}
           </div>
         </form>
       </div>

@@ -14,14 +14,18 @@ import {
   MapPin,
   Users,
   Star,
+  Plus,
+  Edit3,
 } from 'lucide-react';
 import adminService from '../../../services/admin.service.js';
+import eventService from '../../../services/event.service.js';
 import Card from '../../../components/common/Card.js';
 import Button from '../../../components/common/Button.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import ConfirmDialog from '../../../components/common/ConfirmDialog.js';
+import EventFormModal from '../../../components/organizer/EventFormModal.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
 import PaginationBar from '../../../components/admin/PaginationBar.js';
 import { EVENT_CATEGORIES } from '../../../constants/categories.js';
@@ -32,6 +36,7 @@ const STATUS_TABS = [
   { value: 'pending', label: 'Pending Approval' },
   { value: 'published', label: 'Published' },
   { value: 'draft', label: 'Draft' },
+  { value: 'completed', label: 'Completed' },
   { value: 'rejected', label: 'Rejected' },
   { value: 'cancelled', label: 'Cancelled' },
 ];
@@ -55,6 +60,7 @@ function AdminEventsContent() {
 
   const [selectedDetails, setSelectedDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [formModal, setFormModal] = useState({ open: false, event: null });
 
   const [dialogState, setDialogState] = useState({
     open: false,
@@ -92,9 +98,10 @@ function AdminEventsContent() {
     setDetailsLoading(true);
     setSelectedDetails({ loading: true });
     try {
-      const [detailsResult, feedbackResult] = await Promise.allSettled([
+      const [detailsResult, feedbackResult, attendeesResult] = await Promise.allSettled([
         adminService.getEventDetails(eventId),
         adminService.getFeedback({ eventId, limit: 10 }),
+        eventService.getEventAttendees(eventId, { limit: 25 }),
       ]);
       if (detailsResult.status !== 'fulfilled') {
         throw detailsResult.reason;
@@ -102,10 +109,14 @@ function AdminEventsContent() {
       const detailsData = detailsResult.value?.data || {};
       const fbData =
         feedbackResult.status === 'fulfilled' ? feedbackResult.value?.data || null : null;
+      const attendeesData =
+        attendeesResult.status === 'fulfilled' ? attendeesResult.value?.data || null : null;
       setSelectedDetails({
         ...detailsData,
         feedbackSummary: fbData?.summary || { totalReviews: 0, averageRating: null },
         feedbackItems: fbData?.feedback || [],
+        attendees: attendeesData?.attendees || [],
+        attendeeTotal: attendeesData?.pagination?.total ?? 0,
       });
     } catch (err) {
       setSelectedDetails(null);
@@ -176,13 +187,26 @@ function AdminEventsContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary-20">
-          Event Management &amp; Approvals
-        </h1>
-        <p className="text-sm text-primary-30 mt-1">
-          Review pending submissions, approve or reject events, and moderate published gatherings.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary-20">
+            Event Management &amp; Approvals
+          </h1>
+          <p className="text-sm text-primary-30 mt-1">
+            Create events, edit details, review pending submissions, approve or reject events, and
+            inspect attendee rosters.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          onClick={() => setFormModal({ open: true, event: null })}
+        >
+          <Plus className="w-4 h-4 mr-1.5" />
+          Create Event
+        </Button>
       </div>
 
       {feedback.message && (
@@ -271,6 +295,11 @@ function AdminEventsContent() {
               {events.map((ev) => {
                 const canApproveOrReject = ['pending', 'draft'].includes(ev.status);
                 const canCancel = !['cancelled', 'completed'].includes(ev.status);
+                const hasStarted = Boolean(
+                  ev.startDateTime && new Date(ev.startDateTime) <= new Date()
+                );
+                const canEdit =
+                  !['cancelled', 'completed'].includes(ev.status) && !hasStarted;
 
                 return (
                   <div
@@ -311,6 +340,17 @@ function AdminEventsContent() {
                         <Eye className="w-3.5 h-3.5 mr-1" />
                         Details
                       </Button>
+
+                      {canEdit && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setFormModal({ open: true, event: ev })}
+                        >
+                          <Edit3 className="w-3.5 h-3.5 mr-1" />
+                          Edit
+                        </Button>
+                      )}
 
                       {canApproveOrReject && (
                         <>
@@ -441,6 +481,52 @@ function AdminEventsContent() {
                     </div>
                   </div>
 
+                  {/* Confirmed Attendees Roster */}
+                  <div className="bg-light-surface p-3.5 rounded-xl border border-light-outline-variant space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary-30">
+                        Confirmed Attendees ({selectedDetails.attendeeTotal ?? 0})
+                      </p>
+                      <span className="text-xs text-primary-40">
+                        {Array.isArray(selectedDetails.attendees)
+                          ? `${selectedDetails.attendees.filter((a) => a.checkedIn).length} checked in`
+                          : ''}
+                      </span>
+                    </div>
+
+                    {Array.isArray(selectedDetails.attendees) &&
+                    selectedDetails.attendees.length > 0 ? (
+                      <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                        {selectedDetails.attendees.map((row) => (
+                          <div
+                            key={row.bookingId}
+                            className="rounded-lg bg-white border border-light-outline-variant px-3 py-2 text-xs flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-primary-20 truncate">
+                                {row.user?.fullName || 'Member'}
+                              </p>
+                              <p className="text-[11px] text-primary-40 truncate">
+                                {row.user?.email || row.user?.city || ''}
+                              </p>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-semibold text-[11px] shrink-0 ${
+                                row.checkedIn
+                                  ? 'bg-primary-95 text-deep-emerald'
+                                  : 'bg-light-surface text-primary-30'
+                              }`}
+                            >
+                              {row.checkedIn ? 'Checked In' : 'Confirmed'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-primary-40">No confirmed attendees yet.</p>
+                    )}
+                  </div>
+
                   {/* Admin-Only Post-Meetup Feedback Summary */}
                   <div className="bg-light-surface p-3.5 rounded-xl border border-light-outline-variant space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -448,11 +534,18 @@ function AdminEventsContent() {
                         Attendee Feedback (Admin Only)
                       </p>
                       {selectedDetails.feedbackSummary?.totalReviews > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          {selectedDetails.feedbackSummary.averageRating} / 5 (
-                          {selectedDetails.feedbackSummary.totalReviews})
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            {selectedDetails.feedbackSummary.averageRating} / 5 (
+                            {selectedDetails.feedbackSummary.totalReviews})
+                          </span>
+                          {selectedDetails.feedbackSummary.averageHelpfulness != null && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-deep-emerald bg-primary-95 border border-emerald-primary/30 px-2 py-0.5 rounded-full">
+                              Connecting: {selectedDetails.feedbackSummary.averageHelpfulness} / 5
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-xs text-primary-40">No feedback submitted yet</span>
                       )}
@@ -470,13 +563,26 @@ function AdminEventsContent() {
                                 <span className="font-semibold text-primary-20">
                                   {fb.user?.fullName || 'Verified Attendee'}
                                 </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-amber-700">
-                                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                  {fb.rating}/5
+                                <span className="inline-flex items-center gap-1.5 font-bold text-amber-700">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                    {fb.rating}/5
+                                  </span>
+                                  {fb.connectionHelpfulness > 0 && (
+                                    <span className="text-deep-emerald">
+                                      · Connect: {fb.connectionHelpfulness}/5
+                                    </span>
+                                  )}
                                 </span>
                               </div>
                               {fb.comment && (
                                 <p className="text-primary-30 mt-1 leading-snug">{fb.comment}</p>
+                              )}
+                              {fb.improvementSuggestion && (
+                                <p className="text-primary-40 mt-1 leading-snug">
+                                  <span className="font-semibold text-primary-30">Suggestion:</span>{' '}
+                                  {fb.improvementSuggestion}
+                                </p>
                               )}
                             </div>
                           ))}
@@ -489,6 +595,24 @@ function AdminEventsContent() {
           </div>
         </div>
       )}
+
+      <EventFormModal
+        isOpen={formModal.open}
+        initialEvent={formModal.event}
+        mode="admin"
+        onSaved={(savedEvent, wasEdit) => {
+          setFeedback({
+            type: 'success',
+            message: wasEdit
+              ? `"${savedEvent?.title || 'Event'}" updated successfully.`
+              : savedEvent?.status === 'pending'
+              ? `"${savedEvent?.title || 'Event'}" submitted for moderation approval.`
+              : `"${savedEvent?.title || 'Event'}" saved as draft.`,
+          });
+          fetchEvents();
+        }}
+        onClose={() => setFormModal({ open: false, event: null })}
+      />
 
       <ConfirmDialog
         isOpen={dialogState.open}

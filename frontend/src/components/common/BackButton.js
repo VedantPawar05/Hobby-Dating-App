@@ -14,10 +14,11 @@ export function BackButton({ fallbackHref = '/', label = 'Back', className = '' 
   const handleBack = () => {
     if (typeof window !== 'undefined') {
       const hasHistory = window.history.length > 1;
-      const sameOriginReferrer =
-        !document.referrer || document.referrer.startsWith(window.location.origin);
+      const hasAppHistoryState = Number(window.history.state?.idx || 0) > 0;
+      const hasSameOriginReferrer =
+        Boolean(document.referrer) && document.referrer.startsWith(window.location.origin);
 
-      if (hasHistory && sameOriginReferrer) {
+      if (hasHistory && (hasAppHistoryState || hasSameOriginReferrer)) {
         router.back();
         return;
       }

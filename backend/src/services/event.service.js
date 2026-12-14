@@ -472,6 +472,7 @@ export class EventService {
     endDate,
     priceType,
     isFree,
+    timeframe = 'upcoming',
     page = 1,
     limit = 10,
     sortBy = 'startDateTime',
@@ -480,12 +481,18 @@ export class EventService {
     await syncCompletedEventsIfConnected();
 
     const now = new Date();
+    const isPastTimeframe = timeframe === 'past';
 
-    // Public discovery strictly enforces published, upcoming events only
-    const query = {
-      status: EVENT_STATUSES.PUBLISHED,
-      startDateTime: { $gte: now },
-    };
+    // Public discovery strictly enforces publicly approved states (never pending/draft/rejected/cancelled)
+    const query = isPastTimeframe
+      ? {
+          status: { $in: [EVENT_STATUSES.PUBLISHED, EVENT_STATUSES.COMPLETED] },
+          endDateTime: { $lt: now },
+        }
+      : {
+          status: EVENT_STATUSES.PUBLISHED,
+          startDateTime: { $gte: now },
+        };
 
     if (category && category !== 'All') {
       query.category = category;
@@ -521,18 +528,22 @@ export class EventService {
       const dayStart = new Date(`${date.trim()}T00:00:00.000Z`);
       const dayEnd = new Date(`${date.trim()}T23:59:59.999Z`);
       if (!isNaN(dayStart.getTime()) && !isNaN(dayEnd.getTime())) {
-        query.startDateTime = {
-          $gte: dayStart > now ? dayStart : now,
-          $lte: dayEnd,
-        };
+        query.startDateTime = isPastTimeframe
+          ? { $gte: dayStart, $lte: dayEnd }
+          : {
+              $gte: dayStart > now ? dayStart : now,
+              $lte: dayEnd,
+            };
       }
     } else if (startDate || endDate) {
       // Date range filter
-      query.startDateTime = { ...query.startDateTime };
+      query.startDateTime = query.startDateTime ? { ...query.startDateTime } : {};
       if (startDate) {
         const start = new Date(startDate);
-        if (!isNaN(start.getTime()) && start > now) {
-          query.startDateTime.$gte = start;
+        if (!isNaN(start.getTime())) {
+          if (isPastTimeframe || start > now) {
+            query.startDateTime.$gte = start;
+          }
         }
       }
       if (endDate) {

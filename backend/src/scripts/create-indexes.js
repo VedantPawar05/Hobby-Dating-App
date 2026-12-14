@@ -14,6 +14,7 @@ import { Report } from '../models/report.model.js';
 import { Notification } from '../models/notification.model.js';
 import { ModerationLog } from '../models/moderation-log.model.js';
 import { Feedback } from '../models/feedback.model.js';
+import { CallbackRequest } from '../models/callback-request.model.js';
 
 const MODELS = [
   { name: 'User', model: User },
@@ -30,6 +31,7 @@ const MODELS = [
   { name: 'Notification', model: Notification },
   { name: 'ModerationLog', model: ModerationLog },
   { name: 'Feedback', model: Feedback },
+  { name: 'CallbackRequest', model: CallbackRequest },
 ];
 
 /**

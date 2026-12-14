@@ -8,10 +8,23 @@ export const submitFeedbackSchema = z
       .int('Rating must be a whole number between 1 and 5')
       .min(1, 'Rating must be between 1 and 5')
       .max(5, 'Rating must be between 1 and 5'),
+    connectionHelpfulness: z
+      .number()
+      .int('Helpfulness rating must be a whole number between 1 and 5')
+      .min(1, 'Helpfulness rating must be between 1 and 5')
+      .max(5, 'Helpfulness rating must be between 1 and 5')
+      .optional()
+      .nullable(),
     comment: z
       .string()
       .trim()
       .max(1000, 'Comment cannot exceed 1000 characters')
+      .optional()
+      .default(''),
+    improvementSuggestion: z
+      .string()
+      .trim()
+      .max(1000, 'Suggestion cannot exceed 1000 characters')
       .optional()
       .default(''),
   })

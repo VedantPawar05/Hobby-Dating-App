@@ -150,7 +150,9 @@ describe('Post-Meetup Feedback & Ratings API (/api/feedback & /api/admin/feedbac
         user: userId,
         event: eventId,
         rating: 5,
+        connectionHelpfulness: 4,
         comment: 'Warm community and super punctual host!',
+        improvementSuggestion: 'Start warmups 5 minutes earlier',
         submittedAt: new Date(),
       };
       const createSpy = vi.spyOn(Feedback, 'create').mockResolvedValue(createdRecord);
@@ -158,7 +160,12 @@ describe('Post-Meetup Feedback & Ratings API (/api/feedback & /api/admin/feedbac
       const res = await request(app)
         .post(`/api/feedback/events/${eventId}`)
         .set('Authorization', `Bearer ${memberToken}`)
-        .send({ rating: 5, comment: '  Warm community and super punctual host!  ' });
+        .send({
+          rating: 5,
+          connectionHelpfulness: 4,
+          comment: '  Warm community and super punctual host!  ',
+          improvementSuggestion: '  Start warmups 5 minutes earlier  ',
+        });
 
       expect(res.status).toBe(201);
       expect(createSpy).toHaveBeenCalledWith(
@@ -166,10 +173,14 @@ describe('Post-Meetup Feedback & Ratings API (/api/feedback & /api/admin/feedbac
           user: expect.anything(),
           event: eventId,
           rating: 5,
+          connectionHelpfulness: 4,
           comment: 'Warm community and super punctual host!',
+          improvementSuggestion: 'Start warmups 5 minutes earlier',
         })
       );
       expect(res.body.data.feedback.rating).toBe(5);
+      expect(res.body.data.feedback.connectionHelpfulness).toBe(4);
+      expect(res.body.data.feedback.improvementSuggestion).toBe('Start warmups 5 minutes earlier');
     });
 
     it('prevents duplicate feedback submissions for the same attendee and event', async () => {
@@ -259,7 +270,7 @@ describe('Post-Meetup Feedback & Ratings API (/api/feedback & /api/admin/feedbac
       vi.spyOn(Feedback, 'find').mockReturnValue(mockListChain(records));
       vi.spyOn(Feedback, 'countDocuments').mockResolvedValue(1);
       vi.spyOn(Feedback, 'aggregate').mockResolvedValue([
-        { _id: null, totalReviews: 1, averageRating: 4.5 },
+        { _id: null, totalReviews: 1, averageRating: 4.5, averageHelpfulness: 4.2 },
       ]);
 
       const res = await request(app)
@@ -271,6 +282,7 @@ describe('Post-Meetup Feedback & Ratings API (/api/feedback & /api/admin/feedbac
       expect(res.body.data.summary).toEqual({
         totalReviews: 1,
         averageRating: 4.5,
+        averageHelpfulness: 4.2,
       });
     });
   });

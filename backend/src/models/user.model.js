@@ -69,6 +69,19 @@ const userSchema = new mongoose.Schema(
       maxlength: [100, 'City cannot exceed 100 characters'],
       index: true,
     },
+    locality: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: [100, 'Area or locality cannot exceed 100 characters'],
+    },
+    onboardingCompleted: {
+      type: Boolean,
+    },
+    onboardingCompletedAt: {
+      type: Date,
+      default: null,
+    },
     profilePicture: {
       type: String,
       default: null,

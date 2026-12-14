@@ -172,13 +172,14 @@ export const eventQuerySchema = z
       .refine((val) => !val || !isNaN(Date.parse(val)), 'Invalid endDate')
       .optional(),
     priceType: z.enum(['all', 'free', 'paid']).optional(),
+    timeframe: z.enum(['upcoming', 'past']).optional().default('upcoming'),
     isFree: z
       .union([z.boolean(), z.enum(['true', 'false'])])
       .transform((val) => (typeof val === 'string' ? val === 'true' : val))
       .optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
-    sortBy: z.enum(['startDateTime', 'createdAt', 'price', 'title']).default('startDateTime'),
+    sortBy: z.enum(['startDateTime', 'endDateTime', 'createdAt', 'price', 'title']).default('startDateTime'),
     sortOrder: z.enum(['asc', 'desc']).default('asc'),
   })
   .refine(
