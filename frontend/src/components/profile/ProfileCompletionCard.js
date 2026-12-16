@@ -2,18 +2,16 @@
 
 import React from 'react';
 import { CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import {
+  PROFILE_COMPLETION_STEPS,
+  calculateProfileCompletion,
+} from '../../utils/profileCompletion.js';
 
-export const PROFILE_COMPLETION_STEPS = [
-  { key: 'fullName', label: 'Full Name', weight: 10, tab: 'edit' },
-  { key: 'email', label: 'Email Address', weight: 10, tab: 'overview' },
-  { key: 'city', label: 'Home City', weight: 15, tab: 'edit' },
-  { key: 'dateOfBirth', label: 'Date of Birth', weight: 10, tab: 'edit' },
-  { key: 'gender', label: 'Gender', weight: 10, tab: 'edit' },
-  { key: 'bio', label: 'Bio / About You', weight: 15, tab: 'edit' },
-  { key: 'interests', label: 'Hobbies & Interests', weight: 15, tab: 'edit' },
-  { key: 'profilePicture', label: 'Profile Picture', weight: 15, tab: 'edit' },
-];
+export { PROFILE_COMPLETION_STEPS, calculateProfileCompletion };
 
+const STEP_MAP = Object.fromEntries(
+  PROFILE_COMPLETION_STEPS.map((step) => [step.key, step])
+);
 const FIELD_LABELS = Object.fromEntries(
   PROFILE_COMPLETION_STEPS.map((step) => [step.key, step.label])
 );
@@ -73,16 +71,19 @@ export default function ProfileCompletionCard({ completion, onNavigateTab }) {
       {!isComplete && missingFields.length > 0 && (
         <div className="pt-4 border-t border-[#123524]/10 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-[#123524]/65">Missing fields:</span>
-          {missingFields.map((field) => (
-            <button
-              key={field}
-              type="button"
-              onClick={() => onNavigateTab && onNavigateTab('edit')}
-              className="px-3 py-1 rounded-full bg-[#F8F5EE] border border-[#123524]/15 text-[#123524] hover:bg-[#C6E9D1]/60 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              + Add {FIELD_LABELS[field] || field}
-            </button>
-          ))}
+          {missingFields.map((field) => {
+            const targetTab = STEP_MAP[field]?.tab || 'edit';
+            return (
+              <button
+                key={field}
+                type="button"
+                onClick={() => onNavigateTab && onNavigateTab(targetTab, field)}
+                className="px-3 py-1 rounded-full bg-[#F8F5EE] border border-[#123524]/15 text-[#123524] hover:bg-[#C6E9D1]/60 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                + Add {FIELD_LABELS[field] || field}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

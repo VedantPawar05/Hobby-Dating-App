@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, AlertCircle, CheckCircle2, Loader2, ImageOff } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, ImageOff } from 'lucide-react';
 import { userService } from '../../services/user.service.js';
+import { useToast } from '../../context/ToastContext.js';
 
 export const ALLOWED_UPLOAD_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -38,6 +39,7 @@ export function ProfilePhotoUpload({
   onFileSelected,
   label = 'Profile Photo (Optional, JPEG/PNG/WebP up to 5 MB)',
 }) {
+  const { showSuccess } = useToast();
   const inputRef = useRef(null);
   const [previewUrl, setPreviewUrl] = useState(currentImageUrl || null);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -75,10 +77,11 @@ export function ProfilePhotoUpload({
       });
 
       const uploadedUrl = response?.data?.upload?.url || response?.data?.profile?.profilePicture;
-      if (uploadedUrl) {
+      if (uploadedUrl && response?.data?.profile) {
         setSelectedFile(null);
         setPreviewUrl(uploadedUrl);
-        setSuccessMsg('Profile photo uploaded and saved.');
+        setSuccessMsg('Profile photo updated!');
+        showSuccess('Profile photo updated!', { key: 'profile-photo' });
         if (onUploaded) {
           onUploaded(response.data.profile, uploadedUrl);
         }
@@ -137,11 +140,14 @@ export function ProfilePhotoUpload({
     setUploading(true);
     try {
       const response = await userService.updateProfile({ profilePicture: null });
-      setSelectedFile(null);
-      setPreviewUrl(null);
-      setSuccessMsg('Profile photo removed.');
-      if (onRemoved) {
-        onRemoved(response?.data?.profile || null);
+      if (response?.data?.profile) {
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        setSuccessMsg('Profile photo removed.');
+        showSuccess('Changes saved successfully!', { key: 'profile-photo' });
+        if (onRemoved) {
+          onRemoved(response.data.profile);
+        }
       }
     } catch (err) {
       setError(err?.message || 'Could not remove photo.');

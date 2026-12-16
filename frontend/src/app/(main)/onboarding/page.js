@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../context/AuthContext.js';
+import { useToast } from '../../../context/ToastContext.js';
 import { userService } from '../../../services/user.service.js';
 import BackButton from '../../../components/common/BackButton.js';
 import Button from '../../../components/common/Button.js';
@@ -28,11 +29,13 @@ const STEPS = [
 ];
 
 function OnboardingContent() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, refreshProfileCompletion } = useAuth();
+  const { showSuccess } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const redirectTo = searchParams.get('redirect') || '/events';
+  const rawRedirectParam = searchParams.get('redirect');
+  const redirectTo = rawRedirectParam || '/events';
   const photoUploadPending = searchParams.get('photoUploadPending') === '1';
   const isAlreadyComplete = user?.onboardingCompleted !== false;
 
@@ -110,6 +113,7 @@ function OnboardingContent() {
       const updatedProfile = res?.data?.profile;
       if (updatedProfile) {
         updateUser(updatedProfile);
+        refreshProfileCompletion();
       }
       return updatedProfile || true;
     } catch (err) {
@@ -124,6 +128,10 @@ function OnboardingContent() {
   const handleNextStep = async () => {
     const saved = await persistProgress(false);
     if (saved) {
+      showSuccess(
+        step === 2 ? 'Hobbies updated successfully!' : 'Changes saved successfully!',
+        { key: 'onboarding-save' }
+      );
       setStep((prev) => Math.min(3, prev + 1));
     }
   };
@@ -132,12 +140,22 @@ function OnboardingContent() {
     e.preventDefault();
     const saved = await persistProgress(true);
     if (saved) {
-      setSuccess('Your VibeMeet profile is ready! Redirecting you to activities...');
-      const safeTarget =
-        redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/events';
-      setTimeout(() => {
-        router.replace(safeTarget);
-      }, 600);
+      showSuccess('Profile has been updated!', { key: 'onboarding-save' });
+      const hasExplicitRedirect =
+        rawRedirectParam && rawRedirectParam.startsWith('/') && !rawRedirectParam.startsWith('//');
+      const safeTarget = hasExplicitRedirect
+        ? rawRedirectParam
+        : isAlreadyComplete
+        ? '/profile'
+        : redirectTo.startsWith('/') && !redirectTo.startsWith('//')
+        ? redirectTo
+        : '/events';
+      setSuccess(
+        safeTarget === '/profile'
+          ? 'Your preferences are saved! Returning to your Profile overview...'
+          : 'Your VibeMeet profile is ready! Redirecting you to activities...'
+      );
+      router.replace(safeTarget);
     }
   };
 

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { userService } from '../../services/user.service.js';
+import { useToast } from '../../context/ToastContext.js';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 const VISIBILITY_OPTIONS = [
@@ -22,13 +23,27 @@ const VISIBILITY_OPTIONS = [
   },
 ];
 
-export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpdated }) {
+export default function PrivacySettingsForm({
+  initialPrivacy = {},
+  onPrivacyUpdated,
+  onCancel,
+}) {
+  const { showSuccess } = useToast();
   const [privacy, setPrivacy] = useState({
     profileVisibility: initialPrivacy?.profileVisibility || 'public',
     showCity: initialPrivacy?.showCity !== false,
     showInterests: initialPrivacy?.showInterests !== false,
     allowDiscovery: initialPrivacy?.allowDiscovery !== false,
   });
+
+  useEffect(() => {
+    setPrivacy({
+      profileVisibility: initialPrivacy?.profileVisibility || 'public',
+      showCity: initialPrivacy?.showCity !== false,
+      showInterests: initialPrivacy?.showInterests !== false,
+      allowDiscovery: initialPrivacy?.allowDiscovery !== false,
+    });
+  }, [initialPrivacy]);
 
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
@@ -48,6 +63,7 @@ export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpda
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setSuccessMessage('');
     setErrorMessage('');
@@ -63,9 +79,10 @@ export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpda
       });
 
       if (response?.data?.profile) {
-        setSuccessMessage('Privacy preferences saved.');
+        setSuccessMessage('Changes saved successfully!');
+        showSuccess('Changes saved successfully!', { key: 'privacy-save' });
         if (onPrivacyUpdated) {
-          onPrivacyUpdated(response.data.profile);
+          onPrivacyUpdated(response.data.profile, { source: 'privacy', action: 'save' });
         }
       }
     } catch (err) {
@@ -193,11 +210,21 @@ export default function PrivacySettingsForm({ initialPrivacy = {}, onPrivacyUpda
         </label>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        {onCancel && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onCancel}
+            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-[#123524]/20 text-[#123524] hover:bg-[#123524]/5 font-label text-label-lg transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            Cancel
+          </button>
+        )}
         <button
           type="submit"
           disabled={saving}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-60"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-60 cursor-pointer"
         >
           {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
           <span>{saving ? 'Saving...' : 'Save Settings'}</span>

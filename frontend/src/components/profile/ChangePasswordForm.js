@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Lock, CheckCircle2, AlertCircle, KeyRound, LogIn } from 'lucide-react';
 import authService from '../../services/auth.service.js';
 import { useAuth } from '../../context/AuthContext.js';
+import { useToast } from '../../context/ToastContext.js';
 import Input from '../common/Input.js';
 import Button from '../common/Button.js';
 
@@ -13,6 +14,7 @@ const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
 export default function ChangePasswordForm() {
   const router = useRouter();
   const { logout } = useAuth();
+  const { showSuccess } = useToast();
 
   const [form, setForm] = useState({
     currentPassword: '',
@@ -91,6 +93,7 @@ export default function ChangePasswordForm() {
       setSuccessMessage(
         res?.message || 'Password updated successfully. Please log in again.'
       );
+      showSuccess('Changes saved successfully!', { key: 'password-save' });
     } catch (err) {
       const firstValidationError = err?.errors?.[0]?.message;
       setErrorMessage(

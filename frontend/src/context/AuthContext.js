@@ -2,13 +2,30 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import authService from '../services/auth.service.js';
+import userService from '../services/user.service.js';
 import { disconnectSocket } from '../services/socket.service.js';
+import { calculateProfileCompletion } from '../utils/profileCompletion.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [profileCompletion, setProfileCompletion] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const refreshProfileCompletion = useCallback(async () => {
+    try {
+      const res = await userService.getProfileCompletion();
+      const resolved = res?.data?.completion || res?.data || null;
+      if (resolved && typeof resolved.percentage === 'number') {
+        setProfileCompletion(resolved);
+        return resolved;
+      }
+    } catch {
+      // Keep optimistic completion derived from current user state
+    }
+    return null;
+  }, []);
 
   // Initialize auth state on mount
   const checkAuth = useCallback(async () => {
@@ -18,9 +35,11 @@ export function AuthProvider({ children }) {
         const response = await authService.getCurrentUser();
         if (response?.data?.user) {
           setUser(response.data.user);
+          setProfileCompletion(calculateProfileCompletion(response.data.user));
         }
       } else {
         disconnectSocket();
+        setProfileCompletion(null);
       }
     } catch {
       disconnectSocket();
@@ -28,6 +47,7 @@ export function AuthProvider({ children }) {
         localStorage.removeItem('token');
       }
       setUser(null);
+      setProfileCompletion(null);
     } finally {
       setLoading(false);
     }
@@ -54,6 +74,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem('token', token);
       }
       setUser(userData);
+      setProfileCompletion(calculateProfileCompletion(userData));
       return response.data;
     }
     return null;
@@ -71,6 +92,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem('token', token);
       }
       setUser(userData);
+      setProfileCompletion(calculateProfileCompletion(userData));
       return response.data;
     }
     return null;
@@ -88,6 +110,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem('token', token);
       }
       setUser(newUser);
+      setProfileCompletion(calculateProfileCompletion(newUser));
       return response.data;
     }
     return null;
@@ -108,15 +131,17 @@ export function AuthProvider({ children }) {
         localStorage.removeItem('token');
       }
       setUser(null);
+      setProfileCompletion(null);
     }
   };
 
   /**
-   * Optimistically updates user state after profile edit.
+   * Optimistically updates user state and profile completion after profile edit.
    */
-  const updateUser = (updatedUser) => {
+  const updateUser = useCallback((updatedUser) => {
     setUser(updatedUser);
-  };
+    setProfileCompletion(updatedUser ? calculateProfileCompletion(updatedUser) : null);
+  }, []);
 
   /**
    * Updates stored JWT token after admin session extension or 2FA elevation.
@@ -129,6 +154,9 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    profileCompletion,
+    setProfileCompletion,
+    refreshProfileCompletion,
     loading,
     isAuthenticated: !!user,
     login,

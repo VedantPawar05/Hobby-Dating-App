@@ -1,6 +1,7 @@
 import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '../context/AuthContext.js';
+import { ToastProvider } from '../context/ToastContext.js';
 import Navbar from '../components/layout/Navbar.js';
 import Footer from '../components/layout/Footer.js';
 
@@ -39,9 +40,11 @@ export default function RootLayout({ children }) {
     >
       <body className="flex flex-col min-h-screen bg-[#F8F5EE] text-[#123524] font-body antialiased selection:bg-[#B5F261] selection:text-[#123524]">
         <AuthProvider>
-          <Navbar />
-          <main className="flex-grow">{children}</main>
-          <Footer />
+          <ToastProvider>
+            <Navbar />
+            <main className="flex-grow">{children}</main>
+            <Footer />
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

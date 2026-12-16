@@ -12,7 +12,10 @@ import reportService from '../../../services/report.service.js';
 import organizerApplicationService from '../../../services/organizer-application.service.js';
 import BackButton from '../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
-import { PROFILE_COMPLETION_STEPS } from '../../../components/profile/ProfileCompletionCard.js';
+import {
+  PROFILE_COMPLETION_STEPS,
+  calculateProfileCompletion,
+} from '../../../components/profile/ProfileCompletionCard.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -34,9 +37,8 @@ import {
 import { formatDateTime, formatPrice } from '../../../utils/formatters.js';
 
 function DashboardContent() {
-  const { user } = useAuth();
+  const { user, profileCompletion, setProfileCompletion, updateUser } = useAuth();
   const [bookings, setBookings] = useState([]);
-  const [completion, setCompletion] = useState(null);
   const [matchCount, setMatchCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [myReports, setMyReports] = useState([]);
@@ -58,10 +60,11 @@ function DashboardContent() {
     setLoading(true);
     setError('');
     try {
-      const [bookingsRes, completionRes, matchesRes, unreadRes, reportsRes, appRes] =
+      const [bookingsRes, completionRes, profileRes, matchesRes, unreadRes, reportsRes, appRes] =
         await Promise.all([
           eventService.getMyBookings({ limit: 50 }),
           userService.getProfileCompletion().catch(() => null),
+          userService.getProfile().catch(() => null),
           mixerService.getMyMatches({ limit: 1 }).catch(() => null),
           notificationService.getUnreadCount().catch(() => null),
           reportService.getMyReports({ limit: 10 }).catch(() => null),
@@ -69,9 +72,12 @@ function DashboardContent() {
         ]);
 
       setBookings(bookingsRes?.data?.bookings || []);
+      if (profileRes?.data?.profile) {
+        updateUser(profileRes.data.profile);
+      }
       const resolvedCompletion = completionRes?.data?.completion || completionRes?.data || null;
       if (resolvedCompletion && typeof resolvedCompletion.percentage === 'number') {
-        setCompletion(resolvedCompletion);
+        setProfileCompletion(resolvedCompletion);
       }
       if (typeof matchesRes?.data?.pagination?.total === 'number') {
         setMatchCount(matchesRes.data.pagination.total);
@@ -92,7 +98,7 @@ function DashboardContent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setProfileCompletion, updateUser]);
 
   useEffect(() => {
     fetchHubData();
@@ -164,7 +170,8 @@ function DashboardContent() {
       : cancelledBookings;
 
   const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'Member';
-  const completionPct = completion?.percentage ?? 0;
+  const effectiveCompletion = profileCompletion || calculateProfileCompletion(user);
+  const completionPct = effectiveCompletion?.percentage ?? 0;
 
   return (
     <div className="space-y-6 pb-4">
@@ -227,10 +234,10 @@ function DashboardContent() {
               Profile Strength: {completionPct}%
             </span>
             <Link
-              href={completion?.isComplete ? '/profile' : '/profile?tab=edit'}
+              href={effectiveCompletion?.isComplete ? '/profile' : '/profile?tab=edit'}
               className="font-bold text-[#B5F261] hover:underline underline-offset-4"
             >
-              {completion?.isComplete ? 'View →' : 'Complete →'}
+              {effectiveCompletion?.isComplete ? 'View →' : 'Complete →'}
             </Link>
           </div>
           <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
@@ -240,12 +247,12 @@ function DashboardContent() {
             />
           </div>
           <p className="text-[11px] text-[#F8F5EE]/75">
-            {completion?.isComplete
+            {effectiveCompletion?.isComplete
               ? 'Your profile is ready for upcoming 24h mixers.'
-              : completion?.missingFields?.length
+              : effectiveCompletion?.missingFields?.length
               ? `Add ${
-                  PROFILE_COMPLETION_STEPS.find((s) => s.key === completion.missingFields[0])
-                    ?.label || completion.missingFields[0]
+                  PROFILE_COMPLETION_STEPS.find((s) => s.key === effectiveCompletion.missingFields[0])
+                    ?.label || effectiveCompletion.missingFields[0]
                 } to boost your profile`
               : 'Keep your profile updated for natural connections'}
           </p>
@@ -253,7 +260,7 @@ function DashboardContent() {
       </section>
 
       {/* GUIDED PROFILE COMPLETION CHECKLIST */}
-      {!loading && completion && !completion.isComplete && (
+      {!loading && effectiveCompletion && !effectiveCompletion.isComplete && (
         <section
           aria-label="Guided profile completion checklist"
           className="bg-white rounded-3xl border border-[#123524]/12 p-5 sm:p-6 space-y-4"
@@ -277,9 +284,9 @@ function DashboardContent() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {PROFILE_COMPLETION_STEPS.map((step) => {
-              const completed = Array.isArray(completion.completedFields)
-                ? completion.completedFields.includes(step.key)
-                : !completion.missingFields?.includes(step.key);
+              const completed = Array.isArray(effectiveCompletion.completedFields)
+                ? effectiveCompletion.completedFields.includes(step.key)
+                : !effectiveCompletion.missingFields?.includes(step.key);
               return completed ? (
                 <div
                   key={step.key}

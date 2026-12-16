@@ -14,6 +14,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext.js';
+import { useToast } from '../../../context/ToastContext.js';
 import userService from '../../../services/user.service.js';
 import authService from '../../../services/auth.service.js';
 import adminService from '../../../services/admin.service.js';
@@ -29,6 +30,7 @@ import { formatDate } from '../../../utils/formatters.js';
 export default function AdminSettingsPage() {
   const router = useRouter();
   const { updateUser, updateSessionToken, logout } = useAuth();
+  const { showSuccess } = useToast();
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -114,6 +116,7 @@ export default function AdminSettingsPage() {
         newPassword: passwordForm.newPassword,
       });
       setPasswordSuccess('Password updated successfully.');
+      showSuccess('Changes saved successfully!', { key: 'admin-password-save' });
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
       const firstValidationError = err?.errors?.[0]?.message;

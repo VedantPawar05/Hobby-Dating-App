@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import ProfileForm from '../../../components/profile/ProfileForm.js';
 import PrivacySettingsForm from '../../../components/profile/PrivacySettingsForm.js';
 import BlockedUsersList from '../../../components/profile/BlockedUsersList.js';
 import AccountSafetyModal from '../../../components/profile/AccountSafetyModal.js';
 import ChangePasswordForm from '../../../components/profile/ChangePasswordForm.js';
-import ProfileCompletionCard from '../../../components/profile/ProfileCompletionCard.js';
+import ProfileCompletionCard, {
+  calculateProfileCompletion,
+} from '../../../components/profile/ProfileCompletionCard.js';
 import { userService } from '../../../services/user.service.js';
 import { useAuth } from '../../../context/AuthContext.js';
 import LoadingState from '../../../components/common/LoadingState.js';
@@ -24,29 +26,54 @@ const VISIBILITY_LABELS = {
   matches_only: 'Matches Only',
 };
 
+const VALID_TAB_IDS = ['overview', 'edit', 'privacy', 'password', 'blocked', 'safety'];
+
 function ProfileContent() {
-  const { updateUser } = useAuth();
+  const { updateUser, profileCompletion, setProfileCompletion } = useAuth();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const photoPendingParam = searchParams.get('photoUploadPending') === '1';
   const requestedTabParam = searchParams.get('tab');
-  const validTabIds = ['overview', 'edit', 'privacy', 'password', 'blocked', 'safety'];
-  const initialTab = validTabIds.includes(requestedTabParam)
+  const requestedFieldParam = searchParams.get('field') || '';
+  const initialTab = VALID_TAB_IDS.includes(requestedTabParam)
     ? requestedTabParam
     : photoPendingParam
       ? 'edit'
       : 'overview';
 
   const [profile, setProfile] = useState(null);
-  const [completion, setCompletion] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [focusField, setFocusField] = useState(requestedFieldParam);
 
   useEffect(() => {
-    if (requestedTabParam && validTabIds.includes(requestedTabParam)) {
+    if (requestedTabParam && VALID_TAB_IDS.includes(requestedTabParam)) {
       setActiveTab(requestedTabParam);
+    } else if (!requestedTabParam && !photoPendingParam) {
+      setActiveTab('overview');
     }
-  }, [requestedTabParam]);
+    setFocusField(requestedFieldParam || '');
+  }, [requestedTabParam, requestedFieldParam, photoPendingParam]);
+
+  const selectTab = useCallback(
+    (nextTab, nextField = '') => {
+      const targetTab = VALID_TAB_IDS.includes(nextTab) ? nextTab : 'overview';
+      setActiveTab(targetTab);
+      setFocusField(nextField || '');
+
+      if (targetTab === 'overview') {
+        router.replace('/profile', { scroll: false });
+      } else if (nextField) {
+        router.replace(`/profile?tab=${targetTab}&field=${encodeURIComponent(nextField)}`, {
+          scroll: false,
+        });
+      } else {
+        router.replace(`/profile?tab=${targetTab}`, { scroll: false });
+      }
+    },
+    [router]
+  );
 
   const fetchProfileData = async () => {
     setLoading(true);
@@ -57,13 +84,17 @@ function ProfileContent() {
         userService.getProfileCompletion().catch(() => null),
       ]);
 
-      if (profileRes?.data?.profile) {
-        setProfile(profileRes.data.profile);
+      const fetchedProfile = profileRes?.data?.profile || null;
+      if (fetchedProfile) {
+        setProfile(fetchedProfile);
+        updateUser(fetchedProfile);
       }
-      if (completionRes?.data?.completion) {
-        setCompletion(completionRes.data.completion);
-      } else if (completionRes?.data) {
-        setCompletion(completionRes.data);
+      const resolvedCompletion =
+        completionRes?.data?.completion ||
+        completionRes?.data ||
+        (fetchedProfile ? calculateProfileCompletion(fetchedProfile) : null);
+      if (resolvedCompletion) {
+        setProfileCompletion(resolvedCompletion);
       }
     } catch (err) {
       setError(err.message || 'Could not load profile details.');
@@ -76,17 +107,31 @@ function ProfileContent() {
     fetchProfileData();
   }, []);
 
-  const handleProfileUpdated = (updated) => {
+  const handleProfileUpdated = (updated, meta = {}) => {
     setProfile(updated);
     updateUser(updated);
+
     userService
       .getProfileCompletion()
       .then((res) => {
-        if (res?.data?.completion) setCompletion(res.data.completion);
-        else if (res?.data) setCompletion(res.data);
+        const resolved = res?.data?.completion || res?.data || null;
+        if (resolved && typeof resolved.percentage === 'number') {
+          setProfileCompletion(resolved);
+        }
       })
       .catch(() => null);
+
+    // Return to Profile overview after explicit form saves, but keep editor open for inline photo updates
+    if (meta?.source === 'form' || meta?.source === 'privacy') {
+      selectTab('overview');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
   };
+
+  const effectiveCompletion =
+    profileCompletion || (profile ? calculateProfileCompletion(profile) : null);
 
   if (loading) {
     return <LoadingState message="Loading your profile..." />;
@@ -121,7 +166,7 @@ function ProfileContent() {
         {activeTab === 'overview' && (
           <button
             type="button"
-            onClick={() => setActiveTab('edit')}
+            onClick={() => selectTab('edit')}
             className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors cursor-pointer"
           >
             Edit Profile
@@ -150,7 +195,7 @@ function ProfileContent() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
                   ? isSafety
@@ -171,10 +216,10 @@ function ProfileContent() {
       {/* Overview Tab */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          {completion && (
+          {effectiveCompletion && (
             <ProfileCompletionCard
-              completion={completion}
-              onNavigateTab={(tab) => setActiveTab(tab)}
+              completion={effectiveCompletion}
+              onNavigateTab={(tab, field) => selectTab(tab || 'edit', field || '')}
             />
           )}
 
@@ -243,7 +288,7 @@ function ProfileContent() {
                   No hobbies selected yet.{' '}
                   <button
                     type="button"
-                    onClick={() => setActiveTab('edit')}
+                    onClick={() => selectTab('edit', 'interests')}
                     className="font-bold text-[#123524] underline cursor-pointer"
                   >
                     Add hobbies
@@ -258,7 +303,12 @@ function ProfileContent() {
       {activeTab === 'edit' && (
         <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-8 space-y-5">
           <h1 className="font-display text-2xl font-extrabold text-[#123524]">Edit Profile</h1>
-          <ProfileForm initialProfile={profile} onProfileUpdated={handleProfileUpdated} />
+          <ProfileForm
+            initialProfile={profile}
+            onProfileUpdated={handleProfileUpdated}
+            onCancel={() => selectTab('overview')}
+            focusField={focusField}
+          />
         </section>
       )}
 
@@ -267,6 +317,7 @@ function ProfileContent() {
           <PrivacySettingsForm
             initialPrivacy={profile.privacy}
             onPrivacyUpdated={handleProfileUpdated}
+            onCancel={() => selectTab('overview')}
           />
         </section>
       )}
