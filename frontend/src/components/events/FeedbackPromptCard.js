@@ -22,20 +22,13 @@ const HELPFUL_LABELS = {
   5: 'Super helpful',
 };
 
-function StarRatingInput({
-  label,
-  value,
-  onChange,
-  labels,
-  disabled,
-  groupName,
-}) {
+function StarRatingInput({ label, value, onChange, labels, disabled, groupName }) {
   const [hover, setHover] = useState(0);
   const active = hover || value;
 
   return (
     <div>
-      <label className="block font-label text-label-sm uppercase tracking-wider text-charcoal-text mb-1.5">
+      <label className="block text-xs font-bold uppercase tracking-wider text-[#123524] mb-2">
         {label}
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -53,11 +46,11 @@ function StarRatingInput({
                 onMouseEnter={() => setHover(star)}
                 onMouseLeave={() => setHover(0)}
                 onClick={() => onChange(star)}
-                className="p-1 rounded-lg transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-emerald-primary disabled:opacity-50"
+                className="p-1 rounded-xl transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#123524] disabled:opacity-50 cursor-pointer"
               >
                 <Star
                   className={`h-6 w-6 sm:h-7 sm:w-7 transition-colors ${
-                    filled ? 'fill-amber-400 text-amber-400' : 'text-neutral-80'
+                    filled ? 'fill-amber-400 text-amber-400' : 'text-[#123524]/25'
                   }`}
                 />
               </button>
@@ -65,7 +58,7 @@ function StarRatingInput({
           })}
         </div>
         {active > 0 && (
-          <span className="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald text-xs font-semibold">
+          <span className="px-3 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
             {labels[active]}
           </span>
         )}
@@ -120,9 +113,9 @@ export default function FeedbackPromptCard({
   if (statusLoading) {
     return (
       <div
-        className={`rounded-2xl border border-light-outline-variant bg-light-surface-container p-5 shadow-sm flex items-center gap-3 text-sm text-light-on-surface-variant ${className}`}
+        className={`rounded-3xl border border-[#123524]/12 bg-white p-5 flex items-center gap-3 text-sm text-[#123524]/70 ${className}`}
       >
-        <Loader2 className="h-4 w-4 animate-spin text-emerald-primary" />
+        <Loader2 className="h-4 w-4 animate-spin text-[#123524]" />
         <span>Checking your meetup feedback eligibility...</span>
       </div>
     );
@@ -131,7 +124,7 @@ export default function FeedbackPromptCard({
   if (statusError) {
     return (
       <div
-        className={`rounded-2xl border border-warm-amber/60 bg-tertiary-95/70 p-4 text-sm text-tertiary-20 flex items-center justify-between gap-3 ${className}`}
+        className={`rounded-3xl bg-[#FDE69A] p-4 text-sm text-[#123524] flex items-center justify-between gap-3 ${className}`}
       >
         <div className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
@@ -140,7 +133,7 @@ export default function FeedbackPromptCard({
         <button
           type="button"
           onClick={loadStatus}
-          className="text-xs font-bold underline hover:no-underline shrink-0"
+          className="text-xs font-bold underline hover:no-underline shrink-0 cursor-pointer"
         >
           Retry
         </button>
@@ -148,7 +141,6 @@ export default function FeedbackPromptCard({
     );
   }
 
-  // Only checked-in attendees can access the post-meetup feedback flow.
   if (!statusData || !statusData.attended) {
     return null;
   }
@@ -158,20 +150,20 @@ export default function FeedbackPromptCard({
   if (statusData.submitted && submittedFeedback) {
     return (
       <div
-        className={`rounded-2xl border border-emerald-primary/35 bg-primary-95/45 ${
+        className={`rounded-3xl bg-[#C6E9D1]/65 border border-[#123524]/15 ${
           compact ? 'p-4' : 'p-6'
-        } shadow-sm space-y-3 ${className}`}
+        } space-y-3 ${className}`}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#123524] text-[#B5F261] flex items-center justify-center shrink-0">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-title text-sm font-bold text-charcoal-text">
+              <h3 className="font-display text-base font-bold text-[#123524]">
                 {justSubmitted ? 'Thank you for sharing your feedback!' : 'Feedback Recorded'}
               </h3>
-              <p className="text-xs text-light-on-surface-variant mt-0.5">
+              <p className="text-xs text-[#123524]/70 mt-0.5">
                 {eventTitle ? `Your review for ${eventTitle}` : 'Your review for this meetup'} was saved
                 {submittedFeedback.submittedAt
                   ? ` on ${formatDateTime(submittedFeedback.submittedAt)}`
@@ -182,14 +174,14 @@ export default function FeedbackPromptCard({
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <div className="flex items-center gap-1" aria-label={`Experience rated ${submittedFeedback.rating} out of 5`}>
-              <span className="font-semibold text-charcoal-text">Meetup:</span>
+              <span className="font-bold text-[#123524]">Meetup:</span>
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star
                   key={star}
                   className={`h-3.5 w-3.5 ${
                     star <= submittedFeedback.rating
                       ? 'fill-amber-400 text-amber-400'
-                      : 'text-neutral-80'
+                      : 'text-[#123524]/25'
                   }`}
                 />
               ))}
@@ -199,14 +191,14 @@ export default function FeedbackPromptCard({
                 className="flex items-center gap-1"
                 aria-label={`Connecting rated ${submittedFeedback.connectionHelpfulness} out of 5`}
               >
-                <span className="font-semibold text-charcoal-text">Connecting:</span>
+                <span className="font-bold text-[#123524]">Connecting:</span>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Star
                     key={star}
                     className={`h-3.5 w-3.5 ${
                       star <= submittedFeedback.connectionHelpfulness
                         ? 'fill-amber-400 text-amber-400'
-                        : 'text-neutral-80'
+                        : 'text-[#123524]/25'
                     }`}
                   />
                 ))}
@@ -216,13 +208,13 @@ export default function FeedbackPromptCard({
         </div>
 
         {submittedFeedback.comment && (
-          <p className="rounded-xl bg-light-surface-container border border-light-outline-variant px-3.5 py-2.5 text-sm text-charcoal-text">
+          <p className="rounded-2xl bg-white/85 px-4 py-3 text-sm text-[#123524]">
             &ldquo;{submittedFeedback.comment}&rdquo;
           </p>
         )}
         {submittedFeedback.improvementSuggestion && (
-          <p className="rounded-xl bg-light-surface-container/80 border border-light-outline-variant px-3.5 py-2 text-xs text-light-on-surface-variant">
-            <span className="font-semibold text-charcoal-text">Suggestion:</span>{' '}
+          <p className="rounded-2xl bg-white/70 px-4 py-2.5 text-xs text-[#123524]/80">
+            <span className="font-bold text-[#123524]">Suggestion:</span>{' '}
             {submittedFeedback.improvementSuggestion}
           </p>
         )}
@@ -284,29 +276,29 @@ export default function FeedbackPromptCard({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`rounded-2xl border border-light-outline-variant bg-light-surface-container ${
-        compact ? 'p-4' : 'p-6'
-      } shadow-sm space-y-4 ${className}`}
+      className={`rounded-3xl border border-[#123524]/12 bg-white ${
+        compact ? 'p-5' : 'p-6 sm:p-7'
+      } space-y-5 ${className}`}
     >
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
+      <div className="flex items-start gap-3.5">
+        <div className="w-11 h-11 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-center justify-center shrink-0">
           <MessageSquareHeart className="h-5 w-5" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-primary mb-0.5">
+          <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#123524]/60 mb-0.5">
             <Sparkles className="h-3 w-3" />
             <span>Private Post-Meetup Check-In</span>
           </div>
-          <h3 className="font-display text-base sm:text-lg font-bold text-charcoal-text">
+          <h3 className="font-display text-lg font-bold text-[#123524]">
             How was {eventTitle ? `"${eventTitle}"` : 'this meetup'}?
           </h3>
-          <p className="text-xs text-light-on-surface-variant mt-0.5">
+          <p className="text-xs text-[#123524]/70 mt-0.5">
             Your feedback stays private with the VibeMeet team to help improve future gatherings.
           </p>
         </div>
       </div>
 
-      <div className={`grid grid-cols-1 ${compact ? '' : 'md:grid-cols-2'} gap-4 pt-1`}>
+      <div className={`grid grid-cols-1 ${compact ? '' : 'md:grid-cols-2'} gap-5 pt-1`}>
         <StarRatingInput
           label="1. Overall Meetup Experience *"
           groupName="Overall meetup experience"
@@ -337,11 +329,11 @@ export default function FeedbackPromptCard({
           <div className="flex items-center justify-between mb-1.5">
             <label
               htmlFor={`feedback-comment-${eventId}`}
-              className="font-label text-label-sm uppercase tracking-wider text-charcoal-text"
+              className="text-xs font-bold uppercase tracking-wider text-[#123524]"
             >
               Written Feedback (Optional)
             </label>
-            <span className="text-[11px] text-light-on-surface-variant">{comment.length}/1000</span>
+            <span className="text-[11px] text-[#123524]/55">{comment.length}/1000</span>
           </div>
           <textarea
             id={`feedback-comment-${eventId}`}
@@ -351,7 +343,7 @@ export default function FeedbackPromptCard({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="What worked well with the activity, host, or group energy?"
-            className="w-full rounded-xl border border-light-outline bg-light-surface px-3.5 py-2.5 text-sm text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none focus:ring-2 focus:ring-sage-secondary disabled:opacity-60"
+            className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524] disabled:opacity-60"
           />
         </div>
 
@@ -359,11 +351,11 @@ export default function FeedbackPromptCard({
           <div className="flex items-center justify-between mb-1.5">
             <label
               htmlFor={`feedback-suggestion-${eventId}`}
-              className="font-label text-label-sm uppercase tracking-wider text-charcoal-text"
+              className="text-xs font-bold uppercase tracking-wider text-[#123524]"
             >
               Suggestion for Improvement (Optional)
             </label>
-            <span className="text-[11px] text-light-on-surface-variant">
+            <span className="text-[11px] text-[#123524]/55">
               {improvementSuggestion.length}/1000
             </span>
           </div>
@@ -375,7 +367,7 @@ export default function FeedbackPromptCard({
             value={improvementSuggestion}
             onChange={(e) => setImprovementSuggestion(e.target.value)}
             placeholder="Anything we can make smoother next time (venue, timing, icebreakers)?"
-            className="w-full rounded-xl border border-light-outline bg-light-surface px-3.5 py-2.5 text-sm text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none focus:ring-2 focus:ring-sage-secondary disabled:opacity-60"
+            className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524] disabled:opacity-60"
           />
         </div>
       </div>
@@ -383,7 +375,7 @@ export default function FeedbackPromptCard({
       {submitError && (
         <div
           role="alert"
-          className="rounded-xl border border-light-error bg-light-error-container px-3.5 py-2.5 text-xs font-medium text-light-on-error-container flex items-center gap-2"
+          className="rounded-2xl bg-[#FEE2E2] px-4 py-3 text-xs font-semibold text-[#991B1B] flex items-center gap-2"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{submitError}</span>
@@ -393,7 +385,7 @@ export default function FeedbackPromptCard({
       <div className="flex justify-end">
         <Button
           type="submit"
-          variant="primary"
+          variant="lime"
           size={compact ? 'sm' : 'md'}
           loading={submitting}
           disabled={submitting}

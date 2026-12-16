@@ -65,7 +65,7 @@ export function AdminRoute({ children }) {
         }
       }
     } catch {
-      // Any ADMIN_SESSION_EXPIRED 401 is handled via the global event listener below.
+      // Handled via event listener
     }
   }, [isAuthenticated, user?.role, handleSessionExpired]);
 
@@ -124,7 +124,7 @@ export function AdminRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] bg-light-surface flex items-center justify-center">
+      <div className="min-h-[60vh] bg-[#F8F5EE] flex items-center justify-center">
         <LoadingState message="Verifying admin privileges..." />
       </div>
     );
@@ -136,16 +136,18 @@ export function AdminRoute({ children }) {
 
   if (user?.role !== 'admin') {
     return (
-      <div className="min-h-[70vh] bg-light-surface flex items-center justify-center px-4 py-12">
-        <div className="max-w-lg w-full bg-light-surface-container border border-light-outline-variant rounded-xl p-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-light-error-container text-light-on-error-container flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" />
+      <div className="min-h-[70vh] bg-[#F8F5EE] flex items-center justify-center px-4 py-12">
+        <div className="max-w-lg w-full bg-white border border-[#123524]/12 rounded-[32px] p-10 text-center space-y-4">
+          <div className="w-14 h-14 rounded-3xl bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-7 h-7" />
           </div>
-          <h1 className="font-display text-xl font-bold text-primary-20">Admin Access Restricted</h1>
-          <p className="text-sm text-primary-30 leading-relaxed">
-            This area is restricted to authorized VibeMeet administrators. Your current account
-            role (<span className="font-semibold text-primary-20">{user?.role || 'user'}</span>)
-            does not have permission to view this dashboard.
+          <h1 className="font-display text-2xl font-extrabold text-[#123524]">
+            Admin Access Restricted
+          </h1>
+          <p className="text-sm text-[#123524]/75 leading-relaxed">
+            This area is restricted to authorized VibeMeet administrators. Your current account role (
+            <span className="font-bold text-[#123524]">{user?.role || 'user'}</span>) does not have
+            permission to view this dashboard.
           </p>
           <div className="pt-2 flex justify-center gap-3">
             <Link href="/events">
@@ -172,23 +174,23 @@ export function AdminRoute({ children }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-session-timeout-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-primary-20/55 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261A]/65 backdrop-blur-sm p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-light-outline-variant bg-light-surface-container p-6 shadow-xl space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-tertiary-95 text-tertiary-20 flex items-center justify-center shrink-0">
+          <div className="w-full max-w-md rounded-[28px] border border-[#123524]/15 bg-white p-7 shadow-2xl space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-center justify-center shrink-0">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
                 <h2
                   id="admin-session-timeout-title"
-                  className="font-display text-lg font-bold text-primary-20"
+                  className="font-display text-lg font-extrabold text-[#123524]"
                 >
                   Admin Session Expiring Soon
                 </h2>
-                <p className="text-sm text-primary-30 mt-1">
+                <p className="text-xs sm:text-sm text-[#123524]/75 mt-1">
                   For security, your administrator session will end due to inactivity in{' '}
-                  <span className="font-mono font-bold text-tertiary-20">
+                  <span className="font-mono-num font-extrabold text-[#123524] tabular-nums">
                     {formatCountdown(remainingMs)}
                   </span>
                   .
@@ -212,7 +214,7 @@ export function AdminRoute({ children }) {
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="lime"
                 size="sm"
                 loading={extending}
                 onClick={handleExtendSession}

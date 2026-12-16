@@ -11,6 +11,7 @@ import notificationService from '../../../services/notification.service.js';
 import reportService from '../../../services/report.service.js';
 import organizerApplicationService from '../../../services/organizer-application.service.js';
 import BackButton from '../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -27,6 +28,7 @@ import {
   HeartHandshake,
   Bell,
   Clock,
+  Sparkles,
 } from 'lucide-react';
 import { formatDateTime, formatPrice } from '../../../utils/formatters.js';
 
@@ -38,13 +40,12 @@ function DashboardContent() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [myReports, setMyReports] = useState([]);
   const [organizerAppStatus, setOrganizerAppStatus] = useState(null);
-  const [bookingTab, setBookingTab] = useState('upcoming'); // 'upcoming' | 'pending' | 'past' | 'cancelled'
+  const [bookingTab, setBookingTab] = useState('upcoming');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(null);
   const [feedback, setFeedback] = useState({ type: null, message: '' });
 
-  // QR Ticket Modal state matching QrTicketDesktop & QrTicketMobile
   const [ticketModal, setTicketModal] = useState({
     open: false,
     loading: false,
@@ -161,128 +162,110 @@ function DashboardContent() {
       : cancelledBookings;
 
   const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'Member';
-  const initials = user?.fullName
-    ? user.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p.charAt(0).toUpperCase())
-        .join('')
-    : 'VM';
   const completionPct = completion?.percentage ?? 0;
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-gutter-lg pb-12">
+    <div className="space-y-6 pb-4">
+      {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <BackButton fallbackHref="/events" />
-          <span className="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">
-            Member Hub
-          </span>
         </div>
 
         <div className="flex items-center gap-2">
           {user?.role === 'organizer' || user?.role === 'admin' ? (
             <Link
               href="/organizer"
-              className="px-3.5 py-1.5 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 font-label text-label-md transition-colors"
+              className="px-4 py-2 rounded-full bg-white border border-[#123524]/15 text-xs font-semibold text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors"
             >
               Organizer Studio
             </Link>
           ) : (
             <Link
               href="/become-organizer"
-              className="px-3.5 py-1.5 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 font-label text-label-md transition-colors"
+              className="px-4 py-2 rounded-full bg-white border border-[#123524]/15 text-xs font-semibold text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors"
             >
               {organizerAppStatus?.status === 'pending'
-                ? 'Organizer App: Pending'
+                ? 'Host App: Pending'
                 : 'Become an Organizer'}
             </Link>
           )}
         </div>
       </div>
 
-      {/* Welcome Header + Profile Completion matching MemberHubDesktop & MemberHubMobile */}
-      <section className="bg-deep-emerald text-light-on-primary rounded-xl p-5 sm:p-gutter-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-gutter-lg">
-        <div className="flex items-center gap-3 sm:gap-4">
-          {user?.profilePicture ? (
-            <img
-              src={user.profilePicture}
-              alt={user.fullName}
-              className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-primary-90 shrink-0"
-            />
-          ) : (
-            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-sage-secondary text-deep-emerald border-2 border-primary-90 flex items-center justify-center font-headline text-title-lg sm:text-headline-sm font-extrabold shrink-0">
-              {initials}
-            </div>
-          )}
+      {/* HERO GREETING CARD matching AI Studio MemberDashboardPage */}
+      <section className="rounded-3xl bg-[#123524] text-[#F8F5EE] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <AvatarPhoto
+            src={user?.profilePicture}
+            name={user?.fullName || 'Member'}
+            sizeClass="w-14 h-14 sm:w-16 sm:h-16 text-lg sm:text-xl"
+            shapeClass="rounded-2xl"
+            fallbackBgClass="bg-[#B5F261] text-[#123524]"
+          />
           <div>
-            <h1 className="font-headline text-headline-md lg:text-headline-lg text-light-on-primary">
-              Welcome, {firstName}!
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#B5F261]">
+              Member Hub
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold mt-0.5">
+              Hey {firstName}, ready to get out there?
             </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-primary-95 mt-0.5">
+            <p className="text-xs sm:text-sm text-[#F8F5EE]/75 mt-1">
               {user?.city || 'Your City'}
               {user?.locality ? `, ${user.locality}` : ''}
               {user?.connectionPreference ? ` · ${user.connectionPreference}` : ''}
-              <span className="lg:hidden"> · {completionPct}% Profile Complete</span>
             </p>
           </div>
         </div>
 
-        {/* Mobile thin progress bar */}
-        <div className="lg:hidden w-full h-2 rounded-full bg-primary-10 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-emerald-primary transition-all duration-500"
-            style={{ width: `${completionPct}%` }}
-          />
-        </div>
-
-        {/* Desktop Profile Completion Indicator box */}
-        <div className="hidden lg:flex bg-primary-20 border border-primary-40 rounded-lg p-4 min-w-[280px] flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-label text-label-md text-light-on-primary">
+        {/* Profile Strength Box */}
+        <div className="rounded-3xl bg-white/10 border border-white/15 p-5 min-w-[260px] space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-[#F8F5EE] tabular-nums">
               Profile Strength: {completionPct}%
             </span>
-            <Link href="/profile" className="font-label text-label-sm text-primary-90 hover:underline">
+            <Link
+              href="/profile"
+              className="font-bold text-[#B5F261] hover:underline underline-offset-4"
+            >
               {completion?.isComplete ? 'View →' : 'Complete →'}
             </Link>
           </div>
-          <div className="w-full h-2 rounded-full bg-primary-10 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
             <div
-              className="h-full rounded-full bg-emerald-primary transition-all duration-500"
+              className="h-full rounded-full bg-[#B5F261] transition-all duration-500"
               style={{ width: `${completionPct}%` }}
             />
           </div>
-          <span className="font-body text-body-sm text-primary-95">
+          <p className="text-[11px] text-[#F8F5EE]/75">
             {completion?.isComplete
-              ? 'Your profile is 100% ready for upcoming mixers.'
+              ? 'Your profile is ready for upcoming 24h mixers.'
               : completion?.missingFields?.length
               ? `Add ${completion.missingFields[0]} to boost your profile`
-              : 'Keep your profile updated for better connections'}
-          </span>
+              : 'Keep your profile updated for natural connections'}
+          </p>
         </div>
       </section>
 
-      {/* Shortcuts Strip matching MemberHubDesktop & MemberHubMobile */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-gutter-md">
+      {/* QUICK ACTION PILL STRIP */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => {
             if (upcomingBookings[0]?._id) {
               handleOpenTicket(upcomingBookings[0]._id);
             } else {
-              const el = document.getElementById('hub-bookings');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
+              document.getElementById('hub-bookings')?.scrollIntoView({ behavior: 'smooth' });
             }
           }}
-          className="text-left bg-light-surface-container border border-light-outline-variant hover:border-emerald-primary rounded-lg p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-colors"
+          className="text-left bg-white rounded-3xl border border-[#123524]/12 hover:border-[#123524] p-5 flex items-center gap-3.5 transition-colors cursor-pointer"
         >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-md bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#C6E9D1] text-[#123524] flex items-center justify-center shrink-0">
             <QrCode className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-title text-title-md text-charcoal-text">QR Ticket</p>
-            <p className="text-body-sm text-light-on-surface-variant tabular-nums">
+            <p className="font-display text-sm font-bold text-[#123524]">QR Ticket</p>
+            <p className="text-xs text-[#123524]/65 tabular-nums">
               {upcomingBookings.length} active {upcomingBookings.length === 1 ? 'pass' : 'passes'}
             </p>
           </div>
@@ -290,14 +273,14 @@ function DashboardContent() {
 
         <Link
           href="/matches"
-          className="bg-light-surface-container border border-light-outline-variant hover:border-emerald-primary rounded-lg p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-colors"
+          className="bg-white rounded-3xl border border-[#123524]/12 hover:border-[#123524] p-5 flex items-center gap-3.5 transition-colors"
         >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-md bg-coral-95 text-coral-20 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#F6C5CC] text-[#123524] flex items-center justify-center shrink-0">
             <HeartHandshake className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-title text-title-md text-charcoal-text">Mutual Matches</p>
-            <p className="text-body-sm text-light-on-surface-variant tabular-nums">
+            <p className="font-display text-sm font-bold text-[#123524]">Mutual Matches</p>
+            <p className="text-xs text-[#123524]/65 tabular-nums">
               {matchCount} {matchCount === 1 ? 'connection' : 'connections'}
             </p>
           </div>
@@ -305,26 +288,24 @@ function DashboardContent() {
 
         <Link
           href="/notifications"
-          className="bg-light-surface-container border border-light-outline-variant hover:border-emerald-primary rounded-lg p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-colors"
+          className="bg-white rounded-3xl border border-[#123524]/12 hover:border-[#123524] p-5 flex items-center gap-3.5 transition-colors"
         >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-md bg-tertiary-95 text-tertiary-20 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-title text-title-md text-charcoal-text">Notifications</p>
-            <p className="text-body-sm text-light-on-surface-variant tabular-nums">
-              {unreadCount} unread
-            </p>
+            <p className="font-display text-sm font-bold text-[#123524]">Notifications</p>
+            <p className="text-xs text-[#123524]/65 tabular-nums">{unreadCount} unread</p>
           </div>
         </Link>
 
         <Link
           href="/events"
-          className="bg-light-primary text-light-on-primary hover:bg-deep-emerald rounded-lg p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors"
+          className="rounded-3xl bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] p-5 flex items-center justify-between gap-3 transition-colors"
         >
           <div>
-            <p className="font-title text-title-md">Explore Events</p>
-            <p className="text-body-sm text-primary-95">Find your next meetup</p>
+            <p className="font-display text-sm font-extrabold">Explore Events</p>
+            <p className="text-xs text-[#123524]/75">Find your next meetup</p>
           </div>
           <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />
         </Link>
@@ -334,16 +315,16 @@ function DashboardContent() {
       {feedback.message && (
         <div
           role="status"
-          className={`p-4 rounded-lg text-body-md flex items-center gap-2.5 border ${
+          className={`p-4 rounded-2xl text-sm font-semibold flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
-              : 'bg-light-error-container border-light-error/40 text-light-on-error-container'
+              ? 'bg-[#C6E9D1] text-[#123524]'
+              : 'bg-[#FEE2E2] text-[#991B1B]'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-deep-emerald shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-light-error shrink-0" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
           <span>{feedback.message}</span>
         </div>
@@ -353,18 +334,18 @@ function DashboardContent() {
       {!loading && pendingPaymentBookings.length > 0 && bookingTab !== 'pending' && (
         <div
           role="status"
-          className="p-4 rounded-lg bg-tertiary-95 border border-warm-amber/50 text-tertiary-20 flex flex-wrap items-center justify-between gap-3"
+          className="p-5 rounded-3xl bg-[#FDE69A] text-[#123524] flex flex-wrap items-center justify-between gap-3"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <Clock className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-body-sm">
-              <p className="font-semibold">
+            <div className="text-xs sm:text-sm">
+              <p className="font-bold">
                 You have {pendingPaymentBookings.length}{' '}
                 {pendingPaymentBookings.length === 1
                   ? 'pending payment reservation'
                   : 'pending payment reservations'}
               </p>
-              <p>
+              <p className="text-[#123524]/80">
                 These paid event holds are not confirmed yet and do not have QR tickets until
                 verified payment is completed.
               </p>
@@ -373,68 +354,43 @@ function DashboardContent() {
           <button
             type="button"
             onClick={() => setBookingTab('pending')}
-            className="px-3.5 py-1.5 rounded-md bg-light-surface-container border border-warm-amber/60 text-charcoal-text font-label text-label-md hover:bg-light-surface shrink-0"
+            className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-bold shrink-0 cursor-pointer"
           >
             View Pending ({pendingPaymentBookings.length})
           </button>
         </div>
       )}
 
-      {/* Bookings & Activity Section matching MyHub & MyBookings Desktop/Mobile */}
-      <section id="hub-bookings" className="flex flex-col gap-gutter-md">
+      {/* Bookings & Activity Section */}
+      <section id="hub-bookings" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="font-headline text-headline-md text-charcoal-text">My Bookings</h2>
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#123524]">My Bookings</h2>
 
-          <div className="flex flex-wrap gap-1.5 p-1 rounded-md bg-light-surface-container border border-light-outline-variant">
-            <button
-              type="button"
-              onClick={() => setBookingTab('upcoming')}
-              className={`px-3 sm:px-4 py-1.5 rounded font-label text-label-sm sm:text-label-md transition-colors ${
-                bookingTab === 'upcoming'
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'text-light-on-surface-variant hover:text-charcoal-text'
-              }`}
-            >
-              Upcoming ({upcomingBookings.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setBookingTab('pending')}
-              className={`px-3 sm:px-4 py-1.5 rounded font-label text-label-sm sm:text-label-md transition-colors ${
-                bookingTab === 'pending'
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'text-light-on-surface-variant hover:text-charcoal-text'
-              }`}
-            >
-              Pending Payment ({pendingPaymentBookings.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setBookingTab('past')}
-              className={`px-3 sm:px-4 py-1.5 rounded font-label text-label-sm sm:text-label-md transition-colors ${
-                bookingTab === 'past'
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'text-light-on-surface-variant hover:text-charcoal-text'
-              }`}
-            >
-              Past ({pastBookings.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setBookingTab('cancelled')}
-              className={`px-3 sm:px-4 py-1.5 rounded font-label text-label-sm sm:text-label-md transition-colors ${
-                bookingTab === 'cancelled'
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'text-light-on-surface-variant hover:text-charcoal-text'
-              }`}
-            >
-              Cancelled ({cancelledBookings.length})
-            </button>
+          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#123524]/12 max-w-full overflow-x-auto no-scrollbar">
+            {[
+              { id: 'upcoming', label: `Upcoming (${upcomingBookings.length})` },
+              { id: 'pending', label: `Pending Payment (${pendingPaymentBookings.length})` },
+              { id: 'past', label: `Past (${pastBookings.length})` },
+              { id: 'cancelled', label: `Cancelled (${cancelledBookings.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setBookingTab(tab.id)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  bookingTab === tab.id
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'text-[#123524]/75 hover:text-[#123524]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <CardSkeleton />
             <CardSkeleton />
           </div>
@@ -467,7 +423,7 @@ function DashboardContent() {
               bookingTab === 'upcoming' ? (
                 <Link
                   href="/events"
-                  className="inline-flex items-center justify-center rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald px-5 py-2.5 font-label text-label-lg transition-colors"
+                  className="inline-flex items-center justify-center rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] px-6 py-3 text-sm font-bold transition-colors"
                 >
                   Explore Events
                 </Link>
@@ -475,7 +431,7 @@ function DashboardContent() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-gutter-lg">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {activeBookingsList.map((b) => {
               const eventItem = b.event;
               if (!eventItem) return null;
@@ -492,63 +448,62 @@ function DashboardContent() {
               return (
                 <article
                   key={b._id}
-                  className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm"
+                  className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-col justify-between gap-4"
                 >
                   <header className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="font-label text-label-sm uppercase tracking-wider text-light-primary">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
                         {eventItem.category}
                       </span>
                       <Link href={`/events/${eventItem._id}`}>
-                        <h3 className="font-title text-title-md sm:text-title-lg text-charcoal-text hover:text-light-primary transition-colors mt-0.5 line-clamp-1">
+                        <h3 className="font-display text-lg font-bold text-[#123524] hover:underline mt-0.5 line-clamp-1">
                           {eventItem.title}
                         </h3>
                       </Link>
-                      <p className="font-body text-body-sm text-light-on-surface-variant mt-1 truncate">
+                      <p className="text-xs text-[#123524]/70 mt-1 truncate">
                         {formatDateTime(eventItem.startDateTime)}
                         {eventItem.location?.city ? ` · ${eventItem.location.city}` : ''}
-                        {eventItem.location?.address ? `, ${eventItem.location.address}` : ''}
                       </p>
-                      <p className="font-label text-label-sm text-deep-emerald mt-1">
+                      <p className="text-xs font-bold text-[#123524] mt-1 tabular-nums">
                         {formatPrice(eventItem.price)}
                       </p>
                     </div>
 
                     {b.status === 'cancelled' ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold shrink-0">
                         Cancelled
                       </span>
                     ) : isPendingPayment ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-tertiary-95 border border-warm-amber/60 text-tertiary-20 font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold shrink-0">
                         Payment Pending
                       </span>
                     ) : b.checkedIn ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-primary-95 text-deep-emerald font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold shrink-0">
                         {eventEnded ? 'Attended' : 'Checked In'}
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold shrink-0">
                         Confirmed
                       </span>
                     )}
                   </header>
 
                   {isPendingPayment && (
-                    <div className="p-3 rounded-md bg-tertiary-95 border border-warm-amber/40 text-tertiary-20 text-body-sm">
-                      <p className="font-medium">
-                        Payment verification required — online payment processing is not configured.
+                    <div className="p-3.5 rounded-2xl bg-[#FDE69A]/70 text-[#123524] text-xs space-y-0.5">
+                      <p className="font-bold">
+                        Payment verification required — live gateway not configured.
                       </p>
-                      <p className="text-xs mt-0.5">
+                      <p>
                         {b.paymentExpiresAt
                           ? `Temporary hold expires ${formatDateTime(b.paymentExpiresAt)}.`
                           : 'Unpaid reservations expire automatically to free up spots.'}{' '}
-                        QR tickets are unavailable until payment is verified.
+                        QR tickets unlock only after verified payment.
                       </p>
                     </div>
                   )}
 
                   {b.status === 'cancelled' && b.paymentStatus && b.paymentStatus !== 'not_required' && (
-                    <p className="text-body-sm text-light-on-surface-variant">
+                    <p className="text-xs text-[#123524]/70">
                       {b.refundStatus === 'refunded'
                         ? `Simulated refund processed (${formatPrice(b.refundAmount)}).`
                         : b.paymentStatus === 'failed'
@@ -559,42 +514,39 @@ function DashboardContent() {
                     </p>
                   )}
 
-                  <footer className="flex flex-wrap items-center gap-2 pt-3 border-t border-light-outline-variant">
+                  <footer className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#123524]/10">
                     {b.status === 'confirmed' && (
                       <button
                         type="button"
                         onClick={() => handleOpenTicket(b._id)}
-                        className={`px-3.5 py-2 rounded-md font-label text-label-md inline-flex items-center gap-1.5 transition-colors ${
-                          b.checkedIn
-                            ? 'bg-sage-secondary text-deep-emerald hover:bg-secondary-90'
-                            : 'bg-light-primary text-light-on-primary hover:bg-deep-emerald'
-                        }`}
+                        className="px-4 py-2 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
-                        <QrCode className="w-4 h-4" aria-hidden="true" />
-                        <span>QR Ticket</span>
+                        <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>View QR Ticket</span>
                       </button>
                     )}
 
                     {eventEnded && b.status === 'confirmed' && b.checkedIn && (
                       <Link
                         href={`/events/${eventItem._id}/mixer`}
-                        className="px-3.5 py-2 rounded-md bg-coral-95 text-coral-20 border border-coral-90 hover:bg-coral-90 font-label text-label-md transition-colors"
+                        className="px-4 py-2 rounded-full bg-[#F7BA89] text-[#123524] hover:bg-[#F5AA6E] text-xs font-bold inline-flex items-center gap-1 transition-colors"
                       >
-                        24h Mixer
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>24h Mixer</span>
                       </Link>
                     )}
 
                     {eventEnded && b.status === 'confirmed' && !b.checkedIn && (
-                      <span className="px-2.5 py-1.5 rounded-md bg-tertiary-95 text-tertiary-20 font-label text-label-sm">
+                      <span className="px-3 py-1.5 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-semibold">
                         QR Check-In Required
                       </span>
                     )}
 
                     <Link
                       href={`/events/${eventItem._id}`}
-                      className="px-3.5 py-2 rounded-md border border-light-outline text-charcoal-text font-label text-label-md hover:bg-sage-secondary transition-colors"
+                      className="px-4 py-2 rounded-full border border-[#123524]/15 text-[#123524] text-xs font-semibold hover:bg-[#F8F5EE] transition-colors"
                     >
-                      View Details
+                      Details
                     </Link>
 
                     {canCancel ? (
@@ -602,22 +554,13 @@ function DashboardContent() {
                         type="button"
                         disabled={actionLoading === b._id}
                         onClick={() => handleCancelBooking(b._id)}
-                        className="ml-auto px-3 py-2 rounded-md text-light-error hover:bg-light-error-container font-label text-label-md disabled:opacity-45 transition-colors"
+                        className="ml-auto px-3.5 py-2 rounded-full text-[#991B1B] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] text-xs font-bold disabled:opacity-45 cursor-pointer transition-colors"
                       >
                         {actionLoading === b._id
                           ? 'Cancelling...'
                           : isPendingPayment
-                          ? 'Cancel Reservation'
-                          : 'Cancel Booking'}
-                      </button>
-                    ) : b.status === 'confirmed' && b.checkedIn ? (
-                      <button
-                        type="button"
-                        disabled
-                        title="Checked-in bookings cannot be cancelled"
-                        className="ml-auto px-3 py-2 rounded-md text-light-on-surface-variant opacity-50 cursor-not-allowed font-label text-label-md"
-                      >
-                        Checked In
+                          ? 'Cancel Hold'
+                          : 'Cancel'}
                       </button>
                     ) : null}
                   </footer>
@@ -638,25 +581,25 @@ function DashboardContent() {
         )}
       </section>
 
-      {/* Preserved Section: User's Submitted Safety Reports */}
+      {/* Submitted Safety Reports */}
       {myReports.length > 0 && (
-        <section className="pt-4 border-t border-light-outline-variant flex flex-col gap-3">
-          <h3 className="font-label text-label-md text-charcoal-text uppercase tracking-wider flex items-center gap-1.5">
-            <Flag className="w-4 h-4 text-coral-match" aria-hidden="true" />
+        <section className="pt-4 border-t border-[#123524]/10 space-y-3">
+          <h3 className="text-xs font-bold text-[#123524] uppercase tracking-wider flex items-center gap-1.5">
+            <Flag className="w-4 h-4 text-[#BA1A1A]" aria-hidden="true" />
             <span>My Submitted Reports ({myReports.length})</span>
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {myReports.map((rep) => (
               <div
                 key={rep._id}
-                className="p-4 bg-light-surface-container border border-light-outline-variant rounded-lg flex items-center justify-between gap-3"
+                className="p-4 bg-white border border-[#123524]/12 rounded-2xl flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <p className="font-title text-title-md text-charcoal-text truncate">
+                  <p className="font-display text-sm font-bold text-[#123524] truncate">
                     {rep.reason}
                   </p>
-                  <p className="text-body-sm text-light-on-surface-variant mt-0.5">
-                    Target: <span className="capitalize">{rep.targetType}</span> · Submitted{' '}
+                  <p className="text-xs text-[#123524]/65 mt-0.5">
+                    Target: <span className="capitalize">{rep.targetType}</span> ·{' '}
                     {formatDateTime(rep.createdAt)}
                   </p>
                 </div>
@@ -667,27 +610,25 @@ function DashboardContent() {
         </section>
       )}
 
-      {/* QR Ticket Modal matching QrTicketDesktop & QrTicketMobile */}
+      {/* QR Ticket Modal */}
       {ticketModal.open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-text/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261A]/70 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Event Check-In Pass"
         >
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-xl max-w-md w-full shadow-[0_16px_36px_-8px_rgba(23,35,31,0.18)] overflow-hidden">
-            <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
+          <div className="bg-white border border-[#123524]/15 rounded-[28px] max-w-md w-full shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-[#123524] text-[#F8F5EE] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-emerald-primary" aria-hidden="true" />
-                <h3 className="font-title text-title-md text-charcoal-text">
-                  Event Check-In Pass
-                </h3>
+                <QrCode className="w-5 h-5 text-[#B5F261]" aria-hidden="true" />
+                <h3 className="font-display text-base font-bold">Event Check-In Pass</h3>
               </div>
               <button
                 type="button"
                 aria-label="Close ticket modal"
                 onClick={() => setTicketModal({ open: false, loading: false, error: '', data: null })}
-                className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary"
+                className="p-1.5 rounded-full text-[#F8F5EE]/80 hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -697,35 +638,35 @@ function DashboardContent() {
               {ticketModal.loading ? (
                 <LoadingState message="Generating your QR check-in ticket..." />
               ) : ticketModal.error ? (
-                <div className="p-4 rounded-lg bg-light-error-container border border-light-error/40 text-light-on-error-container text-body-sm">
+                <div className="p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold">
                   {ticketModal.error}
                 </div>
               ) : ticketModal.data ? (
                 <div className="flex flex-col items-center text-center gap-5">
-                  <div className="w-full flex items-start justify-between border-b border-light-outline-variant pb-4 text-left gap-3">
+                  <div className="w-full flex items-start justify-between border-b border-[#123524]/10 pb-4 text-left gap-3">
                     <div className="min-w-0">
                       {ticketModal.data.booking?.event?.category && (
-                        <span className="font-label text-label-sm uppercase text-light-primary">
+                        <span className="text-[11px] font-bold uppercase text-[#123524]/60">
                           {ticketModal.data.booking.event.category}
                         </span>
                       )}
-                      <h4 className="font-title text-title-lg text-charcoal-text line-clamp-2">
+                      <h4 className="font-display text-lg font-bold text-[#123524] line-clamp-2">
                         {ticketModal.data.booking?.event?.title}
                       </h4>
-                      <p className="text-body-sm text-light-on-surface-variant mt-0.5">
+                      <p className="text-xs text-[#123524]/65 mt-0.5">
                         {formatDateTime(ticketModal.data.booking?.event?.startDateTime)}
                       </p>
                     </div>
                     {ticketModal.data.booking?.status === 'cancelled' ? (
-                      <span className="px-3 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold shrink-0">
                         Cancelled
                       </span>
                     ) : ticketModal.data.booking?.checkedIn ? (
-                      <span className="px-3 py-1 rounded-full bg-primary-95 text-deep-emerald font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold shrink-0">
                         Checked In
                       </span>
                     ) : (
-                      <span className="px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold shrink-0">
                         Valid Pass
                       </span>
                     )}
@@ -733,7 +674,7 @@ function DashboardContent() {
 
                   {ticketModal.data.qrCodeDataUrl && (
                     <div
-                      className={`w-52 h-52 p-3 rounded-lg bg-light-surface border border-light-outline-variant flex items-center justify-center ${
+                      className={`w-52 h-52 p-3 rounded-3xl bg-[#F8F5EE] border border-[#123524]/12 flex items-center justify-center ${
                         ticketModal.data.booking?.status === 'cancelled' ? 'opacity-40' : ''
                       }`}
                     >
@@ -745,29 +686,29 @@ function DashboardContent() {
                     </div>
                   )}
 
-                  <div className="w-full bg-sage-secondary border border-light-outline-variant rounded-md p-3">
-                    <span className="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
+                  <div className="w-full bg-[#F8F5EE] border border-[#123524]/12 rounded-2xl p-3.5">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
                       Manual Check-In Code
                     </span>
-                    <span className="font-mono text-mono-md text-deep-emerald tracking-widest">
+                    <span className="font-mono-num text-base font-bold text-[#123524] tracking-widest">
                       {ticketModal.data.checkInCode}
                     </span>
                   </div>
 
                   {ticketModal.data.booking?.status === 'cancelled' ? (
-                    <p className="text-body-sm text-light-error font-medium">
+                    <p className="text-xs text-[#991B1B] font-semibold">
                       This booking was cancelled and is no longer valid for entry.
                     </p>
                   ) : ticketModal.data.booking?.checkedIn ? (
-                    <p className="text-body-sm text-deep-emerald font-medium flex items-center justify-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-primary shrink-0" />
+                    <p className="text-xs text-[#123524] font-semibold flex items-center justify-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#123524] shrink-0" />
                       <span>
-                        Checked in on {formatDateTime(ticketModal.data.booking.checkedInAt)}. You are
-                        eligible for the 24h mixer!
+                        Checked in on {formatDateTime(ticketModal.data.booking.checkedInAt)}. You
+                        are eligible for the 24h mixer!
                       </span>
                     </p>
                   ) : (
-                    <p className="text-body-sm text-light-on-surface-variant">
+                    <p className="text-xs text-[#123524]/70">
                       Present this QR pass to the organizer on arrival to unlock the 24-hour
                       post-event mixer.
                     </p>

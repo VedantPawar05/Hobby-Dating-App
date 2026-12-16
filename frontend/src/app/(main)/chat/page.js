@@ -23,6 +23,7 @@ import chatService from '../../../services/chat.service.js';
 import { userService } from '../../../services/user.service.js';
 import { getSocket } from '../../../services/socket.service.js';
 import BackButton from '../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
@@ -93,7 +94,6 @@ function ChatContent() {
     messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
   };
 
-  // 1. Load user's conversations list and blocked users
   const loadConversations = useCallback(async () => {
     try {
       const [res, blockedRes] = await Promise.all([
@@ -114,7 +114,6 @@ function ChatContent() {
     }
   }, []);
 
-  // 2. Initial load: handle ?matchId=... or ?conversationId=...
   useEffect(() => {
     let isMounted = true;
 
@@ -154,7 +153,6 @@ function ChatContent() {
     };
   }, [matchIdParam, conversationIdParam, loadConversations]);
 
-  // 3. Load messages when activeId changes
   useEffect(() => {
     if (!activeId) {
       setMessages([]);
@@ -206,7 +204,6 @@ function ChatContent() {
     };
   }, [activeId]);
 
-  // 4. Socket.io event listeners & connection status
   useEffect(() => {
     const socket = getSocket();
     if (!socket) {
@@ -335,7 +332,6 @@ function ChatContent() {
   const isConversationBlocked =
     isBlockedByMe || Boolean(activeId && peerBlockedConvIds.includes(activeId));
 
-  // 5. Send message
   const handleSendMessage = async (e) => {
     if (e) e.preventDefault();
     const trimmed = inputText.trim();
@@ -434,7 +430,6 @@ function ChatContent() {
     }
   };
 
-  // 6. Typing status dispatch
   const handleInputChange = (e) => {
     setInputText(e.target.value);
     if (isConversationBlocked) return;
@@ -476,12 +471,12 @@ function ChatContent() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto flex flex-col gap-4 pb-8">
-      <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto space-y-5 pb-8">
+      <div className="flex items-center justify-between gap-3">
         <BackButton fallbackHref="/matches" label="Back to Matches" />
         <Link
           href="/matches"
-          className="font-label text-label-md text-light-primary hover:underline"
+          className="text-xs font-bold text-[#123524] underline underline-offset-4"
         >
           View Matches →
         </Link>
@@ -490,10 +485,10 @@ function ChatContent() {
       {safetyFeedback.message && (
         <div
           role={safetyFeedback.type === 'error' ? 'alert' : 'status'}
-          className={`p-3.5 rounded-lg text-body-sm flex items-center gap-2.5 border ${
+          className={`p-4 rounded-2xl text-xs font-semibold flex items-center gap-2.5 ${
             safetyFeedback.type === 'success'
-              ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
-              : 'bg-light-error-container border-light-error/40 text-light-on-error-container'
+              ? 'bg-[#C6E9D1] text-[#123524]'
+              : 'bg-[#FEE2E2] text-[#991B1B]'
           }`}
         >
           {safetyFeedback.type === 'success' ? (
@@ -524,24 +519,24 @@ function ChatContent() {
           action={
             <Link
               href="/matches"
-              className="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+              className="px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors"
             >
               View Mutual Matches
             </Link>
           }
         />
       ) : (
-        <div className="bg-light-surface-container border border-light-outline-variant rounded-xl overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-12 min-h-[600px] md:h-[680px]">
-          {/* Left Conversation Sidebar matching ChatDesktop & MobileChatList */}
+        <div className="bg-white border border-[#123524]/12 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[540px] md:h-[640px]">
+          {/* Left Match Conversation List */}
           <aside
-            className={`md:col-span-4 border-r border-light-outline-variant flex flex-col bg-light-surface-container min-h-0 ${
+            className={`md:col-span-4 border-r border-[#123524]/10 flex flex-col bg-white min-h-0 ${
               mobileView === 'chat' ? 'hidden md:flex' : 'flex'
             }`}
           >
-            <div className="p-4 border-b border-light-outline-variant">
+            <div className="p-4 border-b border-[#123524]/10">
               <div className="relative flex items-center">
                 <Search
-                  className="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none"
+                  className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -549,70 +544,76 @@ function ChatContent() {
                   placeholder="Search matches or events..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full rounded border border-light-outline bg-light-surface pl-9 pr-3 py-2 text-body-sm text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                  className="w-full rounded-2xl bg-[#F8F5EE] border border-[#123524]/12 pl-10 pr-3.5 py-2.5 text-xs text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </div>
             </div>
 
-            <div className="flex-1 divide-y divide-light-outline-variant overflow-y-auto">
+            <div className="flex-1 divide-y divide-[#123524]/8 overflow-y-auto">
               {filteredConversations.length === 0 ? (
-                <div className="p-6 text-center text-body-sm text-light-on-surface-variant">
+                <div className="p-6 text-center text-xs text-[#123524]/60">
                   No matches fit your search.
                 </div>
               ) : (
                 filteredConversations.map((conv) => {
                   const person = conv.otherParticipant;
                   const isSelected = conv._id === activeId;
-                  const initials = person?.fullName
-                    ? person.fullName
-                        .split(' ')
-                        .map((n) => n.charAt(0))
-                        .slice(0, 2)
-                        .join('')
-                        .toUpperCase()
-                    : 'M';
 
                   return (
                     <button
                       key={conv._id}
                       type="button"
                       onClick={() => handleSelectConversation(conv)}
-                      className={`w-full text-left p-4 flex items-start gap-3 transition-colors ${
-                        isSelected
-                          ? 'bg-sage-secondary border-l-4 border-emerald-primary'
-                          : 'hover:bg-light-surface'
+                      className={`w-full text-left p-4 flex items-start gap-3 transition-colors cursor-pointer ${
+                        isSelected ? 'bg-[#123524] text-[#F8F5EE]' : 'hover:bg-[#F8F5EE]'
                       }`}
                     >
-                      {person?.profilePicture ? (
-                        <img
-                          src={person.profilePicture}
-                          alt={person.fullName}
-                          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border border-light-outline-variant shrink-0"
-                        />
-                      ) : (
-                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-coral-95 text-coral-20 border border-coral-match flex items-center justify-center font-bold shrink-0">
-                          {initials}
-                        </div>
-                      )}
+                      <AvatarPhoto
+                        src={person?.profilePicture}
+                        name={person?.fullName || 'Match'}
+                        sizeClass="w-11 h-11 text-xs"
+                        shapeClass="rounded-2xl"
+                        fallbackBgClass={
+                          isSelected
+                            ? 'bg-[#B5F261] text-[#123524]'
+                            : 'bg-[#F6C5CC] text-[#123524]'
+                        }
+                      />
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-title text-title-md text-charcoal-text truncate">
+                          <span
+                            className={`font-display text-sm font-bold truncate ${
+                              isSelected ? 'text-[#F8F5EE]' : 'text-[#123524]'
+                            }`}
+                          >
                             {person?.fullName || 'Match'}
                           </span>
-                          <span className="text-body-sm text-light-on-surface-variant shrink-0">
+                          <span
+                            className={`text-[11px] shrink-0 tabular-nums ${
+                              isSelected ? 'text-[#F8F5EE]/65' : 'text-[#123524]/55'
+                            }`}
+                          >
                             {formatMessageTime(conv.lastMessageAt)}
                           </span>
                         </div>
-                        <p className="text-body-sm text-deep-emerald font-medium truncate">
+                        <p
+                          className={`text-xs font-semibold truncate ${
+                            isSelected ? 'text-[#B5F261]' : 'text-[#123524]/75'
+                          }`}
+                        >
                           {conv.event?.title || 'Shared Activity'}
                         </p>
                         <div className="flex items-center justify-between gap-2 mt-0.5">
-                          <p className="text-body-sm text-light-on-surface-variant truncate">
+                          <p
+                            className={`text-xs truncate ${
+                              isSelected ? 'text-[#F8F5EE]/75' : 'text-[#123524]/65'
+                            }`}
+                          >
                             {conv.lastMessage?.content || 'Say hello to start chatting'}
                           </p>
                           {conv.unreadCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-coral-match text-coral-20 font-label text-[11px] font-bold shrink-0">
+                            <span className="px-2 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-[10px] font-extrabold shrink-0 tabular-nums">
                               {conv.unreadCount}
                             </span>
                           )}
@@ -620,7 +621,7 @@ function ChatContent() {
                       </div>
 
                       <ChevronRight
-                        className="md:hidden w-4 h-4 text-light-on-surface-variant self-center shrink-0"
+                        className="md:hidden w-4 h-4 opacity-50 self-center shrink-0"
                         aria-hidden="true"
                       />
                     </button>
@@ -630,22 +631,22 @@ function ChatContent() {
             </div>
           </aside>
 
-          {/* Right Active Chat Stream matching ChatDesktop & MobileChatThread */}
+          {/* Right Active Chat Stream */}
           <section
-            className={`md:col-span-8 flex flex-col justify-between bg-light-surface min-h-0 ${
+            className={`md:col-span-8 flex flex-col justify-between bg-[#F8F5EE]/45 min-h-0 ${
               mobileView === 'list' ? 'hidden md:flex' : 'flex'
             }`}
           >
             {activeConversation ? (
               <>
                 {/* Conversation Header */}
-                <header className="bg-light-surface-container border-b border-light-outline-variant px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <header className="bg-white border-b border-[#123524]/10 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <button
                       type="button"
                       onClick={() => setMobileView('list')}
                       aria-label="Back to conversations"
-                      className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-charcoal-text hover:bg-sage-secondary shrink-0"
+                      className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#123524] hover:bg-[#F8F5EE] shrink-0"
                     >
                       <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                     </button>
@@ -659,40 +660,29 @@ function ChatContent() {
                           initialUser: activeOtherParticipant,
                         })
                       }
-                      className="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left group"
+                      className="flex items-center gap-3 min-w-0 text-left group cursor-pointer"
                     >
-                      {activeOtherParticipant?.profilePicture ? (
-                        <img
-                          src={activeOtherParticipant.profilePicture}
-                          alt={activeOtherParticipant.fullName}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border border-light-outline-variant shrink-0"
-                        />
-                      ) : (
-                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-coral-95 text-coral-20 flex items-center justify-center font-bold text-label-md shrink-0">
-                          {activeOtherParticipant?.fullName
-                            ?.split(' ')
-                            .map((n) => n.charAt(0))
-                            .slice(0, 2)
-                            .join('')
-                            .toUpperCase() || 'M'}
-                        </div>
-                      )}
+                      <AvatarPhoto
+                        src={activeOtherParticipant?.profilePicture}
+                        name={activeOtherParticipant?.fullName || 'Match'}
+                        sizeClass="w-10 h-10 text-xs"
+                        shapeClass="rounded-2xl"
+                        fallbackBgClass="bg-[#F6C5CC] text-[#123524]"
+                      />
 
                       <div className="min-w-0">
-                        <h1 className="font-title text-title-md text-charcoal-text group-hover:text-light-primary transition-colors truncate">
+                        <h1 className="font-display text-sm sm:text-base font-bold text-[#123524] group-hover:underline truncate">
                           {activeOtherParticipant?.fullName || 'Mutual Match'}
                         </h1>
-                        <p className="text-label-sm sm:text-body-sm text-light-on-surface-variant truncate">
+                        <p className="text-xs text-[#123524]/65 truncate">
                           {activeConversation.event?.title || 'Shared Event'}
-                          {activeOtherParticipant?.city
-                            ? ` · ${activeOtherParticipant.city}`
-                            : ''}
+                          {activeOtherParticipant?.city ? ` · ${activeOtherParticipant.city}` : ''}
                         </p>
                       </div>
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {activeOtherId && (
                       <>
                         <button
@@ -706,7 +696,7 @@ function ChatContent() {
                           }
                           title="Report member"
                           aria-label="Report member"
-                          className="p-2 rounded-md text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
+                          className="p-2 rounded-full text-[#123524]/55 hover:text-[#991B1B] hover:bg-[#FEE2E2]/60 transition-colors cursor-pointer"
                         >
                           <Flag className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -715,7 +705,7 @@ function ChatContent() {
                             type="button"
                             disabled={blockLoading}
                             onClick={() => handleUnblock(activeOtherParticipant)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-sm disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#123524]/20 text-xs font-semibold text-[#123524] hover:bg-[#F8F5EE] cursor-pointer disabled:opacity-50"
                           >
                             <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Unblock</span>
@@ -726,7 +716,7 @@ function ChatContent() {
                             onClick={() => setBlockTarget(activeOtherParticipant)}
                             title="Block member"
                             aria-label="Block member"
-                            className="p-2 rounded-md text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
+                            className="p-2 rounded-full text-[#123524]/55 hover:text-[#991B1B] hover:bg-[#FEE2E2]/60 transition-colors cursor-pointer"
                           >
                             <ShieldBan className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -735,15 +725,15 @@ function ChatContent() {
                     )}
 
                     {socketConnected ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm shrink-0">
-                        <span className="w-2 h-2 rounded-full bg-emerald-primary" />
-                        <span className="hidden sm:inline">Connected</span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-[11px] font-bold shrink-0">
+                        <span className="w-2 h-2 rounded-full bg-[#123524]" />
+                        <span className="hidden sm:inline">Live</span>
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={handleReconnect}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-95 text-tertiary-20 border border-warm-amber font-label text-label-sm shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-[11px] font-bold shrink-0 cursor-pointer"
                       >
                         <span>Reconnect</span>
                       </button>
@@ -752,20 +742,20 @@ function ChatContent() {
                 </header>
 
                 {/* Messages Stream */}
-                <div className="flex-1 p-4 sm:p-6 flex flex-col gap-3.5 sm:gap-4 overflow-y-auto">
+                <div className="flex-1 p-5 sm:p-6 flex flex-col gap-3.5 overflow-y-auto">
                   {loadingMessages ? (
                     <div className="h-full flex items-center justify-center">
                       <LoadingState message="Fetching recent messages..." />
                     </div>
                   ) : messages.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 gap-2">
-                      <div className="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center">
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 gap-2.5">
+                      <div className="w-12 h-12 rounded-2xl bg-[#C6E9D1] text-[#123524] flex items-center justify-center">
                         <MessageSquare className="w-6 h-6" aria-hidden="true" />
                       </div>
-                      <h2 className="font-title text-title-md text-charcoal-text">
+                      <h2 className="font-display text-lg font-bold text-[#123524]">
                         Say hello to {activeConversation.otherParticipant?.fullName || 'your match'}!
                       </h2>
-                      <p className="text-body-sm text-light-on-surface-variant max-w-sm">
+                      <p className="text-xs sm:text-sm text-[#123524]/70 max-w-sm">
                         You both mutually tagged each other at &ldquo;
                         {activeConversation.event?.title || 'an activity'}&rdquo;. Start the
                         conversation!
@@ -788,7 +778,7 @@ function ChatContent() {
                         return (
                           <React.Fragment key={msg._id || index}>
                             {showDateSeparator && (
-                              <div className="self-center px-3 py-1 rounded-full bg-light-surface-container border border-light-outline-variant text-label-sm text-light-on-surface-variant">
+                              <div className="self-center px-3 py-1 rounded-full bg-white border border-[#123524]/10 text-[10px] font-bold tracking-wider text-[#123524]/60">
                                 {formatChatDateSeparator(msg.createdAt)}
                               </div>
                             )}
@@ -799,17 +789,19 @@ function ChatContent() {
                               }`}
                             >
                               <div
-                                className={`rounded-lg px-3.5 sm:px-4 py-2.5 sm:py-3 text-body-md break-words ${
+                                className={`rounded-2xl px-4 py-3 text-sm break-words ${
                                   isSelf
-                                    ? 'bg-light-primary text-light-on-primary'
-                                    : 'bg-light-surface-container border border-light-outline-variant text-charcoal-text'
+                                    ? 'bg-[#123524] text-[#F8F5EE]'
+                                    : 'bg-white border border-[#123524]/10 text-[#123524]'
                                 }`}
                               >
                                 {msg.content}
                               </div>
 
-                              <div className="flex items-center gap-2 text-label-sm text-light-on-surface-variant">
-                                <span>{formatMessageTime(msg.createdAt)}</span>
+                              <div className="flex items-center gap-2 text-[11px] text-[#123524]/55">
+                                <span className="tabular-nums">
+                                  {formatMessageTime(msg.createdAt)}
+                                </span>
                                 {!isSelf && msg._id && (
                                   <button
                                     type="button"
@@ -827,7 +819,7 @@ function ChatContent() {
                                       })
                                     }
                                     aria-label="Report message"
-                                    className="inline-flex items-center gap-1 hover:text-light-error transition-colors"
+                                    className="inline-flex items-center gap-1 hover:text-[#991B1B] transition-colors cursor-pointer"
                                   >
                                     <Flag className="w-3 h-3" aria-hidden="true" />
                                     <span>Report</span>
@@ -837,12 +829,12 @@ function ChatContent() {
                                   <span>
                                     {msg.isRead ? (
                                       <CheckCheck
-                                        className="w-3.5 h-3.5 text-emerald-primary inline"
+                                        className="w-3.5 h-3.5 text-[#123524] inline"
                                         aria-label="Read"
                                       />
                                     ) : (
                                       <Check
-                                        className="w-3.5 h-3.5 text-light-on-surface-variant inline"
+                                        className="w-3.5 h-3.5 text-[#123524]/45 inline"
                                         aria-label="Sent"
                                       />
                                     )}
@@ -855,15 +847,15 @@ function ChatContent() {
                       })}
 
                       {otherTyping && (
-                        <div className="flex items-center gap-2 text-body-sm text-light-on-surface-variant italic">
+                        <div className="flex items-center gap-2 text-xs text-[#123524]/65 italic">
                           <div className="flex gap-1">
-                            <span className="w-1.5 h-1.5 bg-emerald-primary rounded-full animate-bounce" />
+                            <span className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce" />
                             <span
-                              className="w-1.5 h-1.5 bg-emerald-primary rounded-full animate-bounce"
+                              className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce"
                               style={{ animationDelay: '0.2s' }}
                             />
                             <span
-                              className="w-1.5 h-1.5 bg-emerald-primary rounded-full animate-bounce"
+                              className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce"
                               style={{ animationDelay: '0.4s' }}
                             />
                           </div>
@@ -878,9 +870,8 @@ function ChatContent() {
                   )}
                 </div>
 
-                {/* Blocked State Banner */}
                 {isConversationBlocked && (
-                  <div className="px-4 py-2.5 bg-light-error-container border-t border-light-error/30 text-light-on-error-container text-body-sm flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-4 py-3 bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {isBlockedByMe
                         ? `You blocked ${activeOtherParticipant?.fullName || 'this member'}. Unblock them to send messages again.`
@@ -891,7 +882,7 @@ function ChatContent() {
                         type="button"
                         disabled={blockLoading}
                         onClick={() => handleUnblock(activeOtherParticipant)}
-                        className="px-3 py-1 rounded bg-light-surface-container border border-light-outline text-charcoal-text font-label text-label-sm hover:bg-light-surface disabled:opacity-50"
+                        className="px-3 py-1 rounded-full bg-white text-[#123524] text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         Unblock
                       </button>
@@ -899,10 +890,9 @@ function ChatContent() {
                   </div>
                 )}
 
-                {/* Compose Form */}
                 <form
                   onSubmit={handleSendMessage}
-                  className="bg-light-surface-container border-t border-light-outline-variant p-3 sm:p-4 flex items-center gap-2 sm:gap-3"
+                  className="bg-white border-t border-[#123524]/10 p-3 sm:p-4 flex items-center gap-2.5"
                 >
                   <input
                     id="chat-input"
@@ -917,30 +907,27 @@ function ChatContent() {
                         : `Message ${activeOtherParticipant?.fullName || 'your match'}...`
                     }
                     maxLength={2000}
-                    className="flex-1 rounded-full sm:rounded-md border border-light-outline bg-light-surface px-4 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary disabled:opacity-55 disabled:cursor-not-allowed"
+                    className="flex-1 rounded-full bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524] disabled:opacity-55 disabled:cursor-not-allowed"
                   />
 
                   <button
                     type="submit"
                     disabled={!inputText.trim() || sending || isConversationBlocked}
                     aria-label="Send message"
-                    className="w-11 h-11 sm:w-auto sm:h-auto sm:px-5 sm:py-2.5 rounded-full sm:rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg inline-flex items-center justify-center gap-2 shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="px-5 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    <span className="hidden sm:inline">Send</span>
                     <Send className="w-4 h-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Send</span>
                   </button>
                 </form>
               </>
             ) : (
               <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2">
-                <MessageSquare
-                  className="w-10 h-10 text-light-outline"
-                  aria-hidden="true"
-                />
-                <h2 className="font-title text-title-md text-charcoal-text">
+                <MessageSquare className="w-10 h-10 text-[#123524]/30" aria-hidden="true" />
+                <h2 className="font-display text-lg font-bold text-[#123524]">
                   Select a Conversation
                 </h2>
-                <p className="text-body-sm text-light-on-surface-variant max-w-xs">
+                <p className="text-xs text-[#123524]/65 max-w-xs">
                   Pick a mutual match from the left sidebar to read message history or send a new
                   message.
                 </p>

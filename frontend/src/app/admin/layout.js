@@ -5,7 +5,7 @@ import AdminSidebar, { AdminTopBar } from '../../components/admin/AdminSidebar.j
 export default function AdminLayout({ children }) {
   return (
     <AdminRoute>
-      <div className="min-h-screen bg-light-surface flex flex-col lg:flex-row">
+      <div className="min-h-screen bg-[#F8F5EE] flex flex-col lg:flex-row">
         <AdminSidebar />
         <div className="flex-1 min-w-0 flex flex-col">
           <AdminTopBar />

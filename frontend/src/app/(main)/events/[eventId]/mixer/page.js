@@ -22,8 +22,8 @@ import { useAuth } from '../../../../../context/AuthContext.js';
 import mixerService from '../../../../../services/mixer.service.js';
 import { userService } from '../../../../../services/user.service.js';
 import BackButton from '../../../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../../../components/common/LoadingState.js';
-import ErrorState from '../../../../../components/common/ErrorState.js';
 import EmptyState from '../../../../../components/common/EmptyState.js';
 import MixerCountdown from '../../../../../components/mixer/MixerCountdown.js';
 import AttendeeCard from '../../../../../components/mixer/AttendeeCard.js';
@@ -186,29 +186,29 @@ function MixerContent() {
 
   if (error) {
     return (
-      <div className="max-w-3xl mx-auto py-6 flex flex-col gap-5">
+      <div className="max-w-3xl mx-auto py-6 space-y-5">
         <BackButton fallbackHref={`/events/${eventId}`} label="Back to Event" />
 
         <div
           role="alert"
-          className="bg-light-surface-container border border-light-error rounded-lg p-8 sm:p-12 text-center flex flex-col items-center gap-3 shadow-sm"
+          className="bg-white border border-[#BA1A1A]/30 rounded-[32px] p-10 text-center flex flex-col items-center gap-4"
         >
-          <div className="w-12 h-12 rounded-full bg-light-error-container text-light-error flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+          <div className="w-14 h-14 rounded-3xl bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center">
+            <ShieldAlert className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h1 className="font-title text-title-lg text-charcoal-text">QR Check-In Required</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant max-w-md">{error}</p>
+          <h1 className="font-display text-2xl font-bold text-[#123524]">QR Check-In Required</h1>
+          <p className="text-sm text-[#123524]/75 max-w-md">{error}</p>
           <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
             <Link
               href="/dashboard"
-              className="px-5 py-2.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-lg"
+              className="px-6 py-2.5 rounded-full border border-[#123524]/20 text-[#123524] hover:bg-[#F8F5EE] text-xs font-semibold"
             >
               Back to My Hub
             </Link>
             <button
               type="button"
               onClick={loadMixer}
-              className="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg"
+              className="px-6 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold cursor-pointer"
             >
               Retry
             </button>
@@ -219,30 +219,22 @@ function MixerContent() {
   }
 
   const userFirstName = user?.fullName?.trim().split(/\s+/)[0] || 'You';
-  const userInitials = user?.fullName
-    ? user.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p.charAt(0).toUpperCase())
-        .join('')
-    : 'ME';
 
   return (
-    <div className="max-w-6xl mx-auto flex flex-col gap-5 sm:gap-gutter-lg pb-12">
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex items-center justify-between gap-4">
         <BackButton fallbackHref={`/events/${eventId}`} label="Back to Event" />
         <Link
           href="/matches"
-          className="font-label text-label-md text-light-primary hover:underline"
+          className="text-xs font-bold text-[#123524] underline underline-offset-4"
         >
           View Matches →
         </Link>
       </div>
 
-      {/* Event & 24-Hour Countdown Split Banner matching PostEventMixerDesktop & Mobile */}
-      <section className="bg-light-surface-container border border-light-outline-variant rounded-xl overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-12">
-        <div className="md:col-span-4 h-36 md:h-auto bg-sage-secondary relative overflow-hidden">
+      {/* Hero Split Banner */}
+      <section className="rounded-[32px] overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-[#123524]/12">
+        <div className="md:col-span-4 h-44 md:h-auto bg-[#123524]/10 relative overflow-hidden">
           {!fallbackFailed ? (
             <img
               src={
@@ -261,51 +253,51 @@ function MixerContent() {
               className="w-full h-full object-cover object-center"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-emerald-primary via-deep-emerald to-primary-10 p-4 flex items-end text-white">
-              <span className="font-label text-label-sm uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full">
+            <div className="w-full h-full bg-gradient-to-br from-[#1C4D35] to-[#0D261A] p-5 flex items-end text-white">
+              <span className="text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
                 {eventInfo?.category || 'Activity Mixer'}
               </span>
             </div>
           )}
         </div>
 
-        <div className="md:col-span-8 p-4 sm:p-6 flex flex-col justify-between gap-4 bg-deep-emerald text-light-on-primary">
+        <div className="md:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-5 bg-[#123524] text-[#F8F5EE]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-20 border border-primary-40 text-primary-90 font-label text-label-sm">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 text-[#B5F261] text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>24-Hour Post-Event Mixer</span>
             </span>
 
             {mixerInfo?.isActive ? (
-              <span className="px-3 py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm">
+              <span className="px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-extrabold">
                 Window Open
               </span>
             ) : mixerInfo?.state === 'expired' ? (
-              <span className="px-3 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">
+              <span className="px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold">
                 Window Closed
               </span>
             ) : (
-              <span className="px-3 py-1 rounded-full bg-primary-20 text-primary-95 font-label text-label-sm">
+              <span className="px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
                 Opens After Event
               </span>
             )}
           </div>
 
           <div>
-            <h1 className="font-headline text-headline-sm sm:text-headline-md text-light-on-primary">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
               {eventInfo?.title || 'Post-Event Mixer'}
             </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-primary-95 mt-1">
+            <p className="text-sm text-[#F8F5EE]/80 mt-1.5 leading-relaxed">
               Privately tag attendees you clicked with. One-way tags stay secret—only mutual tags
               unlock a match.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-primary-40">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/15">
             {mixerInfo?.isActive ? (
               <MixerCountdown expiresAt={mixerInfo.expiresAt} onExpire={handleWindowExpired} />
             ) : (
-              <span className="text-body-sm text-primary-95">
+              <span className="text-xs text-[#F8F5EE]/80">
                 {mixerInfo?.state === 'expired'
                   ? `Closed ${formatDateTime(mixerInfo.expiresAt)}`
                   : mixerInfo?.startsAt
@@ -313,81 +305,75 @@ function MixerContent() {
                   : '24-hour window'}
               </span>
             )}
-            <span className="text-body-sm text-primary-95">QR-verified attendees only</span>
+            <span className="text-xs text-[#F8F5EE]/75 font-medium">
+              QR-verified attendees only
+            </span>
           </div>
         </div>
       </section>
 
-      {/* Feedback Banner */}
       {feedback.message && (
         <div
           role="status"
-          className={`p-3.5 rounded-lg text-body-md flex items-center gap-2.5 border ${
+          className={`p-4 rounded-2xl text-sm font-semibold flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
-              : 'bg-light-error-container border-light-error/40 text-light-on-error-container'
+              ? 'bg-[#C6E9D1] text-[#123524]'
+              : 'bg-[#FEE2E2] text-[#991B1B]'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-deep-emerald" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 text-light-error" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
           <span>{feedback.message}</span>
         </div>
       )}
 
-      {/* Not Started State */}
       {mixerInfo?.state === 'not_started' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-8 sm:p-12 text-center flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center">
-            <Clock className="w-6 h-6" aria-hidden="true" />
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-10 text-center flex flex-col items-center gap-3">
+          <div className="w-14 h-14 rounded-3xl bg-[#C6E9D1] text-[#123524] flex items-center justify-center">
+            <Clock className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h2 className="font-title text-title-lg text-charcoal-text">
+          <h2 className="font-display text-2xl font-bold text-[#123524]">
             Mixer Opens After the Event Ends
           </h2>
-          <p className="text-body-md text-light-on-surface-variant max-w-md">
+          <p className="text-sm text-[#123524]/75 max-w-md">
             This 24-hour mixer unlocks automatically at{' '}
-            <span className="font-semibold text-charcoal-text">
-              {formatDateTime(mixerInfo.startsAt)}
-            </span>
-            .
+            <span className="font-bold text-[#123524]">{formatDateTime(mixerInfo.startsAt)}</span>.
           </p>
         </section>
       )}
 
-      {/* Expired State */}
       {mixerInfo?.state === 'expired' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-8 sm:p-12 text-center flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-tertiary-95 text-tertiary-20 flex items-center justify-center">
-            <Clock className="w-6 h-6" aria-hidden="true" />
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-10 text-center flex flex-col items-center gap-3">
+          <div className="w-14 h-14 rounded-3xl bg-[#FDE69A] text-[#123524] flex items-center justify-center">
+            <Clock className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h2 className="font-title text-title-lg text-charcoal-text">
+          <h2 className="font-display text-2xl font-bold text-[#123524]">
             This 24-Hour Mixer Has Expired
           </h2>
-          <p className="text-body-md text-light-on-surface-variant max-w-md">
+          <p className="text-sm text-[#123524]/75 max-w-md">
             The 24-hour post-event tagging window closed on{' '}
-            <span className="font-semibold text-charcoal-text">
-              {formatDateTime(mixerInfo.expiresAt)}
-            </span>
+            <span className="font-bold text-[#123524]">{formatDateTime(mixerInfo.expiresAt)}</span>
             . Any mutual matches you made are waiting in Matches.
           </p>
           <Link
             href="/matches"
-            className="mt-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg"
+            className="mt-2 px-6 py-3 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-bold"
           >
             View Matches
           </Link>
         </section>
       )}
 
-      {/* Active Attendee Grid */}
       {mixerInfo?.isActive && (
-        <section className="flex flex-col gap-4">
-          <div className="flex items-start sm:items-center gap-2.5 px-4 py-3 rounded-md bg-sage-secondary border border-light-outline-variant text-deep-emerald">
+        <section className="space-y-4">
+          <div className="flex items-start sm:items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#C6E9D1]/65 text-[#123524] text-xs font-semibold">
             <Lock className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-            <span className="text-body-sm">
-              Only QR-checked-in attendees appear here. One-way tags are never disclosed.
+            <span>
+              Only QR-checked-in attendees appear here. One-way tags remain private unless both
+              people tap Privately Tag.
             </span>
           </div>
 
@@ -398,7 +384,7 @@ function MixerContent() {
               description="No other discoverable checked-in attendees are available in this mixer right now."
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-gutter-lg items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
               {attendees.map((attendee) => (
                 <AttendeeCard
                   key={attendee._id}
@@ -419,19 +405,18 @@ function MixerContent() {
         </section>
       )}
 
-      {/* Mutual Matches Unlocked From This Event */}
       {eventMatches.length > 0 && (
-        <section className="bg-light-surface-container border border-emerald-primary rounded-xl p-5 shadow-sm flex flex-col gap-4">
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <HeartHandshake className="w-5 h-5 text-coral-match" aria-hidden="true" />
-              <h2 className="font-title text-title-lg text-charcoal-text">
+              <HeartHandshake className="w-5 h-5 text-[#123524]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-[#123524]">
                 Mutual Matches from This Event ({eventMatches.length})
               </h2>
             </div>
             <Link
               href="/matches"
-              className="font-label text-label-md text-light-primary hover:underline"
+              className="text-xs font-bold text-[#123524] underline underline-offset-4"
             >
               View All Mutual Matches
             </Link>
@@ -444,7 +429,7 @@ function MixerContent() {
               return (
                 <div
                   key={match._id}
-                  className="p-4 rounded-lg bg-sage-secondary/60 border border-light-outline-variant flex flex-col justify-between gap-3"
+                  className="p-4 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 flex flex-col justify-between gap-3"
                 >
                   <button
                     type="button"
@@ -452,44 +437,39 @@ function MixerContent() {
                       person?._id &&
                       setProfileTarget({ userId: person._id, initialUser: person })
                     }
-                    className="flex items-center gap-3 text-left group"
+                    className="flex items-center gap-3 text-left group cursor-pointer"
                   >
-                    {person?.profilePicture ? (
-                      <img
-                        src={person.profilePicture}
-                        alt={person.fullName}
-                        className="w-10 h-10 rounded-full object-cover border border-emerald-primary shrink-0"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-coral-95 text-coral-20 font-bold flex items-center justify-center text-xs shrink-0">
-                        {person?.fullName?.charAt(0) || 'M'}
-                      </div>
-                    )}
+                    <AvatarPhoto
+                      src={person?.profilePicture}
+                      name={person?.fullName || 'Matched Member'}
+                      sizeClass="w-10 h-10 text-xs"
+                      fallbackBgClass="bg-[#F6C5CC] text-[#123524]"
+                    />
                     <div className="min-w-0">
-                      <p className="font-title text-title-md text-charcoal-text group-hover:text-light-primary transition-colors truncate">
+                      <p className="font-display text-sm font-bold text-[#123524] group-hover:underline truncate">
                         {person?.fullName || 'Matched Member'}
                       </p>
                       {person?.city && (
-                        <p className="text-body-sm text-light-on-surface-variant flex items-center gap-1">
+                        <p className="text-xs text-[#123524]/65 flex items-center gap-1">
                           <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>{person.city}</span>
                         </p>
                       )}
                     </div>
                   </button>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
-                    <span className="text-[11px] text-deep-emerald font-medium">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#123524]/10">
+                    <span className="text-[11px] text-[#123524]/65 font-medium">
                       Matched {formatDateTime(match.matchedAt)}
                     </span>
                     {isMatchBlocked ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-[11px] font-bold">
                         <ShieldBan className="w-3 h-3" aria-hidden="true" />
                         <span>Blocked</span>
                       </span>
                     ) : (
                       <Link
                         href={`/chat?matchId=${match._id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-sm"
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-bold"
                       >
                         <MessageSquare className="w-3 h-3" aria-hidden="true" />
                         <span>Chat</span>
@@ -510,98 +490,73 @@ function MixerContent() {
         isAuthenticated
       />
 
-      {/* Mutual Match Reveal Modal matching MutualMatchRevealDesktop & Mobile */}
+      {/* Mutual Match Celebration Modal */}
       {revealedMatch && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-gutter-md sm:p-gutter-lg bg-charcoal-text/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D261A]/75 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="match-title"
         >
-          <div className="w-full max-w-sm sm:max-w-md bg-light-surface-container border border-light-outline-variant rounded-xl shadow-xl overflow-hidden">
-            <div className="bg-deep-emerald text-light-on-primary p-5 sm:p-6 text-center relative">
-              <button
-                type="button"
-                onClick={() => setRevealedMatch(null)}
-                aria-label="Close modal"
-                className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-8 h-8 rounded-full bg-primary-20 text-light-on-primary flex items-center justify-center hover:bg-primary-30"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral-95 text-coral-20 font-label text-label-sm mb-2.5 sm:mb-3">
-                <HeartHandshake className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Mutual Connection</span>
-              </span>
-              <h2
-                id="match-title"
-                className="font-headline text-headline-md sm:text-headline-lg text-light-on-primary"
-              >
-                It&apos;s a Mutual Match!
-              </h2>
+          <div className="w-full max-w-md bg-[#123524] text-[#F8F5EE] rounded-[32px] p-8 text-center space-y-6 border border-[#B5F261]/30 relative shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setRevealedMatch(null)}
+              aria-label="Close modal"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/10 text-[#F8F5EE] flex items-center justify-center hover:bg-white/20 cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-extrabold">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>It&apos;s a Mutual Match!</span>
+            </span>
+
+            <div className="flex items-center justify-center -space-x-3">
+              <AvatarPhoto
+                src={user?.profilePicture}
+                name={user?.fullName || 'You'}
+                sizeClass="w-16 h-16 text-lg"
+                fallbackBgClass="bg-[#B5F261] text-[#123524]"
+                className="ring-4 ring-[#123524]"
+              />
+              <AvatarPhoto
+                src={revealedMatch.matchedUser?.profilePicture}
+                name={revealedMatch.matchedUser?.fullName || 'Match'}
+                sizeClass="w-16 h-16 text-lg"
+                fallbackBgClass="bg-[#F6C5CC] text-[#123524]"
+                className="ring-4 ring-[#123524]"
+              />
             </div>
 
-            <div className="p-5 sm:p-6 flex flex-col items-center text-center gap-4 sm:gap-5">
-              {/* Both Profile Avatars */}
-              <div className="flex items-center justify-center -space-x-3">
-                {user?.profilePicture ? (
-                  <img
-                    src={user.profilePicture}
-                    alt={user.fullName}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-light-surface-container"
-                  />
-                ) : (
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-sage-secondary border-4 border-light-surface-container text-deep-emerald flex items-center justify-center font-headline text-title-lg sm:text-headline-sm font-extrabold">
-                    {userInitials}
-                  </div>
-                )}
+            <div className="space-y-2">
+              <h2 id="match-title" className="font-display text-3xl font-extrabold">
+                {userFirstName} &amp; {revealedMatch.matchedUser?.fullName}
+              </h2>
+              <p className="text-sm text-[#F8F5EE]/80">
+                Both of you privately tagged each other after{' '}
+                <span className="font-bold text-white">
+                  {revealedMatch.event?.title || eventInfo?.title}
+                </span>
+                . Your 1:1 private chat is now unlocked.
+              </p>
+            </div>
 
-                {revealedMatch.matchedUser?.profilePicture ? (
-                  <img
-                    src={revealedMatch.matchedUser.profilePicture}
-                    alt={revealedMatch.matchedUser.fullName}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-light-surface-container"
-                  />
-                ) : (
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-coral-95 border-4 border-light-surface-container text-coral-20 flex items-center justify-center font-headline text-title-lg sm:text-headline-sm font-extrabold">
-                    {revealedMatch.matchedUser?.fullName
-                      ?.trim()
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((p) => p.charAt(0).toUpperCase())
-                      .join('') || 'M'}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <h3 className="font-title text-title-lg text-charcoal-text">
-                  {userFirstName} &amp; {revealedMatch.matchedUser?.fullName}
-                </h3>
-                <p className="text-body-sm sm:text-body-md text-light-on-surface-variant mt-1">
-                  You and {revealedMatch.matchedUser?.fullName} both privately tagged each other
-                  after{' '}
-                  <span className="font-semibold text-charcoal-text">
-                    {revealedMatch.event?.title || eventInfo?.title}
-                  </span>
-                  .
-                </p>
-              </div>
-
-              <div className="w-full flex flex-col gap-2.5">
-                <Link
-                  href={`/chat?matchId=${revealedMatch._id}`}
-                  className="w-full py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <MessageSquare className="w-4 h-4" aria-hidden="true" />
-                  <span>Start Chatting</span>
-                </Link>
-                <Link
-                  href="/matches"
-                  className="w-full py-3 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 font-label text-label-lg text-center transition-colors"
-                >
-                  View Matches
-                </Link>
-              </div>
+            <div className="space-y-2.5">
+              <Link
+                href={`/chat?matchId=${revealedMatch._id}`}
+                className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                <span>Start Chatting</span>
+              </Link>
+              <Link
+                href="/matches"
+                className="block w-full py-3 px-6 rounded-full border border-white/25 text-[#F8F5EE] hover:bg-white/10 font-semibold text-xs text-center transition-colors"
+              >
+                View All Matches
+              </Link>
             </div>
           </div>
         </div>

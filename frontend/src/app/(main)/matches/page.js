@@ -15,6 +15,7 @@ import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import mixerService from '../../../services/mixer.service.js';
 import { userService } from '../../../services/user.service.js';
 import BackButton from '../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -119,32 +120,31 @@ function MatchesContent() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-5 sm:gap-gutter-lg pb-12">
-      <div className="flex items-center justify-between">
+    <div className="max-w-5xl mx-auto space-y-6 pb-4">
+      <div className="flex items-center justify-between gap-3">
         <BackButton fallbackHref="/dashboard" label="My Hub" />
         <Link
           href="/chat"
-          className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold hover:bg-[#C6F67F] transition-colors"
         >
           <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Messages</span>
+          <span>Open Chat</span>
         </Link>
       </div>
 
-      {/* Header matching MatchesDesktop & MatchesMobile */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline text-headline-md sm:text-headline-lg text-charcoal-text">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524]">
             Your Mutual Matches
           </h1>
-          <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant mt-1">
+          <p className="text-sm text-[#123524]/70 mt-1">
             Connections created from shared QR-verified activities.
           </p>
         </div>
 
         <Link
           href="/events"
-          className="hidden sm:inline-block px-4 py-2 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 font-label text-label-md transition-colors"
+          className="hidden sm:inline-block px-5 py-2.5 rounded-full bg-white border border-[#123524]/15 text-[#123524] hover:border-[#123524] text-xs font-semibold transition-colors"
         >
           Explore Activities
         </Link>
@@ -153,10 +153,10 @@ function MatchesContent() {
       {feedback.message && (
         <div
           role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`p-3.5 rounded-lg text-body-sm flex items-center gap-2.5 border ${
+          className={`p-4 rounded-2xl text-xs font-semibold flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
-              : 'bg-light-error-container border-light-error/40 text-light-on-error-container'
+              ? 'bg-[#C6E9D1] text-[#123524]'
+              : 'bg-[#FEE2E2] text-[#991B1B]'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -176,7 +176,7 @@ function MatchesContent() {
           action={
             <Link
               href="/events"
-              className="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+              className="px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors"
             >
               Explore Activities
             </Link>
@@ -184,25 +184,17 @@ function MatchesContent() {
         />
       ) : (
         <>
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-gutter-lg">
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {matches.map((match) => {
               const person = match.matchedUser;
               const isBlocked = Boolean(person?._id && blockedIds.includes(person._id));
-              const initials = person?.fullName
-                ? person.fullName
-                    .split(' ')
-                    .map((n) => n.charAt(0))
-                    .slice(0, 2)
-                    .join('')
-                    .toUpperCase()
-                : 'VM';
 
               return (
                 <article
                   key={match._id}
-                  className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 shadow-sm"
+                  className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-col justify-between gap-4"
                 >
-                  <div className="flex flex-col gap-3 sm:gap-4">
+                  <div className="space-y-4">
                     <header className="flex items-start justify-between gap-3">
                       <button
                         type="button"
@@ -210,25 +202,21 @@ function MatchesContent() {
                           person?._id &&
                           setProfileTarget({ userId: person._id, initialUser: person })
                         }
-                        className="flex items-center gap-3 min-w-0 text-left group"
+                        className="flex items-center gap-3.5 min-w-0 text-left group cursor-pointer"
                       >
-                        {person?.profilePicture ? (
-                          <img
-                            src={person.profilePicture}
-                            alt={person.fullName}
-                            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border border-emerald-primary shrink-0"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-coral-95 text-coral-20 border border-coral-match flex items-center justify-center font-headline text-title-md sm:text-title-lg font-bold shrink-0">
-                            {initials}
-                          </div>
-                        )}
+                        <AvatarPhoto
+                          src={person?.profilePicture}
+                          name={person?.fullName || 'VibeMeet Member'}
+                          sizeClass="w-12 h-12 sm:w-14 sm:h-14 text-base"
+                          shapeClass="rounded-2xl"
+                          fallbackBgClass="bg-[#F6C5CC] text-[#123524]"
+                        />
 
                         <div className="min-w-0">
-                          <h2 className="font-title text-title-md sm:text-title-lg text-charcoal-text group-hover:text-light-primary transition-colors truncate">
+                          <h2 className="font-display text-lg font-bold text-[#123524] group-hover:underline truncate">
                             {person?.fullName || 'VibeMeet Member'}
                           </h2>
-                          <p className="text-body-sm text-light-on-surface-variant truncate">
+                          <p className="text-xs text-[#123524]/65 truncate">
                             {person?.city ? `${person.city} · ` : ''}Matched{' '}
                             {formatDateTime(match.matchedAt)}
                           </p>
@@ -236,35 +224,34 @@ function MatchesContent() {
                       </button>
 
                       {isBlocked ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm shrink-0">
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold shrink-0">
                           <ShieldBan className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Blocked</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-coral-95 text-coral-20 font-label text-label-sm shrink-0">
-                          <HeartHandshake className="w-3 h-3 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
-                          <span className="sm:hidden">Match</span>
-                          <span className="hidden sm:inline">Mutual Match</span>
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold shrink-0">
+                          <HeartHandshake className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Mutual Match</span>
                         </span>
                       )}
                     </header>
 
-                    <p className="text-body-sm sm:text-body-md text-charcoal-text">
+                    <p className="text-xs sm:text-sm text-[#123524]/80">
                       Shared event:{' '}
                       {match.event?._id ? (
                         <Link
                           href={`/events/${match.event._id}`}
-                          className="text-light-primary font-semibold hover:underline"
+                          className="font-bold text-[#123524] underline underline-offset-4"
                         >
                           {match.event.title}
                         </Link>
                       ) : (
-                        <span className="font-semibold">{match.event?.title || 'Event'}</span>
+                        <span className="font-bold">{match.event?.title || 'Event'}</span>
                       )}
                     </p>
 
                     {person?.bio && (
-                      <p className="text-body-sm text-light-on-surface-variant line-clamp-2">
+                      <p className="text-xs sm:text-sm text-[#123524]/70 line-clamp-2">
                         {person.bio}
                       </p>
                     )}
@@ -274,7 +261,7 @@ function MatchesContent() {
                         {person.interests.slice(0, 5).map((interest) => (
                           <span
                             key={interest}
-                            className="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald text-label-sm capitalize"
+                            className="px-3 py-1 rounded-full bg-[#F8F5EE] text-[#123524] text-xs font-semibold capitalize"
                           >
                             {interest}
                           </span>
@@ -283,8 +270,7 @@ function MatchesContent() {
                     )}
                   </div>
 
-                  {/* Footer CTA */}
-                  <footer className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+                  <footer className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[#123524]/10">
                     <div className="flex items-center gap-2">
                       {person?._id && (
                         <>
@@ -293,27 +279,27 @@ function MatchesContent() {
                             onClick={() =>
                               setProfileTarget({ userId: person._id, initialUser: person })
                             }
-                            className="px-2.5 py-1.5 rounded text-label-sm text-charcoal-text hover:bg-sage-secondary transition-colors"
+                            className="px-3 py-1.5 rounded-full text-xs font-semibold text-[#123524] hover:bg-[#F8F5EE] cursor-pointer"
                           >
-                            View Profile
+                            Profile
                           </button>
                           <button
                             type="button"
                             onClick={() =>
                               setReportTarget({ _id: person._id, fullName: person.fullName })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-label-sm text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium text-[#123524]/65 hover:text-[#991B1B] hover:bg-[#FEE2E2]/60 cursor-pointer"
                           >
-                            <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Flag className="w-3 h-3" aria-hidden="true" />
                             <span>Report</span>
                           </button>
                           {!isBlocked && (
                             <button
                               type="button"
                               onClick={() => setBlockTarget(person)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-label-sm text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium text-[#123524]/65 hover:text-[#991B1B] hover:bg-[#FEE2E2]/60 cursor-pointer"
                             >
-                              <ShieldBan className="w-3.5 h-3.5" aria-hidden="true" />
+                              <ShieldBan className="w-3 h-3" aria-hidden="true" />
                               <span>Block</span>
                             </button>
                           )}
@@ -326,17 +312,17 @@ function MatchesContent() {
                         type="button"
                         disabled={blockLoading}
                         onClick={() => handleUnblock(person)}
-                        className="px-3.5 py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                        className="px-4 py-2 rounded-full border border-[#123524]/20 text-xs font-semibold text-[#123524] hover:bg-[#F8F5EE] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
-                        <UserCheck className="w-4 h-4" aria-hidden="true" />
+                        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Unblock</span>
                       </button>
                     ) : (
                       <Link
                         href={`/chat?matchId=${match._id}`}
-                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="px-5 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                        <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Chat</span>
                       </Link>
                     )}
@@ -346,10 +332,7 @@ function MatchesContent() {
             })}
           </section>
 
-          <PaginationBar
-            pagination={pagination}
-            onPageChange={(nextPage) => setPage(nextPage)}
-          />
+          <PaginationBar pagination={pagination} onPageChange={(nextPage) => setPage(nextPage)} />
         </>
       )}
 

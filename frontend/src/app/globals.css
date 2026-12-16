@@ -2,13 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --vm-cream: #F8F5EE;
+  --vm-forest: #123524;
+  --vm-forest-deep: #0D261A;
+  --vm-lime: #B5F261;
+  --vm-lilac: #C4BFF8;
+  --vm-butter: #FDE69A;
+  --vm-sky: #C5E0FD;
+  --vm-mint: #C6E9D1;
+  --vm-citrus: #F7BA89;
+  --vm-rose: #F6C5CC;
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
   body {
-    @apply bg-warm-off-white text-charcoal-text antialiased font-body min-h-screen flex flex-col;
+    background-color: #F8F5EE;
+    color: #123524;
+    font-family: var(--font-body), -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display), -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.015em;
   }
 }
 
-/* Custom scrollbars aligned to VibeMeet neutral palette */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.font-display {
+  font-family: var(--font-display), -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom scrollbars aligned to VibeMeet forest & cream palette */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -17,9 +70,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #BCCAC3;
+  background: rgba(18, 53, 36, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #88928D;
+  background: rgba(18, 53, 36, 0.38);
 }

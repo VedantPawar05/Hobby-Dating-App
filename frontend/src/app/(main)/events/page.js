@@ -8,6 +8,7 @@ import { eventService } from '../../../services/event.service.js';
 import { paymentService } from '../../../services/payment.service.js';
 import EventCard from '../../../components/events/EventCard.js';
 import EventFilters from '../../../components/events/EventFilters.js';
+import { filterShowcaseEvents } from '../../../constants/showcaseEvents.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -20,16 +21,20 @@ import {
   CheckCircle2,
   AlertCircle,
   Clock,
+  MapPin,
 } from 'lucide-react';
 
 function EventsDiscoveryContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const nearMeRequested = searchParams.get('nearMe') === 'true';
+  const [nearMeEnabled, setNearMeEnabled] = useState(nearMeRequested);
+  const [nearMeStatus, setNearMeStatus] = useState('');
 
   const [activeTab, setActiveTab] = useState(
     searchParams.get('view') === 'past' ? 'past' : 'upcoming'
-  ); // 'upcoming' | 'available' | 'joined' | 'past'
+  );
 
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
@@ -82,18 +87,47 @@ function EventsDiscoveryContent() {
 
       try {
         const isPastTab = currentTab === 'past';
+        const userCity = isAuthenticated && user?.city ? user.city.trim() : '';
+        const shouldFilterNearUser =
+          nearMeEnabled &&
+          Boolean(userCity) &&
+          !currentFilters.city &&
+          !isPastTab &&
+          currentTab !== 'joined';
+
         const queryParams = {
           ...currentFilters,
+          ...(shouldFilterNearUser ? { city: userCity } : {}),
           timeframe: isPastTab ? 'past' : 'upcoming',
-          sortBy: isPastTab && currentFilters.sortBy === 'startDateTime' ? 'endDateTime' : currentFilters.sortBy,
-          sortOrder: isPastTab && currentFilters.sortBy === 'startDateTime' ? 'desc' : currentFilters.sortOrder,
+          sortBy:
+            isPastTab && currentFilters.sortBy === 'startDateTime'
+              ? 'endDateTime'
+              : currentFilters.sortBy,
+          sortOrder:
+            isPastTab && currentFilters.sortBy === 'startDateTime' ? 'desc' : currentFilters.sortOrder,
           page: currentPage,
           limit: currentTab === 'available' ? 50 : pagination.limit,
         };
 
-        const res = await eventService.getEvents(queryParams);
+        let res = await eventService.getEvents(queryParams);
+        let fetchedEvents = res?.data?.events || [];
+
+        if (shouldFilterNearUser && currentPage === 1 && fetchedEvents.length === 0) {
+          res = await eventService.getEvents({ ...queryParams, city: '' });
+          fetchedEvents = res?.data?.events || [];
+          setNearMeStatus(
+            fetchedEvents.length > 0
+              ? `No upcoming events in ${userCity} yet — showing events across all cities.`
+              : ''
+          );
+        } else if (shouldFilterNearUser && fetchedEvents.length > 0) {
+          setNearMeStatus(`Showing upcoming events near ${userCity}.`);
+        } else {
+          setNearMeStatus('');
+        }
+
         if (res?.data) {
-          setEvents(res.data.events || []);
+          setEvents(fetchedEvents);
           if (res.data.pagination) {
             setPagination(res.data.pagination);
           }
@@ -107,7 +141,7 @@ function EventsDiscoveryContent() {
         setLoading(false);
       }
     },
-    [filters, activeTab, pagination.limit]
+    [filters, activeTab, pagination.limit, isAuthenticated, user?.city, nearMeEnabled]
   );
 
   useEffect(() => {
@@ -115,10 +149,11 @@ function EventsDiscoveryContent() {
   }, [loadBookings]);
 
   useEffect(() => {
-    fetchEvents(pagination.page, filters, activeTab);
-  }, [fetchEvents, pagination.page, filters, activeTab]);
+    if (!authLoading) {
+      fetchEvents(pagination.page, filters, activeTab);
+    }
+  }, [authLoading, fetchEvents, pagination.page, filters, activeTab]);
 
-  // If user logs out while on an auth-only tab, fall back cleanly
   useEffect(() => {
     if (!isAuthenticated && (activeTab === 'joined' || activeTab === 'available')) {
       setActiveTab('upcoming');
@@ -137,7 +172,14 @@ function EventsDiscoveryContent() {
     return map;
   }, [myBookings]);
 
+  const isGuestShowcaseMode =
+    !authLoading && !isAuthenticated && activeTab === 'upcoming' && events.length === 0;
+
   const displayedEvents = useMemo(() => {
+    if (isGuestShowcaseMode) {
+      return filterShowcaseEvents(filters);
+    }
+
     const now = new Date();
     const q = filters.search.trim().toLowerCase();
     const cityQ = filters.city.trim().toLowerCase();
@@ -173,7 +215,7 @@ function EventsDiscoveryContent() {
     }
 
     return events;
-  }, [activeTab, events, bookingsByEventId, myBookings, filters]);
+  }, [isGuestShowcaseMode, activeTab, events, bookingsByEventId, myBookings, filters]);
 
   const handleFilterChange = (key, value) => {
     const updated = { ...filters, [key]: value };
@@ -289,12 +331,12 @@ function EventsDiscoveryContent() {
 
   const emptyCopy = {
     upcoming: {
-      title: 'No upcoming meetups right now — check Past Events or clear filters!',
+      title: 'No upcoming meetups match right now',
       description: 'Try clearing your filters or switching to Past Events to browse completed meetups.',
     },
     available: {
       title: 'No open spots match your filters right now',
-      description: 'You may have already joined the matching meetups or they are currently full.',
+      description: 'You may have already joined matching meetups or they are currently full.',
     },
     joined: {
       title: 'You have not joined any upcoming events yet',
@@ -307,24 +349,27 @@ function EventsDiscoveryContent() {
   }[activeTab];
 
   return (
-    <div className="flex flex-col gap-4 md:gap-gutter-lg">
-      {/* Header matching ExploreEventsDesktop & ExploreEventsMobile */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="mb-2">
-            <BackButton fallbackHref="/" />
+    <div className="space-y-6 py-1 sm:py-3">
+      {/* Header matching AI Studio InnerPageHeader */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <BackButton fallbackHref="/" />
+          <div className="pt-1">
+            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123524] tracking-tight">
+              Explore Events
+            </h1>
+            <p className="text-sm sm:text-base text-[#123524]/75 mt-1">
+              Find vetted, activity-first meetups near you. Show up, scan your QR pass, and meet
+              naturally.
+            </p>
           </div>
-          <h1 className="font-headline text-headline-md md:text-headline-lg text-charcoal-text">
-            <span className="md:hidden">Explore Events</span>
-            <span className="hidden md:inline">Discover Real-World Activities</span>
-          </h1>
         </div>
 
-        {/* Clear View Tabs distinguishing Upcoming / Available / Joined / Past */}
+        {/* Pill Tab Switcher */}
         <div
           role="tablist"
           aria-label="Event views"
-          className="flex flex-wrap gap-1.5 p-1 rounded-lg bg-light-surface-container border border-light-outline-variant"
+          className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#123524]/12 self-start md:self-auto max-w-full overflow-x-auto no-scrollbar"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.value;
@@ -338,10 +383,10 @@ function EventsDiscoveryContent() {
                   setActiveTab(tab.value);
                   setPagination((prev) => ({ ...prev, page: 1 }));
                 }}
-                className={`px-3 py-1.5 rounded-md font-label text-label-sm sm:text-label-md transition-colors ${
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary/60'
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'text-[#123524]/75 hover:text-[#123524] hover:bg-[#F8F5EE]'
                 }`}
               >
                 {tab.label}
@@ -355,12 +400,12 @@ function EventsDiscoveryContent() {
       {actionFeedback.message && (
         <div
           role="status"
-          className={`p-3.5 rounded-lg text-body-md flex flex-wrap items-center justify-between gap-3 border ${
+          className={`p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-3 border ${
             actionFeedback.type === 'success'
-              ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
+              ? 'bg-[#C6E9D1] border-[#123524]/20 text-[#123524]'
               : actionFeedback.type === 'warning'
-              ? 'bg-tertiary-95 border-warm-amber/50 text-tertiary-20'
-              : 'bg-light-error-container border-light-error/30 text-light-on-error-container'
+              ? 'bg-[#FDE69A] border-[#123524]/20 text-[#123524]'
+              : 'bg-[#FEE2E2] border-[#BA1A1A]/30 text-[#991B1B]'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -376,7 +421,7 @@ function EventsDiscoveryContent() {
           {actionFeedback.type === 'success' && (
             <Link
               href="/dashboard"
-              className="text-xs font-bold underline hover:no-underline shrink-0"
+              className="text-xs font-bold underline underline-offset-4 shrink-0"
             >
               Open My Hub / QR Pass
             </Link>
@@ -384,16 +429,45 @@ function EventsDiscoveryContent() {
         </div>
       )}
 
-      {/* Filter Toolbar */}
+      {/* Filter Bar */}
       <EventFilters
         filters={filters}
         onFilterChange={handleFilterChange}
         onReset={handleResetFilters}
       />
 
+      {/* Near You Location Banner for Logged-In Members */}
+      {isAuthenticated && user?.city && activeTab !== 'past' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#C6E9D1]/45 border border-[#123524]/15 text-xs sm:text-sm text-[#123524]">
+          <div className="flex items-center gap-2 font-medium">
+            <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {nearMeStatus ||
+                (nearMeEnabled
+                  ? `Showing events near ${user.city}`
+                  : `Want events near ${user.city}?`)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const nextState = !nearMeEnabled;
+              setNearMeEnabled(nextState);
+              if (nextState) {
+                setFilters((prev) => ({ ...prev, city: '' }));
+              }
+              setPagination((prev) => ({ ...prev, page: 1 }));
+            }}
+            className="px-3.5 py-1.5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors cursor-pointer"
+          >
+            {nearMeEnabled ? 'Show All Cities' : `Near ${user.city}`}
+          </button>
+        </div>
+      )}
+
       {/* Content State */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-gutter-lg">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, idx) => (
             <CardSkeleton key={idx} />
           ))}
@@ -421,30 +495,31 @@ function EventsDiscoveryContent() {
           }}
         />
       ) : (
-        <section className="flex flex-col gap-gutter-md">
-          <div className="hidden sm:flex items-center justify-between text-body-sm text-light-on-surface-variant">
-            <span>
-              {activeTab === 'joined' || activeTab === 'available'
-                ? `Showing ${displayedEvents.length} matching ${
-                    activeTab === 'joined' ? 'joined' : 'available'
-                  } activities`
-                : `Showing ${displayedEvents.length} of ${pagination.total} ${
-                    activeTab === 'past' ? 'past' : 'published'
-                  } activities`}
-            </span>
-            {activeTab !== 'joined' && activeTab !== 'available' && (
-              <span>
+        <section className="space-y-6">
+          <div className="flex items-center justify-between text-sm text-[#123524]/70">
+            <p>
+              Showing{' '}
+              <span className="font-bold text-[#123524] tabular-nums">
+                {displayedEvents.length}
+              </span>{' '}
+              {isGuestShowcaseMode
+                ? 'featured community previews (sign in to view meetups near you)'
+                : activeTab === 'joined' || activeTab === 'available'
+                ? `${activeTab === 'joined' ? 'joined' : 'available'} activities`
+                : `of ${pagination.total} ${activeTab === 'past' ? 'past' : 'published'} activities`}
+            </p>
+            {!isGuestShowcaseMode && activeTab !== 'joined' && activeTab !== 'available' && (
+              <span className="tabular-nums font-medium">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
             {displayedEvents.map((event) => (
               <EventCard
                 key={event._id}
                 event={event}
-                imageHeightClass="h-40 sm:h-44"
                 booking={bookingsByEventId.get(String(event._id)) || null}
                 currentUserId={user?._id || null}
                 isPast={activeTab === 'past'}
@@ -455,7 +530,7 @@ function EventsDiscoveryContent() {
             ))}
           </div>
 
-          {/* Pagination Controls */}
+          {/* Pagination */}
           {activeTab !== 'joined' && activeTab !== 'available' && pagination.totalPages > 1 && (
             <div className="pt-4 flex items-center justify-center gap-2">
               <Button
@@ -468,7 +543,7 @@ function EventsDiscoveryContent() {
                 Previous
               </Button>
 
-              <span className="font-label text-label-md px-4 py-2 text-charcoal-text bg-light-surface-container border border-light-outline-variant rounded-md tabular-nums">
+              <span className="px-4 py-2 text-xs font-bold text-[#123524] bg-white border border-[#123524]/15 rounded-full tabular-nums">
                 {pagination.page} / {pagination.totalPages}
               </span>
 

@@ -14,6 +14,7 @@ import { useAuth } from '../../../context/AuthContext.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import BackButton from '../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import { Eye, AlertOctagon, UploadCloud } from 'lucide-react';
 import { formatDate } from '../../../utils/formatters.js';
 
@@ -88,15 +89,6 @@ function ProfileContent() {
     );
   }
 
-  const initials = profile.fullName
-    ? profile.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p.charAt(0).toUpperCase())
-        .join('')
-    : 'VM';
-
   const visibilityLabel =
     VISIBILITY_LABELS[profile?.privacy?.profileVisibility] || 'Members Only';
 
@@ -110,25 +102,24 @@ function ProfileContent() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto flex flex-col gap-5 sm:gap-gutter-lg pb-12">
-      <div className="flex items-center justify-between">
+    <div className="max-w-4xl mx-auto space-y-5 pb-4">
+      <div className="flex items-center justify-between gap-3">
         <BackButton fallbackHref="/dashboard" label="My Hub" />
         {activeTab === 'overview' && (
           <button
             type="button"
             onClick={() => setActiveTab('edit')}
-            className="sm:hidden px-3.5 py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
+            className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors cursor-pointer"
           >
             Edit Profile
           </button>
         )}
       </div>
 
-      {/* Photo upload pending reminder after registration */}
       {photoPendingParam && (
         <div
           role="status"
-          className="px-4 py-3 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20 flex items-center gap-2.5 text-body-sm"
+          className="px-4 py-3.5 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-center gap-2.5 text-xs font-semibold"
         >
           <UploadCloud className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>
@@ -137,48 +128,36 @@ function ProfileContent() {
         </div>
       )}
 
-      {/* Sub-navigation Tabs matching ProfileDesktop & ProfileMobile */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-light-outline-variant pb-3">
-        <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            const isSafety = tab.id === 'safety';
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full sm:rounded-md font-label text-label-sm sm:text-label-md whitespace-nowrap transition-colors ${
-                  active
-                    ? isSafety
-                      ? 'bg-light-error-container text-light-on-error-container'
-                      : 'bg-sage-secondary text-deep-emerald'
-                    : isSafety
-                    ? 'bg-light-surface-container sm:bg-transparent border sm:border-0 border-light-outline-variant text-light-error hover:bg-light-error-container/60'
-                    : 'bg-light-surface-container sm:bg-transparent border sm:border-0 border-light-outline-variant text-light-on-surface-variant hover:bg-sage-secondary'
-                }`}
-              >
-                {isSafety && <AlertOctagon className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" />}
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {activeTab === 'overview' && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('edit')}
-            className="hidden sm:inline-block px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md transition-colors"
-          >
-            Edit Profile
-          </button>
-        )}
+      {/* Pill Navigation Sub-Nav matching AI Studio MemberAccountPages */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          const isSafety = tab.id === 'safety';
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                active
+                  ? isSafety
+                    ? 'bg-[#FEE2E2] text-[#991B1B]'
+                    : 'bg-[#123524] text-[#F8F5EE]'
+                  : isSafety
+                  ? 'bg-white border border-[#BA1A1A]/25 text-[#991B1B] hover:bg-[#FEE2E2]/50'
+                  : 'bg-white border border-[#123524]/15 text-[#123524] hover:bg-[#123524]/5'
+              }`}
+            >
+              {isSafety && <AlertOctagon className="w-3.5 h-3.5 inline mr-1.5 -mt-0.5" />}
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Overview Tab matching ProfileDesktop & ProfileMobile */}
+      {/* Overview Tab */}
       {activeTab === 'overview' && (
-        <>
+        <div className="space-y-6">
           {completion && (
             <ProfileCompletionCard
               completion={completion}
@@ -186,76 +165,73 @@ function ProfileContent() {
             />
           )}
 
-          <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl flex flex-col gap-5 sm:gap-gutter-lg shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 sm:gap-4">
-                {profile.profilePicture ? (
-                  <img
-                    src={profile.profilePicture}
-                    alt={profile.fullName}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-emerald-primary shrink-0"
-                  />
-                ) : (
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-sage-secondary border-2 border-emerald-primary text-deep-emerald flex items-center justify-center font-headline text-headline-sm sm:text-headline-md font-extrabold shrink-0">
-                    {initials}
-                  </div>
-                )}
+          <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#123524]/10">
+              <div className="flex items-center gap-4">
+                <AvatarPhoto
+                  src={profile.profilePicture}
+                  name={profile.fullName}
+                  sizeClass="w-16 h-16 sm:w-20 sm:h-20 text-xl"
+                  shapeClass="rounded-3xl"
+                  fallbackBgClass="bg-[#123524] text-[#B5F261]"
+                />
 
                 <div>
-                  <h1 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524]">
                     {profile.fullName}
                   </h1>
-                  <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
+                  <p className="text-xs sm:text-sm text-[#123524]/70 mt-0.5">
                     {profile.city || 'City not set'}
+                    {profile.locality ? `, ${profile.locality}` : ''}
                     {profile.gender ? ` · ${profile.gender}` : ''}
                     {profile.createdAt ? ` · Joined ${formatDate(profile.createdAt)}` : ''}
                   </p>
                   {profile.connectionPreference && (
-                    <span className="inline-block mt-1.5 px-3 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
-                      Looking for: {profile.connectionPreference}
+                    <span className="inline-block mt-2 px-3 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
+                      Open to: {profile.connectionPreference}
                     </span>
                   )}
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8F5EE] border border-[#123524]/12 text-[#123524] text-xs font-semibold">
                 <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Visibility: {visibilityLabel}</span>
               </span>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h2 className="font-label text-label-sm sm:text-label-md uppercase tracking-wider text-light-on-surface-variant">
+            <div className="space-y-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#123524]/60">
                 About Me
               </h2>
-              <p className="font-body text-body-md sm:text-body-lg text-charcoal-text">
+              <p className="text-sm sm:text-base text-[#123524]/85 leading-relaxed">
                 {profile.bio ||
                   'No bio added yet. Share your favorite weekend sports or hobbies so attendees can get to know you.'}
               </p>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h2 className="font-label text-label-sm sm:text-label-md uppercase tracking-wider text-light-on-surface-variant">
-                Interests
+            <div className="space-y-2.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#123524]/60">
+                Interests &amp; Hobbies
               </h2>
               {profile.interests && profile.interests.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                <div className="flex flex-wrap gap-2">
                   {profile.interests.map((tag, idx) => (
                     <span
                       key={idx}
-                      className="px-3 sm:px-3.5 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm sm:text-label-md capitalize"
+                      className="px-3.5 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-semibold capitalize"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="text-body-sm text-light-on-surface-variant">
+                <p className="text-xs text-[#123524]/65">
                   No hobbies selected yet.{' '}
                   <button
                     type="button"
                     onClick={() => setActiveTab('edit')}
-                    className="text-light-primary font-semibold hover:underline"
+                    className="font-bold text-[#123524] underline cursor-pointer"
                   >
                     Add hobbies
                   </button>
@@ -263,20 +239,18 @@ function ProfileContent() {
               )}
             </div>
           </section>
-        </>
+        </div>
       )}
 
       {activeTab === 'edit' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
-          <h1 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
-            Edit Profile
-          </h1>
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-8 space-y-5">
+          <h1 className="font-display text-2xl font-extrabold text-[#123524]">Edit Profile</h1>
           <ProfileForm initialProfile={profile} onProfileUpdated={handleProfileUpdated} />
         </section>
       )}
 
       {activeTab === 'privacy' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl shadow-sm">
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
           <PrivacySettingsForm
             initialPrivacy={profile.privacy}
             onPrivacyUpdated={handleProfileUpdated}
@@ -285,19 +259,19 @@ function ProfileContent() {
       )}
 
       {activeTab === 'password' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl shadow-sm">
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
           <ChangePasswordForm />
         </section>
       )}
 
       {activeTab === 'blocked' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl shadow-sm">
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
           <BlockedUsersList />
         </section>
       )}
 
       {activeTab === 'safety' && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl shadow-sm">
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
           <AccountSafetyModal />
         </section>
       )}

@@ -15,25 +15,27 @@ export function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center font-label font-semibold rounded-md transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-label font-semibold rounded-full transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer';
 
   const variants = {
     primary:
-      'bg-light-primary text-light-on-primary hover:bg-deep-emerald focus-visible:ring-emerald-primary shadow-sm',
+      'bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] focus-visible:ring-[#123524] shadow-sm',
+    lime:
+      'bg-[#B5F261] text-[#123524] font-bold hover:bg-[#C6F67F] focus-visible:ring-[#123524]',
     secondary:
-      'bg-sage-secondary text-deep-emerald border border-light-outline-variant hover:bg-secondary-90 focus-visible:ring-emerald-primary',
+      'bg-[#C6E9D1] text-[#123524] border border-[#123524]/15 hover:bg-[#B2DFC1] focus-visible:ring-[#123524]',
     outline:
-      'border border-light-outline text-charcoal-text bg-light-surface-container hover:bg-sage-secondary focus-visible:ring-emerald-primary',
+      'border border-[#123524]/20 text-[#123524] bg-white hover:bg-[#F8F5EE] focus-visible:ring-[#123524]',
     ghost:
-      'text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary focus-visible:ring-emerald-primary',
+      'text-[#123524]/75 hover:text-[#123524] hover:bg-[#123524]/10 focus-visible:ring-[#123524]',
     danger:
-      'bg-light-error text-light-on-error hover:bg-error-30 focus-visible:ring-light-error shadow-sm',
+      'bg-[#BA1A1A] text-white hover:bg-[#991B1B] focus-visible:ring-[#BA1A1A] shadow-sm',
   };
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-label-md',
-    md: 'px-4 py-2 text-label-lg',
-    lg: 'px-6 py-3 text-label-lg',
+    sm: 'px-4 py-2 text-xs',
+    md: 'px-5 py-2.5 text-sm',
+    lg: 'px-7 py-3.5 text-sm',
   };
 
   return (

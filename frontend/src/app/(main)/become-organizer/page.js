@@ -2,18 +2,13 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import {
-  CheckCircle2,
-  Clock,
-  XCircle,
-  AlertCircle,
-  History,
-} from 'lucide-react';
+import { CheckCircle2, Clock, XCircle, AlertCircle, History } from 'lucide-react';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../context/AuthContext.js';
 import organizerApplicationService from '../../../services/organizer-application.service.js';
 import { EVENT_CATEGORIES } from '../../../constants/categories.js';
 import BackButton from '../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
 import { formatDateTime } from '../../../utils/formatters.js';
@@ -120,40 +115,31 @@ function BecomeOrganizerContent() {
   const isAlreadyOrganizer = user?.role === 'organizer' || user?.role === 'admin';
   const hasPending = latestApplication?.status === 'pending';
 
-  const initials = user?.fullName
-    ? user.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p.charAt(0).toUpperCase())
-        .join('')
-    : 'VM';
-
   if (loading) {
     return <LoadingState message="Loading organizer application status..." />;
   }
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-5 sm:gap-6 pb-12">
+    <div className="max-w-3xl mx-auto space-y-6 pb-12">
       <BackButton fallbackHref="/dashboard" label="Back to My Hub" />
 
-      <div>
-        <span className="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
+      <div className="space-y-2">
+        <span className="inline-block px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
           VibeMeet Host Program
         </span>
-        <h1 className="font-headline text-headline-md sm:text-headline-lg text-charcoal-text mt-2">
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#123524]">
           Become an Event Organizer
         </h1>
-        <p className="text-body-sm sm:text-body-md text-light-on-surface-variant mt-1">
-          Host safe, activity-first meetups in your city. All organizer applications are reviewed
-          by VibeMeet moderators.
+        <p className="text-sm sm:text-base text-[#123524]/75">
+          Host safe, activity-first meetups in your city. All organizer applications are reviewed by
+          VibeMeet moderators.
         </p>
       </div>
 
       {successMessage && (
         <div
           role="status"
-          className="p-4 rounded-lg bg-primary-95 border border-emerald-primary text-deep-emerald text-body-md flex items-center gap-2.5"
+          className="p-4 rounded-2xl bg-[#C6E9D1] text-[#123524] text-sm font-semibold flex items-center gap-2.5"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMessage}</span>
@@ -163,153 +149,138 @@ function BecomeOrganizerContent() {
       {error && (
         <div
           role="alert"
-          className="p-4 rounded-lg bg-light-error-container border border-light-error text-light-on-error-container text-body-md flex items-center gap-2.5"
+          className="p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm font-semibold flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Approved Organizer Banner matching app-approved */}
       {isAlreadyOrganizer ? (
-        <section className="bg-light-surface-container border border-emerald-primary rounded-xl p-6 sm:p-8 flex flex-col gap-4 shadow-sm">
+        <section className="bg-[#123524] text-[#F8F5EE] rounded-[32px] p-7 sm:p-10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary font-label text-label-sm">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               <span>Approved Organizer</span>
             </span>
             {latestApplication?.reviewedAt && (
-              <span className="text-body-sm text-light-on-surface-variant">
+              <span className="text-xs text-[#F8F5EE]/70">
                 Approved {formatDateTime(latestApplication.reviewedAt)}
               </span>
             )}
           </div>
-          <h2 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
             You Are Approved to Host!
           </h2>
-          <p className="text-body-md text-light-on-surface-variant">
-            Your Organizer Studio is now unlocked ({user?.role}). Note that every newly created
-            event enters admin moderation before appearing publicly.
+          <p className="text-sm text-[#F8F5EE]/80">
+            Your Organizer Studio is unlocked ({user?.role}). Newly created events enter admin
+            moderation before going live.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="pt-2">
             <Link
               href="/organizer"
-              className="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+              className="inline-block px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors"
             >
               Open Organizer Studio
             </Link>
           </div>
         </section>
       ) : hasPending ? (
-        /* Pending Banner matching app-pending */
         <section
           role="status"
-          className="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-4 shadow-sm"
+          className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
               <Clock className="w-4 h-4" aria-hidden="true" />
               <span>Pending Admin Review</span>
             </span>
-            <span className="text-body-sm text-light-on-surface-variant">
+            <span className="text-xs text-[#123524]/60">
               Submitted {formatDateTime(latestApplication.createdAt)}
             </span>
           </div>
-          <h2 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
+          <h2 className="font-display text-2xl font-extrabold text-[#123524]">
             Application Under Review
           </h2>
-          <p className="text-body-md text-light-on-surface-variant">
+          <p className="text-sm text-[#123524]/80">
             Our trust and safety team is reviewing your organizer application for{' '}
-            <strong className="text-charcoal-text">{latestApplication.organizationName}</strong> (
-            {latestApplication.hostingCity}). You will receive a notification once a decision is
-            made.
+            <strong className="text-[#123524]">{latestApplication.organizationName}</strong> (
+            {latestApplication.hostingCity}). You will receive a notification once reviewed.
           </p>
-          <div className="p-4 rounded-lg bg-light-surface border border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-3 text-body-sm">
+          <div className="p-4 rounded-2xl bg-[#F8F5EE] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <span className="text-light-on-surface-variant">Contact Email: </span>
-              <span className="font-medium text-charcoal-text">
-                {latestApplication.contactEmail}
-              </span>
+              <span className="text-[#123524]/60">Contact Email: </span>
+              <span className="font-bold text-[#123524]">{latestApplication.contactEmail}</span>
             </div>
             <div>
-              <span className="text-light-on-surface-variant">Categories: </span>
-              <span className="font-medium text-charcoal-text">
+              <span className="text-[#123524]/60">Categories: </span>
+              <span className="font-bold text-[#123524]">
                 {latestApplication.hobbyCategories?.join(', ') || 'General'}
               </span>
             </div>
           </div>
         </section>
       ) : latestApplication?.status === 'rejected' ? (
-        /* Rejected Alert matching app-rejected */
         <section
           role="alert"
-          className="bg-light-surface-container border border-light-error rounded-xl p-6 sm:p-8 flex flex-col gap-4 shadow-sm"
+          className="bg-white border border-[#BA1A1A]/35 rounded-[32px] p-7 sm:p-10 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold">
               <XCircle className="w-4 h-4" aria-hidden="true" />
               <span>Application Not Approved</span>
             </span>
             {latestApplication.reviewedAt && (
-              <span className="text-body-sm text-light-on-surface-variant">
+              <span className="text-xs text-[#123524]/60">
                 Reviewed {formatDateTime(latestApplication.reviewedAt)}
               </span>
             )}
           </div>
-          <h2 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text">
-            Additional Details Needed
-          </h2>
-          <div className="p-4 rounded-lg bg-light-error-container text-light-on-error-container text-body-md">
+          <h2 className="font-display text-2xl font-bold text-[#123524]">Additional Details Needed</h2>
+          <div className="p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm">
             <strong>Moderator Note:</strong>{' '}
-            {latestApplication.rejectionReason || 'Please provide additional details before reapplying.'}
+            {latestApplication.rejectionReason ||
+              'Please provide additional details before reapplying.'}
           </div>
           {!showReapplyForm && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowReapplyForm(true)}
-                className="px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
-              >
-                Update &amp; Reapply
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowReapplyForm(true)}
+              className="px-5 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-bold cursor-pointer"
+            >
+              Update &amp; Reapply
+            </button>
           )}
         </section>
       ) : null}
 
-      {/* Application Form Card matching app-form */}
       {!isAlreadyOrganizer && !hasPending && showReapplyForm && (
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-5">
-          <div className="p-4 rounded-lg bg-light-surface border border-light-outline-variant flex flex-wrap items-center justify-between gap-4">
+        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10 space-y-6">
+          <div className="p-4 rounded-2xl bg-[#F8F5EE] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              {user?.profilePicture ? (
-                <img
-                  src={user.profilePicture}
-                  alt={user.fullName}
-                  className="w-10 h-10 rounded-full object-cover border border-emerald-primary shrink-0"
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary flex items-center justify-center font-bold shrink-0">
-                  {initials}
-                </div>
-              )}
+              <AvatarPhoto
+                src={user?.profilePicture}
+                name={user?.fullName || 'Member'}
+                sizeClass="w-10 h-10 text-xs"
+                fallbackBgClass="bg-[#123524] text-[#B5F261]"
+              />
               <div>
-                <p className="font-title text-title-md text-charcoal-text">
+                <p className="font-display text-sm font-bold text-[#123524]">
                   Applicant: {user?.fullName || 'Member'}
                 </p>
-                <p className="text-body-sm text-light-on-surface-variant">
+                <p className="text-xs text-[#123524]/65">
                   Verified Member · {user?.city || 'VibeMeet'}
                 </p>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
+            <span className="px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
               Member Verified
             </span>
           </div>
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Organization or Host Name *
               </span>
               <input
@@ -322,28 +293,26 @@ function BecomeOrganizerContent() {
                   setFormData((prev) => ({ ...prev, organizationName: e.target.value }))
                 }
                 placeholder="e.g., Cubbon Park Dawn Runners"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">Hosting City *</span>
+              <span className="text-xs font-semibold text-[#123524]">Hosting City *</span>
               <input
                 type="text"
                 required
                 minLength={2}
                 maxLength={100}
                 value={formData.hostingCity}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, hostingCity: e.target.value }))
-                }
+                onChange={(e) => setFormData((prev) => ({ ...prev, hostingCity: e.target.value }))}
                 placeholder="Mumbai"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">Contact Email *</span>
+              <span className="text-xs font-semibold text-[#123524]">Contact Email *</span>
               <input
                 type="email"
                 required
@@ -351,12 +320,12 @@ function BecomeOrganizerContent() {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, contactEmail: e.target.value }))
                 }
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">Contact Phone *</span>
+              <span className="text-xs font-semibold text-[#123524]">Contact Phone *</span>
               <input
                 type="tel"
                 required
@@ -367,12 +336,12 @@ function BecomeOrganizerContent() {
                   setFormData((prev) => ({ ...prev, contactPhone: e.target.value }))
                 }
                 placeholder="+91 98765 43210"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Website or Social Profile (Optional)
               </span>
               <input
@@ -382,12 +351,12 @@ function BecomeOrganizerContent() {
                   setFormData((prev) => ({ ...prev, websiteOrSocial: e.target.value }))
                 }
                 placeholder="https://instagram.com/yourclub"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
-            <div className="md:col-span-2 flex flex-col gap-2">
-              <span className="font-label text-label-md text-charcoal-text">
+            <div className="md:col-span-2 space-y-2">
+              <span className="text-xs font-semibold text-[#123524]">
                 Hobby Categories (up to 10)
               </span>
               <div className="flex flex-wrap gap-2">
@@ -398,10 +367,10 @@ function BecomeOrganizerContent() {
                       key={cat}
                       type="button"
                       onClick={() => toggleCategory(cat)}
-                      className={`px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                         selected
-                          ? 'bg-sage-secondary text-deep-emerald border border-emerald-primary'
-                          : 'bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:border-emerald-primary'
+                          ? 'bg-[#123524] text-[#F8F5EE]'
+                          : 'bg-[#F8F5EE] text-[#123524] border border-[#123524]/12 hover:bg-[#C6E9D1]/60'
                       }`}
                     >
                       {cat}
@@ -412,7 +381,7 @@ function BecomeOrganizerContent() {
             </div>
 
             <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Hosting Experience * (20–1500 chars)
               </span>
               <textarea
@@ -421,16 +390,14 @@ function BecomeOrganizerContent() {
                 minLength={20}
                 maxLength={1500}
                 value={formData.experience}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, experience: e.target.value }))
-                }
+                onChange={(e) => setFormData((prev) => ({ ...prev, experience: e.target.value }))}
                 placeholder="Describe past group activities, safety practices, or community events you have organized..."
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Why VibeMeet? * (20–1500 chars)
               </span>
               <textarea
@@ -441,21 +408,21 @@ function BecomeOrganizerContent() {
                 value={formData.reason}
                 onChange={(e) => setFormData((prev) => ({ ...prev, reason: e.target.value }))}
                 placeholder="What kind of welcoming, activity-first meetups do you want to host?"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
-            <div className="md:col-span-2 flex items-center justify-end gap-3 pt-3 border-t border-light-outline-variant">
+            <div className="md:col-span-2 flex items-center justify-end gap-3 pt-4 border-t border-[#123524]/10">
               <Link
                 href="/dashboard"
-                className="px-4 py-2.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md"
+                className="px-5 py-2.5 rounded-full border border-[#123524]/20 text-xs font-semibold text-[#123524]"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-60"
+                className="px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
               >
                 {submitting ? 'Submitting...' : 'Submit Application'}
               </button>
@@ -464,45 +431,43 @@ function BecomeOrganizerContent() {
         </section>
       )}
 
-      {/* Preserved Application History */}
-      <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+      {/* Application History */}
+      <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-7 space-y-4">
         <div className="flex items-center gap-2">
-          <History className="w-4 h-4 text-emerald-primary" aria-hidden="true" />
-          <h2 className="font-title text-title-md text-charcoal-text">
+          <History className="w-4 h-4 text-[#123524]" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-[#123524]">
             Application History ({applications.length})
           </h2>
         </div>
 
         {applications.length === 0 ? (
-          <p className="text-body-sm text-light-on-surface-variant">
+          <p className="text-sm text-[#123524]/65">
             You have not submitted any organizer applications yet.
           </p>
         ) : (
-          <div className="divide-y divide-light-outline-variant">
+          <div className="divide-y divide-[#123524]/10">
             {applications.map((app) => (
-              <div key={app._id} className="py-3.5 flex flex-col gap-1">
+              <div key={app._id} className="py-4 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-title text-title-md text-charcoal-text">
+                    <span className="font-display text-sm font-bold text-[#123524]">
                       {app.organizationName}
                     </span>
                     <StatusBadge value={app.status} />
                   </div>
-                  <span className="text-body-sm text-light-on-surface-variant">
-                    {formatDateTime(app.createdAt)}
-                  </span>
+                  <span className="text-xs text-[#123524]/60">{formatDateTime(app.createdAt)}</span>
                 </div>
-                <p className="text-body-sm text-light-on-surface-variant">
+                <p className="text-xs text-[#123524]/70">
                   City: {app.hostingCity} · Contact: {app.contactEmail}
                 </p>
                 {app.reviewedAt && (
-                  <p className="text-body-sm text-light-on-surface-variant">
+                  <p className="text-xs text-[#123524]/65">
                     Reviewed on {formatDateTime(app.reviewedAt)}
                     {app.reviewedBy?.fullName ? ` by ${app.reviewedBy.fullName}` : ''}
                   </p>
                 )}
                 {app.status === 'rejected' && app.rejectionReason && (
-                  <p className="text-body-sm text-light-on-error-container bg-light-error-container border border-light-error/30 rounded-md px-3 py-1.5 mt-1">
+                  <p className="text-xs text-[#991B1B] bg-[#FEE2E2] rounded-xl px-3 py-2 mt-1">
                     Rejection reason: {app.rejectionReason}
                   </p>
                 )}

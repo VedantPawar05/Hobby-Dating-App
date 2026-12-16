@@ -105,27 +105,27 @@ function OrganizerStudioContent() {
 
   if (!isAuthorized) {
     return (
-      <div className="max-w-lg mx-auto my-12 bg-light-surface-container border border-light-outline-variant rounded-xl p-8 text-center flex flex-col items-center gap-4 shadow-sm">
-        <div className="w-12 h-12 rounded-full bg-tertiary-95 text-tertiary-20 flex items-center justify-center">
-          <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+      <div className="max-w-lg mx-auto my-12 bg-white border border-[#123524]/12 rounded-[32px] p-10 text-center flex flex-col items-center gap-4">
+        <div className="w-14 h-14 rounded-3xl bg-[#FDE69A] text-[#123524] flex items-center justify-center">
+          <ShieldAlert className="w-7 h-7" aria-hidden="true" />
         </div>
-        <h1 className="font-headline text-headline-sm text-charcoal-text">
+        <h1 className="font-display text-2xl font-extrabold text-[#123524]">
           Organizer Access Required
         </h1>
-        <p className="text-body-md text-light-on-surface-variant">
+        <p className="text-sm text-[#123524]/75">
           Only approved community organizers or platform administrators can host and manage events.
           Submit an organizer application for admin review to unlock Organizer Studio.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <Link
             href="/become-organizer"
-            className="px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md"
+            className="px-5 py-2.5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold"
           >
             Apply to Become Organizer
           </Link>
           <Link
             href="/events"
-            className="px-4 py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md"
+            className="px-5 py-2.5 rounded-full border border-[#123524]/20 text-[#123524] hover:bg-[#F8F5EE] text-xs font-semibold"
           >
             Explore Activities
           </Link>
@@ -200,22 +200,22 @@ function OrganizerStudioContent() {
 
   const studioSidebarLinks = (
     <div className="flex flex-col gap-6 justify-between h-full">
-      <div className="flex flex-col gap-5">
+      <div className="space-y-5">
         <div>
-          <span className="font-headline text-title-md font-extrabold text-charcoal-text block leading-none">
-            ORGANIZER STUDIO
+          <span className="font-display text-base font-extrabold tracking-tight text-[#F8F5EE] block leading-none">
+            Organizer Studio
           </span>
-          <span className="text-label-sm text-light-primary">VibeMeet Host Workspace</span>
+          <span className="text-[11px] font-semibold text-[#B5F261]">VibeMeet Host Workspace</span>
         </div>
 
-        <nav aria-label="Organizer navigation" className="flex flex-col gap-1">
+        <nav aria-label="Organizer navigation" className="space-y-1.5">
           <button
             type="button"
             onClick={() => {
               setFilters((p) => ({ ...p, status: '', page: 1 }));
               setStudioDrawerOpen(false);
             }}
-            className="text-left px-3 py-2.5 rounded-md bg-sage-secondary text-deep-emerald font-label text-label-md inline-flex items-center gap-2.5"
+            className="w-full text-left px-3.5 py-2.5 rounded-2xl bg-[#B5F261] text-[#123524] font-bold text-xs inline-flex items-center gap-2.5 cursor-pointer"
           >
             <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
             <span>Dashboard &amp; Events</span>
@@ -227,7 +227,7 @@ function OrganizerStudioContent() {
               setStudioDrawerOpen(false);
               setFormModal({ open: true, event: null });
             }}
-            className="text-left px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5"
+            className="w-full text-left px-3.5 py-2.5 rounded-2xl text-[#F8F5EE]/85 hover:bg-white/10 hover:text-white font-semibold text-xs inline-flex items-center gap-2.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Create Event</span>
@@ -237,7 +237,7 @@ function OrganizerStudioContent() {
             <Link
               href={`/organizer/events/${firstManageableEvent._id}`}
               onClick={() => setStudioDrawerOpen(false)}
-              className="px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface font-label text-label-md inline-flex items-center gap-2.5"
+              className="w-full px-3.5 py-2.5 rounded-2xl text-[#F8F5EE]/85 hover:bg-white/10 hover:text-white font-semibold text-xs inline-flex items-center gap-2.5"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
               <span>Attendees &amp; QR Check-In</span>
@@ -246,17 +246,17 @@ function OrganizerStudioContent() {
         </nav>
       </div>
 
-      <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-2">
+      <div className="pt-4 border-t border-white/15 space-y-2">
         <Link
           href="/become-organizer"
-          className="px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface text-label-md inline-flex items-center gap-2"
+          className="px-3.5 py-2 rounded-2xl text-[#F8F5EE]/80 hover:bg-white/10 text-xs inline-flex items-center gap-2 w-full"
         >
-          <ShieldCheck className="w-4 h-4 text-emerald-primary" aria-hidden="true" />
+          <ShieldCheck className="w-4 h-4 text-[#B5F261]" aria-hidden="true" />
           <span>Host Status: Approved</span>
         </Link>
         <Link
           href="/dashboard"
-          className="px-3 py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary text-label-md text-center"
+          className="block px-3.5 py-2.5 rounded-2xl border border-white/20 text-[#F8F5EE] hover:bg-white/10 text-xs font-semibold text-center"
         >
           Switch to Member Hub
         </Link>
@@ -265,22 +265,22 @@ function OrganizerStudioContent() {
   );
 
   return (
-    <div className="flex flex-col md:flex-row gap-gutter-lg pb-12">
-      {/* Desktop Studio Sidebar matching OrganizerDashboardDesktop */}
-      <aside className="hidden md:flex w-60 shrink-0 bg-light-surface-container border border-light-outline-variant rounded-xl p-5 flex-col justify-between self-start">
+    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 pb-4 items-start">
+      {/* Desktop Sticky Forest Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 sticky top-24 bg-[#123524] text-[#F8F5EE] rounded-3xl p-5 flex-col justify-between">
         {studioSidebarLinks}
       </aside>
 
       {/* Mobile Drawer */}
       {studioDrawerOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-charcoal-text/50 flex">
-          <div className="w-72 bg-light-surface-container border-r border-light-outline-variant min-h-full p-5 flex flex-col justify-between">
+        <div className="lg:hidden fixed inset-0 z-50 bg-[#0D261A]/65 flex">
+          <div className="w-72 bg-[#123524] text-[#F8F5EE] min-h-full p-6 flex flex-col justify-between">
             <div className="flex justify-end mb-2">
               <button
                 type="button"
                 onClick={() => setStudioDrawerOpen(false)}
                 aria-label="Close organizer menu"
-                className="w-8 h-8 rounded border border-light-outline-variant flex items-center justify-center"
+                className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -291,41 +291,44 @@ function OrganizerStudioContent() {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col gap-5 sm:gap-6">
+      <div className="flex-1 min-w-0 w-full space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setStudioDrawerOpen(true)}
               aria-label="Open organizer menu"
-              className="md:hidden w-9 h-9 rounded-md border border-light-outline-variant bg-light-surface-container flex items-center justify-center text-charcoal-text"
+              className="lg:hidden w-10 h-10 rounded-full border border-[#123524]/15 bg-white flex items-center justify-center text-[#123524] cursor-pointer"
             >
               <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
             <div>
-              <div className="hidden md:block mb-1">
+              <div className="hidden lg:block mb-1">
                 <BackButton fallbackHref="/dashboard" label="Member Hub" />
               </div>
-              <h1 className="font-headline text-headline-md sm:text-headline-lg text-charcoal-text">
-                Organizer Dashboard
+              <p className="text-xs font-bold uppercase tracking-wider text-[#123524]/60">
+                Host Operations
+              </p>
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524]">
+                Organizer Overview
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {firstManageableEvent && (
               <Link
                 href={`/organizer/events/${firstManageableEvent._id}`}
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md"
+                className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-[#123524]/20 bg-white text-[#123524] hover:bg-[#F8F5EE] text-xs font-bold"
               >
                 <QrCode className="w-4 h-4" aria-hidden="true" />
-                <span>QR Check-In</span>
+                <span>QR Scanner</span>
               </Link>
             )}
             <button
               type="button"
               onClick={() => setFormModal({ open: true, event: null })}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md transition-colors"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Create Event</span>
@@ -333,85 +336,52 @@ function OrganizerStudioContent() {
           </div>
         </div>
 
-        {/* Metrics Row matching OrganizerDashboardDesktop & Mobile */}
-        <section
-          aria-label="Event summary metrics"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
-        >
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 sm:p-5">
-            <span className="text-label-sm sm:text-label-md text-light-on-surface-variant">
-              Total Events
-            </span>
-            <p className="font-headline text-headline-lg text-charcoal-text mt-1 tabular-nums">
-              {stats.total ?? 0}
-            </p>
-            <span className="text-body-sm text-light-on-surface-variant">All-time hosted</span>
-          </div>
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 sm:p-5">
-            <span className="text-label-sm sm:text-label-md text-light-on-surface-variant">
-              Published
-            </span>
-            <p className="font-headline text-headline-lg text-light-primary mt-1 tabular-nums">
+        {/* KPI Row matching AI Studio OrganizerOverviewPage */}
+        <section aria-label="Event summary metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-[#123524] text-[#F8F5EE] rounded-3xl p-5">
+            <span className="text-xs text-[#F8F5EE]/70">Published Events</span>
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#B5F261] mt-1.5 tabular-nums">
               {stats.published ?? 0}
             </p>
-            <span className="text-body-sm text-light-on-surface-variant">Live in Explore</span>
-          </div>
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 sm:p-5">
-            <span className="text-label-sm sm:text-label-md text-light-on-surface-variant">
-              Pending / Draft
+            <span className="text-xs text-[#F8F5EE]/65 mt-1 block tabular-nums">
+              {stats.total ?? 0} total hosted
             </span>
-            <p className="font-headline text-headline-lg text-tertiary-20 mt-1 tabular-nums">
-              {(stats.pending || 0) + (stats.draft || 0)}
-            </p>
-            <span className="text-body-sm text-light-on-surface-variant">In moderation</span>
           </div>
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 sm:p-5">
-            <span className="text-label-sm sm:text-label-md text-light-on-surface-variant">
-              Total Attendees
-            </span>
-            <p className="font-headline text-headline-lg text-charcoal-text mt-1 tabular-nums">
+
+          <div className="bg-white border border-[#123524]/12 rounded-3xl p-5">
+            <span className="text-xs text-[#123524]/65">Total Attendees</span>
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524] mt-1.5 tabular-nums">
               {stats.totalBooked ?? 0}
             </p>
-            <span className="text-body-sm text-light-on-surface-variant">
+            <span className="text-xs text-[#123524]/60 mt-1 block tabular-nums">
               {stats.completed ?? 0} completed events
             </span>
           </div>
-        </section>
 
-        {/* Quick Actions Banner */}
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="font-title text-title-md text-charcoal-text">Quick Actions</h2>
-            <p className="text-body-sm text-light-on-surface-variant">
-              Events created here enter admin moderation before going live.
+          <div className="bg-[#FDE69A] rounded-3xl p-5">
+            <span className="text-xs text-[#123524]/75">Pending / Draft</span>
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524] mt-1.5 tabular-nums">
+              {(stats.pending || 0) + (stats.draft || 0)}
             </p>
+            <span className="text-xs text-[#123524]/70 mt-1 block">Awaiting admin review</span>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={() => setFormModal({ open: true, event: null })}
-              className="px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md"
-            >
-              New Event Draft
-            </button>
-            {firstManageableEvent && (
-              <Link
-                href={`/organizer/events/${firstManageableEvent._id}`}
-                className="px-4 py-2 rounded-md bg-sage-secondary text-deep-emerald hover:bg-secondary-90 font-label text-label-md"
-              >
-                Launch Scanner
-              </Link>
-            )}
+
+          <div className="bg-[#C6E9D1] rounded-3xl p-5">
+            <span className="text-xs text-[#123524]/75">Completed</span>
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524] mt-1.5 tabular-nums">
+              {stats.completed ?? 0}
+            </p>
+            <span className="text-xs text-[#123524]/70 mt-1 block">Past community meetups</span>
           </div>
         </section>
 
         {feedback.message && (
           <div
             role="status"
-            className={`p-3.5 rounded-lg text-body-md flex flex-wrap items-center justify-between gap-3 border ${
+            className={`p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-3 ${
               feedback.type === 'success'
-                ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
-                : 'bg-light-error-container border-light-error/40 text-light-on-error-container'
+                ? 'bg-[#C6E9D1] text-[#123524]'
+                : 'bg-[#FEE2E2] text-[#991B1B]'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -426,7 +396,7 @@ function OrganizerStudioContent() {
             {feedback.showAdminApprovalLink && user?.role === 'admin' && (
               <Link
                 href="/admin/events?status=pending"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-deep-emerald text-light-on-primary hover:bg-emerald-primary font-label text-label-sm transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-bold transition-colors shrink-0"
               >
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Review &amp; Approve in Admin Console</span>
@@ -435,8 +405,8 @@ function OrganizerStudioContent() {
           </div>
         )}
 
-        {/* Event Management Search & Filter Tabs matching EventManagementDesktop */}
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+        {/* Filter Bar */}
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -446,7 +416,7 @@ function OrganizerStudioContent() {
           >
             <div className="relative flex-1 flex items-center">
               <Search
-                className="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none"
+                className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -454,12 +424,12 @@ function OrganizerStudioContent() {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search your events..."
-                className="w-full rounded border border-light-outline bg-light-surface-container pl-9 pr-3 py-2 text-body-sm text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                className="w-full rounded-2xl bg-[#F8F5EE] border border-[#123524]/12 pl-10 pr-3.5 py-2.5 text-xs text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </div>
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-md bg-sage-secondary text-deep-emerald font-label text-label-sm hover:bg-secondary-90"
+              className="px-4 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-bold hover:bg-[#1C4D35] cursor-pointer"
             >
               Search
             </button>
@@ -471,10 +441,10 @@ function OrganizerStudioContent() {
                 key={tab.value || 'all'}
                 type="button"
                 onClick={() => setFilters((prev) => ({ ...prev, status: tab.value, page: 1 }))}
-                className={`px-3 py-1.5 rounded-full sm:rounded-md font-label text-label-sm transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   filters.status === tab.value
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'border border-light-outline-variant text-light-on-surface-variant hover:bg-sage-secondary'
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'bg-[#F8F5EE] text-[#123524]/75 hover:bg-[#C6E9D1]/60'
                 }`}
               >
                 {tab.label}
@@ -497,7 +467,7 @@ function OrganizerStudioContent() {
             onAction={() => setFormModal({ open: true, event: null })}
           />
         ) : (
-          <section className="bg-light-surface-container border border-light-outline-variant rounded-xl overflow-hidden shadow-sm divide-y divide-light-outline-variant">
+          <section className="bg-white border border-[#123524]/12 rounded-3xl overflow-hidden divide-y divide-[#123524]/10">
             {events.map((ev) => {
               const isMutable = !['cancelled', 'completed'].includes(ev.status);
               const hasStarted = new Date(ev.startDateTime) <= new Date();
@@ -505,28 +475,28 @@ function OrganizerStudioContent() {
               return (
                 <article
                   key={ev._id}
-                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-light-surface/60 transition-colors"
+                  className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#F8F5EE]/50 transition-colors"
                 >
-                  <div className="flex flex-col gap-1 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge
                         value={ev.status}
                         label={ev.status === 'pending' ? 'Pending Approval' : undefined}
                       />
-                      <span className="text-label-sm text-light-on-surface-variant">
+                      <span className="text-xs text-[#123524]/65">
                         {ev.category} · {ev.location?.city}
                       </span>
-                      <span className="text-label-sm font-semibold text-deep-emerald">
+                      <span className="text-xs font-bold text-[#123524] tabular-nums">
                         {formatPrice(ev.price)}
                       </span>
                     </div>
-                    <h3 className="font-title text-title-md text-charcoal-text truncate">
+                    <h3 className="font-display text-base font-bold text-[#123524] truncate">
                       {ev.title}
                     </h3>
-                    <p className="text-body-sm text-light-on-surface-variant flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span>{formatDateTime(ev.startDateTime)}</span>
-                      <span className="inline-flex items-center font-medium text-charcoal-text">
-                        <Users className="w-3.5 h-3.5 mr-1 text-emerald-primary" />
+                    <p className="text-xs text-[#123524]/70 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="tabular-nums">{formatDateTime(ev.startDateTime)}</span>
+                      <span className="inline-flex items-center font-semibold text-[#123524] tabular-nums">
+                        <Users className="w-3.5 h-3.5 mr-1" />
                         {ev.bookedCount ?? 0} / {ev.capacity} booked
                       </span>
                     </p>
@@ -535,24 +505,24 @@ function OrganizerStudioContent() {
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Link
                       href={`/events/${ev._id}`}
-                      className="px-3 py-1.5 rounded border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-sm"
+                      className="px-3.5 py-1.5 rounded-full border border-[#123524]/15 text-[#123524] hover:bg-[#F8F5EE] text-xs font-semibold"
                     >
                       View
                     </Link>
 
                     <Link
                       href={`/organizer/events/${ev._id}`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-sage-secondary text-deep-emerald hover:bg-secondary-90 font-label text-label-sm"
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#C6E9D1] text-[#123524] hover:bg-[#B2DFC1] text-xs font-bold"
                     >
                       <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Attendees &amp; Check-In</span>
+                      <span>Manage &amp; Scan</span>
                     </Link>
 
                     {isMutable && !hasStarted && (
                       <button
                         type="button"
                         onClick={() => setFormModal({ open: true, event: ev })}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-sm"
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#123524]/15 text-[#123524] hover:bg-[#F8F5EE] text-xs font-semibold cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Edit</span>
@@ -570,7 +540,7 @@ function OrganizerStudioContent() {
                             submitting: false,
                           })
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-sm"
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold cursor-pointer"
                       >
                         <Send className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Submit</span>
@@ -588,7 +558,7 @@ function OrganizerStudioContent() {
                             submitting: false,
                           })
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-error text-light-error hover:bg-light-error-container font-label text-label-sm"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#991B1B] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] text-xs font-bold cursor-pointer"
                       >
                         <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Cancel</span>
@@ -606,7 +576,7 @@ function OrganizerStudioContent() {
                             submitting: false,
                           })
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-error text-light-error hover:bg-light-error-container font-label text-label-sm"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#991B1B] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] text-xs font-bold cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Delete</span>

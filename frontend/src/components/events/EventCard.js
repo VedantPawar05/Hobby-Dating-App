@@ -2,7 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, Clock, QrCode } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Lock,
+  MapPin,
+  QrCode,
+  ShieldCheck,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext.js';
+import Modal from '../common/Modal.js';
 import { formatDateTime, formatPrice, getAvailableSlots } from '../../utils/formatters.js';
 import { getCategoryFallbackImage } from '../../constants/media.js';
 
@@ -21,7 +32,7 @@ const CATEGORY_GRADIENTS = {
 
 export function EventCard({
   event,
-  imageHeightClass = 'h-40 sm:h-44',
+  imageHeightClass = 'h-48',
   booking = null,
   currentUserId = null,
   isPast = false,
@@ -29,6 +40,9 @@ export function EventCard({
   onLeave = null,
   actionBusy = false,
 }) {
+  const router = useRouter();
+  const { isAuthenticated, loading: authLoading } = useAuth();
+
   const {
     _id,
     title,
@@ -37,15 +51,18 @@ export function EventCard({
     location,
     startDateTime,
     endDateTime,
-    capacity,
+    capacity = 0,
     bookedCount = 0,
     price = 0,
+    priceLabel,
+    isPreview = false,
     status,
     organizer,
   } = event;
 
   const [useFallback, setUseFallback] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
 
   useEffect(() => {
     setUseFallback(false);
@@ -53,13 +70,16 @@ export function EventCard({
   }, [coverImage, category]);
 
   const availableSlots = getAvailableSlots(bookedCount, capacity);
+  const fillPercent = capacity > 0 ? Math.min(100, Math.round((bookedCount / capacity) * 100)) : 0;
   const isSoldOut = capacity > 0 && availableSlots === 0;
-  const isLowAvailability = !isSoldOut && availableSlots <= 5;
+  const isAlmostFull = !isSoldOut && availableSlots > 0 && availableSlots <= 3;
   const bgGradient = CATEGORY_GRADIENTS[category] || CATEGORY_GRADIENTS.Other;
   const fallbackSrc = getCategoryFallbackImage(category);
   const activeSrc = coverImage && !useFallback ? coverImage : fallbackSrc;
 
   const organizerId = organizer?._id || organizer;
+  const organizerName = organizer?.fullName || 'Verified Host';
+  const organizerInitial = organizerName.charAt(0).toUpperCase();
   const isOwner = Boolean(currentUserId && organizerId && String(organizerId) === String(currentUserId));
   const isConfirmedBooking = booking?.status === 'confirmed';
   const isPendingPayment = booking?.status === 'pending_payment';
@@ -78,186 +98,324 @@ export function EventCard({
     onLeave && booking && (isConfirmedBooking || isPendingPayment) && !hasCheckedIn && !hasStarted && !hasEnded
   );
 
+  const requireGuestLogin = (!authLoading && !isAuthenticated) || Boolean(isPreview);
+  const displayPrice = priceLabel || formatPrice(price);
+
+  const handleCardNavigation = (e) => {
+    if (requireGuestLogin) {
+      e.preventDefault();
+      setLoginPromptOpen(true);
+    }
+  };
+
   return (
-    <article className="group flex flex-col bg-light-surface-container border border-light-outline-variant hover:border-light-outline rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all h-full">
-      <Link href={`/events/${_id}`} className="flex flex-col flex-1 min-w-0">
-        {/* Cover Visual */}
-        <div className={`relative ${imageHeightClass} overflow-hidden bg-sage-secondary shrink-0`}>
-          {!fallbackFailed ? (
-            <img
-              src={activeSrc}
-              alt={title}
-              onError={() => {
-                if (coverImage && !useFallback) {
-                  setUseFallback(true);
-                } else {
-                  setFallbackFailed(true);
-                }
-              }}
-              className="w-full h-full object-cover object-center"
-            />
-          ) : (
-            <div
-              className={`w-full h-full bg-gradient-to-br ${bgGradient} flex items-end p-4 text-white relative`}
-            >
-              <span className="text-2xl opacity-20 font-black absolute top-3 right-4 uppercase tracking-widest select-none">
-                {category}
+    <>
+      <article className="group bg-white rounded-3xl border border-[#123524]/12 overflow-hidden flex flex-col justify-between transition-all duration-200 hover:border-[#123524]/30 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(18,53,36,0.08)] h-full">
+        <Link
+          href={`/events/${_id}`}
+          onClick={handleCardNavigation}
+          className="flex flex-col flex-1 min-w-0"
+        >
+          {/* Media Header */}
+          <div className={`relative ${imageHeightClass} w-full overflow-hidden bg-[#123524]/10 shrink-0`}>
+            {!fallbackFailed ? (
+              <img
+                src={activeSrc}
+                alt={title}
+                onError={() => {
+                  if (coverImage && !useFallback) {
+                    setUseFallback(true);
+                  } else {
+                    setFallbackFailed(true);
+                  }
+                }}
+                className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            ) : (
+              <div
+                className={`w-full h-full bg-gradient-to-br ${bgGradient} flex items-end p-4 text-white relative`}
+              >
+                <span className="text-2xl opacity-20 font-black absolute top-3 right-4 uppercase tracking-widest select-none">
+                  {category}
+                </span>
+              </div>
+            )}
+
+            {/* Top-left Category Pill */}
+            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#F8F5EE]/95 text-[#123524] text-xs font-semibold">
+              {category}
+            </span>
+
+            {/* Top-right Price & Status Pills */}
+            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+              {isConfirmedBooking ? (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
+                  <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                  {hasCheckedIn ? 'Checked In' : 'Joined'}
+                </span>
+              ) : isPendingPayment ? (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
+                  <Clock className="w-3 h-3" aria-hidden="true" />
+                  Payment Hold
+                </span>
+              ) : hasEnded ? (
+                <span className="px-3 py-1 rounded-full bg-[#F8F5EE]/95 text-[#123524]/70 text-xs font-bold">
+                  Completed
+                </span>
+              ) : null}
+
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold tabular-nums ${
+                  Number(price) === 0
+                    ? 'bg-[#B5F261] text-[#123524]'
+                    : 'bg-white/95 text-[#123524]'
+                }`}
+              >
+                {displayPrice}
               </span>
             </div>
-          )}
-
-          {/* Top-left category pill */}
-          <span className="absolute top-3 left-3 px-2.5 py-0.5 sm:py-1 rounded-full bg-light-surface-container text-charcoal-text font-label text-label-sm">
-            {category}
-          </span>
-
-          {/* Top-right status / scarcity & price pills */}
-          <div className="absolute top-3 right-3 flex items-center gap-1.5">
-            {isConfirmedBooking ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full bg-primary-95 text-deep-emerald font-label text-label-sm border border-emerald-primary/30">
-                <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                {hasCheckedIn ? 'Checked In' : 'Joined'}
-              </span>
-            ) : isPendingPayment ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm border border-warm-amber/50">
-                <Clock className="w-3 h-3" aria-hidden="true" />
-                Payment Pending
-              </span>
-            ) : hasEnded ? (
-              <span className="px-2.5 py-0.5 sm:py-1 rounded-full bg-light-surface text-light-on-surface-variant font-label text-label-sm">
-                Completed
-              </span>
-            ) : isSoldOut ? (
-              <span className="px-2.5 py-0.5 sm:py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">
-                Full
-              </span>
-            ) : isLowAvailability ? (
-              <span className="px-2.5 py-0.5 sm:py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm">
-                {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} left
-              </span>
-            ) : null}
-
-            <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
-              {formatPrice(price)}
-            </span>
-          </div>
-        </div>
-
-        {/* Card Body matching Stitch Explore & Homepage EventCard */}
-        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-          <div>
-            <h3 className="font-title text-title-md sm:text-title-lg text-charcoal-text group-hover:text-light-primary transition-colors line-clamp-1">
-              {title}
-            </h3>
-            <p className="font-body text-body-sm text-light-on-surface-variant mt-1 sm:mt-1.5 truncate">
-              {formatDateTime(startDateTime)}
-              {location?.city ? ` · ${location.city}` : ''}
-              {location?.address ? `, ${location.address}` : ''}
-            </p>
           </div>
 
-          <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-light-outline-variant">
-            <span className="font-body text-body-sm text-charcoal-text font-medium tabular-nums">
-              {bookedCount} of {capacity} spots filled
-            </span>
-            <span className="sm:hidden px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
-              {formatPrice(price)}
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 font-label text-label-md text-light-primary group-hover:underline">
-              <span>View Details</span>
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </span>
-          </div>
-        </div>
-      </Link>
+          {/* Body Content matching AI Studio EventCard */}
+          <div className="p-5 flex-1 flex flex-col justify-between gap-3.5">
+            <div className="space-y-1.5">
+              <h3 className="font-display text-lg font-bold text-[#123524] leading-snug line-clamp-2 group-hover:underline decoration-[#123524]/30 underline-offset-4">
+                {title}
+              </h3>
 
-      {showMemberControls && (
-        <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-2 bg-light-surface/40">
-          {isConfirmedBooking ? (
-            <>
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sage-secondary text-deep-emerald hover:bg-secondary-90 font-label text-label-sm transition-colors"
-                >
-                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>QR Pass</span>
-                </Link>
-                {hasEnded && hasCheckedIn && (
-                  <Link
-                    href={`/events/${_id}#feedback`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary-95 text-deep-emerald border border-emerald-primary/30 hover:bg-sage-secondary font-label text-label-sm transition-colors"
-                  >
-                    <span>Share Feedback</span>
-                  </Link>
-                )}
+              <p className="text-xs text-[#123524]/75 inline-flex items-center gap-1.5 tabular-nums">
+                <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{formatDateTime(startDateTime)}</span>
+              </p>
+
+              {(location?.address || location?.city) && (
+                <p className="text-xs text-[#123524]/65 flex items-center gap-1.5 truncate">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {location?.address ? `${location.address}, ` : ''}
+                    {location?.city || ''}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              {/* Capacity Row & Progress Bar */}
+              <div>
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  {isSoldOut ? (
+                    <span className="font-bold text-[#991B1B]">Event Full</span>
+                  ) : isAlmostFull ? (
+                    <span className="font-bold text-[#B45309] tabular-nums">
+                      {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} left
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-[#123524] tabular-nums">
+                      {bookedCount} of {capacity || '∞'} spots filled
+                    </span>
+                  )}
+
+                  {isAlmostFull && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F7BA89]/45 text-[#123524] text-[11px] font-bold">
+                      Almost full
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#F8F5EE] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      isAlmostFull || isSoldOut ? 'bg-[#F7BA89]' : 'bg-[#123524]'
+                    }`}
+                    style={{ width: `${fillPercent}%` }}
+                  />
+                </div>
               </div>
-              {canLeave ? (
+
+              {/* Host Row */}
+              <div className="pt-2 border-t border-[#123524]/10 flex items-center gap-2 text-xs text-[#123524]/75">
+                <span className="w-6 h-6 rounded-full bg-[#123524] text-[#B5F261] text-[10px] font-bold flex items-center justify-center shrink-0">
+                  {organizerInitial}
+                </span>
+                <span className="truncate font-medium">Hosted by {organizerName}</span>
+                <ShieldCheck className="w-3.5 h-3.5 text-[#123524]/60 shrink-0" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+        </Link>
+
+        {/* Footer CTA / Member Controls */}
+        {showMemberControls ? (
+          <div className="px-6 pb-5 pt-3 border-t border-[#123524]/10 bg-[#F8F5EE]/50 flex flex-wrap items-center justify-between gap-2">
+            {isConfirmedBooking ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#C6E9D1] text-[#123524] hover:bg-[#B2DFC1] text-xs font-bold transition-colors"
+                  >
+                    <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>QR Pass</span>
+                  </Link>
+                  {hasEnded && hasCheckedIn && (
+                    <Link
+                      href={`/events/${_id}#feedback`}
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold transition-colors"
+                    >
+                      <span>Share Feedback</span>
+                    </Link>
+                  )}
+                </div>
+                {canLeave ? (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => onLeave(booking, event)}
+                    className="px-3.5 py-2 rounded-full text-[#991B1B] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {actionBusy ? 'Leaving...' : 'Leave Event'}
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-medium text-[#123524]/60">
+                    {hasCheckedIn ? 'Checked in' : hasEnded ? 'Past meetup' : 'Started'}
+                  </span>
+                )}
+              </>
+            ) : isPendingPayment ? (
+              <>
+                <Link
+                  href={`/events/${_id}`}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold"
+                >
+                  Payment Pending
+                </Link>
+                {canLeave && (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => onLeave(booking, event)}
+                    className="px-3.5 py-2 rounded-full text-[#991B1B] bg-[#FEE2E2]/70 hover:bg-[#FEE2E2] text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {actionBusy ? 'Cancelling...' : 'Cancel Hold'}
+                  </button>
+                )}
+              </>
+            ) : canJoin ? (
+              <>
+                <Link
+                  href={`/events/${_id}`}
+                  onClick={handleCardNavigation}
+                  className="text-xs font-bold text-[#123524] hover:underline"
+                >
+                  Details
+                </Link>
                 <button
                   type="button"
                   disabled={actionBusy}
-                  onClick={() => onLeave(booking, event)}
-                  className="px-3 py-1.5 rounded-md text-light-error hover:bg-light-error-container font-label text-label-sm disabled:opacity-50 transition-colors"
+                  onClick={() => onJoin(event)}
+                  className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  {actionBusy ? 'Leaving...' : 'Leave Event'}
+                  {actionBusy ? 'Joining...' : Number(price) > 0 ? 'Reserve Spot' : 'Join Event'}
                 </button>
-              ) : (
-                <span className="text-[11px] text-light-on-surface-variant">
-                  {hasCheckedIn ? 'Checked in' : hasEnded ? 'Past meetup' : 'Started'}
-                </span>
-              )}
-            </>
-          ) : isPendingPayment ? (
-            <>
+              </>
+            ) : isOwner ? (
+              <Link
+                href={`/organizer/events/${_id}`}
+                className="w-full py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold text-center transition-colors"
+              >
+                Manage Host Event
+              </Link>
+            ) : (
               <Link
                 href={`/events/${_id}`}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-tertiary-95 text-tertiary-20 border border-warm-amber/50 font-label text-label-sm"
+                onClick={handleCardNavigation}
+                className="w-full py-2.5 rounded-full border border-[#123524]/20 text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] text-xs font-bold text-center transition-colors"
               >
-                Payment Pending
+                {hasEnded ? 'View Recap' : isSoldOut ? 'Sold Out · Details' : 'View Details'}
               </Link>
-              {canLeave && (
-                <button
-                  type="button"
-                  disabled={actionBusy}
-                  onClick={() => onLeave(booking, event)}
-                  className="px-3 py-1.5 rounded-md text-light-error hover:bg-light-error-container font-label text-label-sm disabled:opacity-50 transition-colors"
-                >
-                  {actionBusy ? 'Cancelling...' : 'Cancel Hold'}
-                </button>
-              )}
-            </>
-          ) : canJoin ? (
-            <>
-              <span className="text-xs text-deep-emerald font-medium tabular-nums">
-                {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} available
-              </span>
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={() => onJoin(event)}
-                className="px-3.5 py-1.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-sm disabled:opacity-50 transition-colors"
-              >
-                {actionBusy ? 'Joining...' : Number(price) > 0 ? 'Reserve Spot' : 'Join Event'}
-              </button>
-            </>
-          ) : isOwner ? (
+            )}
+          </div>
+        ) : (
+          <div className="px-5 pb-5">
             <Link
-              href={`/organizer/events/${_id}`}
-              className="text-xs font-semibold text-light-primary hover:underline"
+              href={isPreview ? '/events?nearMe=true' : `/events/${_id}`}
+              onClick={handleCardNavigation}
+              className="block w-full py-2.5 px-4 rounded-full text-xs font-bold text-center transition-colors bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35]"
             >
-              Manage Host Event
+              View Details
             </Link>
-          ) : (
-            <Link
-              href={`/events/${_id}`}
-              className="text-xs font-medium text-light-on-surface-variant hover:text-charcoal-text"
-            >
-              {hasEnded ? 'View Recap' : isSoldOut ? 'Sold Out · Details' : 'View Event'}
-            </Link>
-          )}
+          </div>
+        )}
+      </article>
+
+      {/* Guest Click Login Prompt Modal */}
+      <GuestEventLoginModal
+        isOpen={loginPromptOpen}
+        onClose={() => setLoginPromptOpen(false)}
+        event={event}
+      />
+    </>
+  );
+}
+
+export function GuestEventLoginModal({ isOpen, onClose, event }) {
+  const router = useRouter();
+  if (!event) return null;
+
+  const displayPrice = event.priceLabel || formatPrice(event.price);
+  const postAuthTarget = event.isPreview ? '/events?nearMe=true' : `/events/${event._id}`;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Sign in to view events near you"
+      maxWidth="max-w-md"
+    >
+      <div className="space-y-5">
+        <div className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 p-4 space-y-1.5">
+          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-[11px] font-bold">
+            {event.category || 'Activity'} · {displayPrice}
+          </span>
+          <h4 className="font-display text-base font-bold text-[#123524]">{event.title}</h4>
+          <p className="text-xs text-[#123524]/70">
+            {formatDateTime(event.startDateTime)}
+            {event.location?.city ? ` · ${event.location.city}` : ''}
+          </p>
         </div>
-      )}
-    </article>
+
+        <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#123524]/80 leading-relaxed">
+          <Lock className="w-4 h-4 text-[#123524] shrink-0 mt-0.5" aria-hidden="true" />
+          <p>
+            {event.isPreview
+              ? 'Please log in or create a free VibeMeet account to discover real upcoming events near you, view full venue details, and reserve a spot.'
+              : 'Please log in or create a free VibeMeet account to inspect full venue details, host profiles, and reserve your spot.'}
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              router.push(`/login?redirect=${encodeURIComponent(postAuthTarget)}`);
+            }}
+            className="flex-1 py-3 px-5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold transition-colors cursor-pointer"
+          >
+            Log In to Continue
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              router.push('/register');
+            }}
+            className="flex-1 py-3 px-5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Join Free
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

@@ -31,43 +31,40 @@ export default function ForgotPasswordPage() {
       setSubmitted(true);
     } catch (err) {
       setSubmitted(false);
-      setErrorMessage(err?.message || 'Unable to process reset request right now. Please try again.');
+      setErrorMessage(
+        err?.message || 'Unable to process reset request right now. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between p-gutter-md sm:p-gutter-lg bg-light-surface">
-      <div className="max-w-5xl w-full mx-auto">
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F8F5EE] px-4 sm:px-6 py-8 sm:py-12">
+      <div className="max-w-lg mx-auto space-y-6">
         <BackButton fallbackHref="/login" label="Back to Sign In" />
-      </div>
 
-      <div className="w-full max-w-md mx-auto my-auto py-4">
-        <div className="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 sm:p-gutter-xl shadow-sm flex flex-col gap-5 sm:gap-gutter-lg">
-          <div className="flex flex-col items-center text-center gap-2 sm:gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center">
-              <KeyRound className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+        <div className="bg-white rounded-[32px] border border-[#123524]/12 p-7 sm:p-10 space-y-6 shadow-sm">
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-center justify-center">
+              <KeyRound className="w-6 h-6" aria-hidden="true" />
             </div>
-            <h1 className="font-headline text-headline-md text-charcoal-text">
-              <span className="sm:hidden">Forgot Password?</span>
-              <span className="hidden sm:inline">Forgot Your Password?</span>
+            <h1 className="font-display text-3xl font-extrabold text-[#123524]">
+              Forgot your password?
             </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-              <span className="sm:hidden">Enter your email to receive a password reset link.</span>
-              <span className="hidden sm:inline">
-                Enter the email associated with your VibeMeet account and we will send a reset link.
-              </span>
+            <p className="text-sm text-[#123524]/70 leading-relaxed">
+              Enter the email associated with your VibeMeet account and we will send a password reset
+              link.
             </p>
           </div>
 
           {submitted && (
             <div
               role="status"
-              className="flex items-start gap-3 px-4 py-3 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#C6E9D1] text-[#123524] text-sm font-medium"
             >
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <span className="font-body text-body-sm">
+              <span>
                 If an account exists for that email, a password reset link is on its way.
               </span>
             </div>
@@ -76,16 +73,21 @@ export default function ForgotPasswordPage() {
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-start gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm font-medium"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <span className="font-body text-body-sm">{errorMessage}</span>
+              <span>{errorMessage}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 sm:gap-gutter-md">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">Email</span>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div>
+              <label
+                htmlFor="fp-email"
+                className="block text-xs font-semibold text-[#123524] mb-1.5"
+              >
+                Account Email Address
+              </label>
               <input
                 id="fp-email"
                 type="email"
@@ -97,36 +99,30 @@ export default function ForgotPasswordPage() {
                   setEmail(e.target.value);
                   if (errorMessage) setErrorMessage('');
                 }}
-                className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
-            </label>
+            </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-75 disabled:cursor-not-allowed"
+              className="w-full py-3.5 px-6 rounded-full bg-[#123524] text-[#F8F5EE] font-bold text-sm hover:bg-[#1C4D35] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               <span>{loading ? 'Sending...' : 'Send Reset Link'}</span>
             </button>
           </form>
 
-          <p className="text-center font-body text-body-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">
+          <p className="text-center text-xs sm:text-sm text-[#123524]/70 pt-4 border-t border-[#123524]/10">
             Remembered your password?{' '}
-            <Link href="/login" className="text-light-primary font-semibold hover:underline">
-              Back to Sign In
+            <Link
+              href="/login"
+              className="font-bold text-[#123524] underline underline-offset-4"
+            >
+              Back to Log In
             </Link>
           </p>
         </div>
-      </div>
-
-      <div className="text-center py-2">
-        <Link
-          href="/safety"
-          className="text-body-sm text-light-on-surface-variant hover:text-charcoal-text transition-colors"
-        >
-          Safety Guidelines
-        </Link>
       </div>
     </div>
   );

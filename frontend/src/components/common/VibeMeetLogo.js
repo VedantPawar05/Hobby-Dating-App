@@ -1,41 +1,48 @@
 import React from 'react';
 
 /**
- * Canonical VibeMeet geometric brand mark and wordmark lockup.
- * Matches vibemeet_master_design_system.md & Stitch navigation exports.
+ * VibeMeet logo mark & wordmark matching the Google AI Studio design system.
+ * Preserves showTagline / subtitle / size / inverted props for flexible use on Cream or Deep Forest backgrounds.
  */
-export function VibeMeetLogo({ showTagline = false, subtitle = '', size = 'md' }) {
-  const iconBoxSize = size === 'lg' ? 'w-10 h-10 rounded-md' : 'w-8 h-8 rounded';
-  const svgSize = size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
-  const wordmarkSize = size === 'lg' ? 'text-headline-sm' : 'text-title-lg';
+export function VibeMeetLogo({
+  showTagline = false,
+  subtitle = '',
+  size = 'md',
+  inverted = false,
+}) {
+  const iconDimension = size === 'lg' ? 36 : size === 'sm' ? 26 : 30;
+  const wordmarkSize = size === 'lg' ? 'text-xl' : size === 'sm' ? 'text-base' : 'text-lg';
+  const textColor = inverted ? 'text-[#F8F5EE]' : 'text-[#123524]';
+  const subtitleColor = inverted ? 'text-[#F8F5EE]/70' : 'text-[#123524]/65';
 
   return (
     <div className="inline-flex items-center gap-2.5 shrink-0">
-      <div
-        className={`${iconBoxSize} bg-emerald-primary border border-deep-emerald flex items-center justify-center shrink-0`}
+      <svg
+        width={iconDimension}
+        height={iconDimension}
+        viewBox="0 0 32 32"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
+        aria-hidden="true"
       >
-        <svg
-          className={`${svgSize} text-light-on-primary`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.25"
+        <rect width="32" height="32" rx="10" fill={inverted ? '#B5F261' : '#123524'} />
+        <path
+          d="M9 10.5L14.5 22L17.5 16L23 10.5"
+          stroke={inverted ? '#123524' : '#B5F261'}
+          strokeWidth="2.8"
           strokeLinecap="round"
           strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 7l7 11 7-11" />
-          <circle cx="12" cy="6" r="1.5" fill="currentColor" stroke="none" />
-        </svg>
-      </div>
+        />
+        <circle cx="22.5" cy="21" r="2.2" fill={inverted ? '#123524' : '#F7BA89'} />
+      </svg>
+
       <div className="flex flex-col leading-none">
-        <span
-          className={`font-headline ${wordmarkSize} font-extrabold text-charcoal-text tracking-tight`}
-        >
-          VIBEMEET
+        <span className={`font-display ${wordmarkSize} font-extrabold tracking-tight ${textColor}`}>
+          VibeMeet
         </span>
         {(showTagline || subtitle) && (
-          <span className="text-[11px] font-medium text-muted-text mt-0.5">
+          <span className={`text-[11px] font-medium mt-0.5 ${subtitleColor}`}>
             {subtitle || 'Show Up. Connect Real.'}
           </span>
         )}

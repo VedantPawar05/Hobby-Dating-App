@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  ArrowLeft,
   Camera,
   CameraOff,
   CheckCircle2,
@@ -201,27 +200,27 @@ function OrganizerEventManageContent() {
 
   if (!isAuthorized) {
     return (
-      <div className="max-w-lg mx-auto my-12 bg-light-surface-container border border-light-outline-variant rounded-xl p-8 text-center flex flex-col items-center gap-4 shadow-sm">
-        <div className="w-12 h-12 rounded-full bg-tertiary-95 text-tertiary-20 flex items-center justify-center">
-          <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+      <div className="max-w-lg mx-auto my-12 bg-white border border-[#123524]/12 rounded-[32px] p-10 text-center flex flex-col items-center gap-4">
+        <div className="w-14 h-14 rounded-3xl bg-[#FDE69A] text-[#123524] flex items-center justify-center">
+          <ShieldAlert className="w-7 h-7" aria-hidden="true" />
         </div>
-        <h1 className="font-headline text-headline-sm text-charcoal-text">
+        <h1 className="font-display text-2xl font-extrabold text-[#123524]">
           Organizer Access Required
         </h1>
-        <p className="text-body-md text-light-on-surface-variant">
+        <p className="text-sm text-[#123524]/75">
           Only approved organizers or platform administrators can manage attendees and scan check-in
           tickets.
         </p>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2.5">
           <Link
             href="/become-organizer"
-            className="px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
+            className="px-5 py-2.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold"
           >
             Apply to Become Organizer
           </Link>
           <Link
             href="/events"
-            className="px-4 py-2 rounded-md border border-light-outline text-charcoal-text font-label text-label-md"
+            className="px-5 py-2.5 rounded-full border border-[#123524]/20 text-[#123524] text-xs font-semibold"
           >
             Explore Activities
           </Link>
@@ -236,7 +235,7 @@ function OrganizerEventManageContent() {
 
   if (error || !event) {
     return (
-      <div className="max-w-4xl mx-auto flex flex-col gap-4">
+      <div className="max-w-4xl mx-auto space-y-4">
         <BackButton fallbackHref="/organizer" label="Back to Organizer Studio" />
         <ErrorState
           title="Unable to load event roster"
@@ -261,64 +260,62 @@ function OrganizerEventManageContent() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto flex flex-col gap-5 sm:gap-6 pb-12">
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackButton fallbackHref="/organizer" label="Back to Organizer Studio" />
         <StatusBadge value={event.status} />
       </div>
 
-      {/* Selected Event Summary & Counts matching AttendeeManagementDesktop & Mobile */}
-      <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      {/* Selected Event Summary */}
+      <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="font-label text-label-sm uppercase text-light-primary">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
             Selected Event
           </span>
-          <h1 className="font-headline text-headline-sm sm:text-headline-md text-charcoal-text mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524] mt-0.5">
             {event.title}
           </h1>
-          <p className="text-body-sm text-light-on-surface-variant mt-0.5">
+          <p className="text-xs sm:text-sm text-[#123524]/70 mt-1">
             {formatDateTime(event.startDateTime)} · {event.location?.city}
             {event.location?.address ? `, ${event.location.address}` : ''}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4">
-          <div className="px-4 py-2 rounded-lg bg-sage-secondary text-deep-emerald text-center">
-            <span className="font-headline text-title-lg font-bold block leading-tight tabular-nums">
+        <div className="flex items-center gap-3">
+          <div className="px-5 py-3 rounded-2xl bg-[#B5F261] text-[#123524] text-center">
+            <span className="font-display text-xl font-extrabold block leading-tight tabular-nums">
               {checkedInCount} / {pagination.total}
             </span>
-            <span className="text-label-sm">Checked In</span>
+            <span className="text-[11px] font-bold">Checked In</span>
           </div>
-          <div className="px-4 py-2 rounded-lg bg-light-surface border border-light-outline-variant text-center">
-            <span className="font-headline text-title-lg font-bold block leading-tight text-charcoal-text tabular-nums">
+          <div className="px-5 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 text-center">
+            <span className="font-display text-xl font-extrabold block leading-tight text-[#123524] tabular-nums">
               {event.bookedCount ?? 0} / {event.capacity}
             </span>
-            <span className="text-label-sm text-light-on-surface-variant">Capacity</span>
+            <span className="text-[11px] font-semibold text-[#123524]/65">Capacity</span>
           </div>
         </div>
       </section>
 
-      {/* QR Check-In Scanner matching QrCheckInDesktop & QrCheckInMobile */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-6 flex flex-col gap-4 shadow-sm">
+      {/* Dark Forest QR Scanner Panel matching AI Studio OrganizerOpsPages */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 bg-[#123524] text-[#F8F5EE] rounded-[28px] p-6 sm:p-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="font-label text-label-sm uppercase text-light-primary">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#B5F261]">
                 QR Check-In Scanner
               </span>
-              <h2 className="font-title text-title-md text-charcoal-text">
-                Verify Attendee Tickets
-              </h2>
+              <h2 className="font-display text-xl font-bold mt-0.5">Verify Attendee Tickets</h2>
             </div>
 
             {canCheckIn &&
               (cameraActive ? (
-                <Button variant="outline" size="sm" onClick={stopCamera}>
+                <Button variant="lime" size="sm" onClick={stopCamera}>
                   <CameraOff className="w-3.5 h-3.5 mr-1.5" />
                   Stop Camera
                 </Button>
               ) : (
-                <Button variant="outline" size="sm" onClick={startCameraScanner}>
+                <Button variant="lime" size="sm" onClick={startCameraScanner}>
                   <Camera className="w-3.5 h-3.5 mr-1.5" />
                   Scan with Camera
                 </Button>
@@ -326,29 +323,27 @@ function OrganizerEventManageContent() {
           </div>
 
           {!canCheckIn && (
-            <div className="p-3 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20 text-body-sm">
+            <div className="p-3.5 rounded-2xl bg-[#FDE69A] text-[#123524] text-xs font-medium">
               Check-in is only enabled once this event is <strong>Published</strong> or{' '}
               <strong>Completed</strong> (current status: {event.status}).
             </div>
           )}
 
           {cameraNotice && (
-            <div className="p-3 rounded-lg bg-light-surface border border-light-outline-variant text-charcoal-text text-body-sm">
-              {cameraNotice}
-            </div>
+            <div className="p-3.5 rounded-2xl bg-white/10 text-[#F8F5EE] text-xs">{cameraNotice}</div>
           )}
 
           {cameraActive ? (
-            <div className="rounded-lg overflow-hidden border-2 border-emerald-primary bg-black">
+            <div className="rounded-2xl overflow-hidden border-2 border-[#B5F261] bg-black">
               <video ref={videoRef} className="w-full h-56 object-cover" muted playsInline />
             </div>
           ) : (
-            <div className="aspect-video max-h-56 rounded-lg bg-charcoal-text text-light-on-primary flex flex-col items-center justify-center gap-2.5 p-6 border-2 border-dashed border-emerald-primary">
-              <ScanLine className="w-10 h-10 text-emerald-primary" aria-hidden="true" />
-              <p className="font-title text-title-md">Camera QR Scanner Ready</p>
-              <p className="text-body-sm text-primary-95 text-center max-w-xs">
-                Use &ldquo;Scan with Camera&rdquo; or enter the attendee&apos;s 16-character check-in
-                code below.
+            <div className="rounded-3xl bg-[#0D261A] border-2 border-dashed border-[#B5F261]/45 h-48 flex flex-col items-center justify-center text-center p-5 gap-2">
+              <ScanLine className="w-10 h-10 text-[#B5F261]" aria-hidden="true" />
+              <p className="font-display text-sm font-bold">Camera QR Scanner Ready</p>
+              <p className="text-xs text-[#F8F5EE]/70 max-w-xs">
+                Use &ldquo;Scan with Camera&rdquo; or enter the attendee&apos;s 16-character
+                check-in code below.
               </p>
             </div>
           )}
@@ -366,53 +361,44 @@ function OrganizerEventManageContent() {
               onChange={(e) => setManualInput(e.target.value)}
               disabled={!canCheckIn || checkingIn}
               placeholder="Enter 16-character ticket code or paste QR payload..."
-              className="flex-1 rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 font-mono text-mono-sm text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none disabled:opacity-50"
+              className="flex-1 rounded-2xl bg-white px-4 py-3 font-mono-num text-xs text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#B5F261] disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={!canCheckIn || !manualInput.trim() || checkingIn}
-              className="px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg shrink-0 disabled:opacity-45"
+              className="px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold shrink-0 cursor-pointer disabled:opacity-45"
             >
-              {checkingIn ? 'Verifying...' : 'Verify'}
+              {checkingIn ? 'Verifying...' : 'Verify Scan'}
             </button>
           </form>
         </div>
 
-        {/* Live Scan Verification Feedback Card */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
+        <div className="lg:col-span-5">
           {scanFeedback.message ? (
             <div
               role={scanFeedback.type === 'success' ? 'status' : 'alert'}
-              className={`bg-light-surface-container rounded-xl p-6 flex flex-col gap-3 shadow-sm border ${
+              className={`rounded-3xl p-6 space-y-3 border ${
                 scanFeedback.type === 'success'
-                  ? 'border-emerald-primary'
-                  : 'border-light-error'
+                  ? 'bg-[#B5F261] text-[#123524] border-[#123524]/15'
+                  : 'bg-[#FEE2E2] text-[#991B1B] border-[#BA1A1A]/30'
               }`}
             >
-              <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center ${
-                  scanFeedback.type === 'success'
-                    ? 'bg-sage-secondary text-deep-emerald'
-                    : 'bg-light-error-container text-light-error'
-                }`}
-              >
+              <div className="flex items-center gap-2 font-display text-lg font-extrabold">
                 {scanFeedback.type === 'success' ? (
-                  <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+                  <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
                 ) : (
-                  <AlertCircle className="w-6 h-6" aria-hidden="true" />
+                  <AlertCircle className="w-6 h-6 shrink-0" aria-hidden="true" />
                 )}
+                <span>{scanFeedback.title}</span>
               </div>
-              <h3 className="font-headline text-headline-sm text-charcoal-text">
-                {scanFeedback.title}
-              </h3>
-              <p className="text-body-md text-light-on-surface-variant">{scanFeedback.message}</p>
+              <p className="text-sm font-medium leading-relaxed">{scanFeedback.message}</p>
             </div>
           ) : (
-            <div className="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 flex flex-col justify-center gap-2 h-full">
-              <p className="font-title text-title-md text-charcoal-text">
+            <div className="bg-white border border-[#123524]/12 rounded-3xl p-7 space-y-2.5">
+              <p className="font-display text-base font-bold text-[#123524]">
                 Single-Use Check-In Protection
               </p>
-              <p className="text-body-sm text-light-on-surface-variant leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#123524]/75 leading-relaxed">
                 Each confirmed booking issues a unique single-use QR ticket. Cancelled bookings,
                 wrong-event passes, and duplicate check-ins are automatically rejected on the
                 server.
@@ -422,19 +408,19 @@ function OrganizerEventManageContent() {
         </div>
       </section>
 
-      {/* Confirmed Attendees Roster matching AttendeeManagementDesktop & Mobile */}
-      <section className="flex flex-col gap-4">
+      {/* Confirmed Attendees Roster */}
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-emerald-primary" aria-hidden="true" />
-            <h2 className="font-headline text-headline-sm text-charcoal-text">
+            <Users className="w-5 h-5 text-[#123524]" aria-hidden="true" />
+            <h2 className="font-display text-xl font-bold text-[#123524] tabular-nums">
               Confirmed Attendees ({pagination.total})
             </h2>
           </div>
 
           <div className="relative flex items-center w-full sm:w-80">
             <Search
-              className="w-4 h-4 text-light-on-surface-variant absolute left-3 pointer-events-none"
+              className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -442,7 +428,7 @@ function OrganizerEventManageContent() {
               value={attendeeSearch}
               onChange={(e) => setAttendeeSearch(e.target.value)}
               placeholder="Search attendee name, email, or city..."
-              className="w-full rounded border border-light-outline bg-light-surface-container pl-9 pr-3 py-2 text-body-sm text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="w-full rounded-2xl border border-[#123524]/15 bg-white pl-10 pr-4 py-2.5 text-xs text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </div>
         </div>
@@ -454,46 +440,41 @@ function OrganizerEventManageContent() {
             description="Members who book this activity will appear here with their check-in status."
           />
         ) : (
-          <div className="bg-light-surface-container border border-light-outline-variant rounded-xl overflow-hidden shadow-sm">
-            {/* Desktop Table */}
+          <div className="bg-white border border-[#123524]/12 rounded-3xl overflow-hidden">
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-light-outline-variant bg-light-surface text-label-md text-light-on-surface-variant">
-                    <th className="py-3.5 px-5 font-semibold">Attendee</th>
-                    <th className="py-3.5 px-5 font-semibold">City</th>
-                    <th className="py-3.5 px-5 font-semibold">Booked At</th>
-                    <th className="py-3.5 px-5 font-semibold">Check-In Status</th>
-                    <th className="py-3.5 px-5 text-right font-semibold">Safety</th>
+                  <tr className="border-b border-[#123524]/10 bg-[#F8F5EE] text-xs uppercase text-[#123524]/65">
+                    <th className="py-3.5 px-5 font-bold">Attendee</th>
+                    <th className="py-3.5 px-5 font-bold">City</th>
+                    <th className="py-3.5 px-5 font-bold">Booked At</th>
+                    <th className="py-3.5 px-5 font-bold">Check-In Status</th>
+                    <th className="py-3.5 px-5 text-right font-bold">Safety</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-light-outline-variant text-body-md">
+                <tbody className="divide-y divide-[#123524]/8">
                   {filteredAttendees.map((row) => (
-                    <tr key={row.bookingId} className="hover:bg-light-surface/60">
+                    <tr key={row.bookingId} className="hover:bg-[#F8F5EE]/50">
                       <td className="py-4 px-5">
-                        <p className="font-medium text-charcoal-text">
-                          {row.user?.fullName || 'Member'}
-                        </p>
-                        <p className="text-body-sm text-light-on-surface-variant">
-                          {row.user?.email}
-                        </p>
+                        <p className="font-bold text-[#123524]">{row.user?.fullName || 'Member'}</p>
+                        <p className="text-xs text-[#123524]/65">{row.user?.email}</p>
                       </td>
-                      <td className="py-4 px-5 text-body-sm text-light-on-surface-variant">
+                      <td className="py-4 px-5 text-xs text-[#123524]/70">
                         {row.user?.city || '—'}
                       </td>
-                      <td className="py-4 px-5 text-body-sm text-light-on-surface-variant whitespace-nowrap">
+                      <td className="py-4 px-5 text-xs text-[#123524]/70 whitespace-nowrap tabular-nums">
                         {formatDateTime(row.bookedAt)}
                       </td>
                       <td className="py-4 px-5">
                         {row.checkedIn ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary text-label-sm">
+                          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
                             <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                             <span>
                               Checked In {row.checkedInAt ? formatDateTime(row.checkedInAt) : ''}
                             </span>
                           </span>
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-tertiary-95 text-tertiary-20 text-label-sm">
+                          <span className="px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
                             Not Checked In
                           </span>
                         )}
@@ -503,7 +484,7 @@ function OrganizerEventManageContent() {
                           <button
                             type="button"
                             onClick={() => setReportTarget(row.user)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-label-sm text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-[#123524]/65 hover:text-[#991B1B] hover:bg-[#FEE2E2]/60 transition-colors cursor-pointer"
                           >
                             <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Report</span>
@@ -516,26 +497,25 @@ function OrganizerEventManageContent() {
               </table>
             </div>
 
-            {/* Mobile Attendee Cards */}
-            <div className="md:hidden divide-y divide-light-outline-variant">
+            <div className="md:hidden divide-y divide-[#123524]/10">
               {filteredAttendees.map((row) => (
                 <div key={row.bookingId} className="p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="font-title text-title-md text-charcoal-text truncate">
+                    <h3 className="font-display text-sm font-bold text-[#123524] truncate">
                       {row.user?.fullName || 'Member'}
                     </h3>
-                    <p className="text-body-sm text-light-on-surface-variant truncate">
-                      {row.user?.city || 'City hidden'} · Booked {formatDateTime(row.bookedAt)}
+                    <p className="text-xs text-[#123524]/65 truncate">
+                      {row.user?.city || 'City hidden'} · {formatDateTime(row.bookedAt)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {row.checkedIn ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary text-label-sm">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
                         Checked In
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-tertiary-95 text-tertiary-20 text-label-sm">
-                        Not Checked In
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
+                        Pending
                       </span>
                     )}
                     {row.user?._id && row.user._id !== user?._id && (
@@ -543,7 +523,7 @@ function OrganizerEventManageContent() {
                         type="button"
                         onClick={() => setReportTarget(row.user)}
                         aria-label={`Report ${row.user.fullName}`}
-                        className="p-1.5 rounded text-light-on-surface-variant hover:text-light-error"
+                        className="p-1.5 rounded-full text-[#123524]/55 hover:text-[#991B1B]"
                       >
                         <Flag className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -553,7 +533,7 @@ function OrganizerEventManageContent() {
               ))}
             </div>
 
-            <div className="p-4 border-t border-light-outline-variant">
+            <div className="p-4 border-t border-[#123524]/10">
               <PaginationBar pagination={pagination} onPageChange={setPage} />
             </div>
           </div>

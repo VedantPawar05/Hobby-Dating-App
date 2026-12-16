@@ -9,6 +9,7 @@ import { paymentService } from '../../../../services/payment.service.js';
 import { userService } from '../../../../services/user.service.js';
 import Button from '../../../../components/common/Button.js';
 import BackButton from '../../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../../components/common/LoadingState.js';
 import ErrorState from '../../../../components/common/ErrorState.js';
 import Modal from '../../../../components/common/Modal.js';
@@ -17,9 +18,7 @@ import PublicProfileModal from '../../../../components/profile/PublicProfileModa
 import FeedbackPromptCard from '../../../../components/events/FeedbackPromptCard.js';
 import { getCategoryFallbackImage } from '../../../../constants/media.js';
 import {
-  formatDate,
   formatDateTime,
-  formatTime,
   formatPrice,
   getAvailableSlots,
 } from '../../../../utils/formatters.js';
@@ -250,14 +249,15 @@ export default function EventDetailsPage() {
     location,
     startDateTime,
     endDateTime,
-    capacity,
+    capacity = 0,
     bookedCount = 0,
     price = 0,
     organizer,
   } = event;
 
   const availableSlots = getAvailableSlots(bookedCount, capacity);
-  const isFull = availableSlots === 0;
+  const fillPercent = capacity > 0 ? Math.min(100, Math.round((bookedCount / capacity) * 100)) : 0;
+  const isFull = capacity > 0 && availableSlots === 0;
   const isPast = new Date(startDateTime) <= new Date();
   const hasEnded = endDateTime ? new Date(endDateTime) <= new Date() : false;
   const mixerExpiresAtMs = endDateTime
@@ -270,432 +270,222 @@ export default function EventDetailsPage() {
   const canCancelBooking = Boolean(existingBooking) && !existingBooking.checkedIn && !isPast;
 
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-4 sm:gap-gutter-lg pb-24 sm:pb-12">
-      {/* Top Bar matching EventDetailsDesktop & EventDetailsMobile */}
-      <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto py-1 sm:py-3 pb-16 sm:pb-6 space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <BackButton fallbackHref="/events" label="Back to Events" />
-        <span className="sm:hidden font-label text-label-md text-light-on-surface-variant">
-          Event Details
-        </span>
+        {!isOwner && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                router.push(`/login?redirect=/events/${eventId}`);
+                return;
+              }
+              setReportTarget({ targetType: 'event', targetId: eventId, targetLabel: title });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#123524]/15 text-xs font-semibold text-[#123524]/75 hover:text-[#991B1B] hover:border-[#BA1A1A]/30 cursor-pointer transition-colors"
+          >
+            <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Report Event</span>
+          </button>
+        )}
       </div>
 
-      {/* Main Event Article */}
-      <article className="-mx-gutter-md sm:mx-0 bg-light-surface sm:bg-light-surface-container sm:border sm:border-light-outline-variant sm:rounded-xl overflow-hidden sm:shadow-sm">
-        {/* Hero Cover */}
-        <div className="relative h-56 sm:h-80 overflow-hidden bg-sage-secondary">
-          {!fallbackFailed ? (
-            <img
-              src={coverImage && !useFallback ? coverImage : getCategoryFallbackImage(category)}
-              alt={title}
-              onError={() => {
-                if (coverImage && !useFallback) {
-                  setUseFallback(true);
-                } else {
-                  setFallbackFailed(true);
-                }
-              }}
-              className="w-full h-full object-cover object-center"
-            />
+      {/* Feedback Banner */}
+      {feedback.message && (
+        <div
+          role="status"
+          className={`p-4 rounded-2xl border text-sm font-medium flex items-start gap-2.5 ${
+            feedback.type === 'success'
+              ? 'bg-[#C6E9D1] border-[#123524]/20 text-[#123524]'
+              : feedback.type === 'warning'
+              ? 'bg-[#FDE69A] border-[#123524]/20 text-[#123524]'
+              : 'bg-[#FEE2E2] border-[#BA1A1A]/30 text-[#991B1B]'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-emerald-primary via-deep-emerald to-primary-10 flex flex-col justify-end p-6 sm:p-8 text-white relative">
-              <span className="text-5xl opacity-20 font-black absolute top-6 right-6 uppercase tracking-widest select-none">
-                {category}
-              </span>
-            </div>
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           )}
-
-          {/* Top-left badges */}
-          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex flex-wrap items-center gap-2">
-            <span className="px-3 sm:px-3.5 py-1 rounded-full bg-light-surface-container text-charcoal-text font-label text-label-sm sm:text-label-md">
-              {category}
-            </span>
-            {activityType && (
-              <span className="px-3 sm:px-3.5 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm sm:text-label-md">
-                {activityType}
-              </span>
-            )}
-            {isFull ? (
-              <span className="px-3 sm:px-3.5 py-1 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm sm:text-label-md">
-                Sold Out
-              </span>
-            ) : (
-              <span className="px-3 sm:px-3.5 py-1 rounded-full bg-tertiary-95 text-tertiary-20 font-label text-label-sm sm:text-label-md">
-                {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} left
-              </span>
-            )}
-          </div>
+          <span>{feedback.message}</span>
         </div>
+      )}
 
-        <div className="px-gutter-md py-4 sm:p-gutter-xl flex flex-col gap-4 sm:gap-gutter-lg">
-          {/* Header */}
-          <header>
-            <h1 className="font-headline text-headline-md sm:text-headline-lg text-charcoal-text">
-              {title}
-            </h1>
-            <p className="hidden sm:block font-body text-body-md text-light-on-surface-variant mt-1">
-              Hosted by {organizer?.fullName || 'Verified Organizer'}
-              {location?.city ? ` · ${location.city}` : ''}
-            </p>
-          </header>
-
-          {/* Quick Info — Mobile Single Card */}
-          <div className="sm:hidden bg-light-surface-container border border-light-outline-variant rounded-lg p-4 flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <Calendar className="w-4 h-4 text-emerald-primary shrink-0" aria-hidden="true" />
-              <span className="text-body-md text-charcoal-text">
-                {formatDate(startDateTime)} · {formatTime(startDateTime)} – {formatTime(endDateTime)}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <MapPin className="w-4 h-4 text-emerald-primary shrink-0" aria-hidden="true" />
-              <span className="text-body-md text-charcoal-text">
-                {location?.city}
-                {location?.address ? ` · ${location.address}` : ''}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Users className="w-4 h-4 text-emerald-primary shrink-0" aria-hidden="true" />
-              <span className="text-body-md text-charcoal-text tabular-nums">
-                {bookedCount} of {capacity} spots filled
-              </span>
-            </div>
-          </div>
-
-          {/* Quick Info — Desktop 3-Tile Grid */}
-          <div className="hidden sm:grid sm:grid-cols-3 gap-gutter-md">
-            <div className="rounded-lg bg-light-surface border border-light-outline-variant p-4 flex items-start gap-3">
-              <Calendar
-                className="w-5 h-5 text-emerald-primary shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div>
-                <span className="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
-                  Date &amp; Time
-                </span>
-                <p className="font-title text-title-md text-charcoal-text mt-0.5">
-                  {formatDate(startDateTime)}
-                </p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  {formatTime(startDateTime)} – {formatTime(endDateTime)}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-light-surface border border-light-outline-variant p-4 flex items-start gap-3">
-              <MapPin
-                className="w-5 h-5 text-emerald-primary shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <span className="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
-                  Location
-                </span>
-                <p className="font-title text-title-md text-charcoal-text mt-0.5">
-                  {location?.city}
-                </p>
-                <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-                  {location?.address}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-light-surface border border-light-outline-variant p-4 flex items-start gap-3">
-              <Users
-                className="w-5 h-5 text-emerald-primary shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div>
-                <span className="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
-                  Availability
-                </span>
-                <p className="font-title text-title-md text-charcoal-text mt-0.5 tabular-nums">
-                  {bookedCount} of {capacity} spots filled
-                </p>
-                <p
-                  className={`font-body text-body-sm font-medium ${
-                    isFull ? 'text-light-error' : 'text-tertiary-20'
-                  }`}
-                >
-                  {isFull ? 'Sold Out' : `${availableSlots} spots left`}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Booking Feedback Alert */}
-          {feedback.message && (
-            <div
-              role="status"
-              className={`p-4 rounded-lg text-body-md flex items-start gap-2.5 border ${
-                feedback.type === 'success'
-                  ? 'bg-primary-95 border-emerald-primary/40 text-deep-emerald'
-                  : feedback.type === 'warning'
-                  ? 'bg-tertiary-95 border-warm-amber/50 text-tertiary-20'
-                  : 'bg-light-error-container border-light-error/30 text-light-on-error-container'
-              }`}
-            >
-              {feedback.type === 'success' ? (
-                <CheckCircle2 className="w-5 h-5 text-deep-emerald shrink-0 mt-0.5" />
-              ) : feedback.type === 'warning' ? (
-                <Clock className="w-5 h-5 text-tertiary-20 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-5 h-5 text-light-error shrink-0 mt-0.5" />
-              )}
-              <span>{feedback.message}</span>
-            </div>
-          )}
-
-          {/* Description */}
-          <section className="flex flex-col gap-1.5 sm:gap-2">
-            <h2 className="font-title text-title-md sm:text-title-lg text-charcoal-text">
-              About This Activity
-            </h2>
-            <p className="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty whitespace-pre-line">
-              {description}
-            </p>
-          </section>
-
-          {/* Desktop Booking Action Strip */}
-          <section className="hidden sm:flex rounded-lg bg-sage-secondary border border-light-outline-variant p-5 flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="block font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
-                Entry Fee
-              </span>
-              <p className="font-headline text-headline-md text-deep-emerald">
-                {formatPrice(price)}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {isOwner ? (
-                <Link href={`/organizer/events/${eventId}`}>
-                  <Button variant="secondary" size="md">
-                    Manage Event &amp; Check-In
-                  </Button>
-                </Link>
-              ) : isPendingPayment ? (
-                <>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-tertiary-95 border border-warm-amber/60 text-tertiary-20 font-label text-label-md">
-                    <Clock className="w-4 h-4" aria-hidden="true" />
-                    Payment Pending
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-light-surface-container border border-light-outline text-charcoal-text font-label text-label-md hover:bg-light-surface"
-                  >
-                    <CreditCard className="w-4 h-4" aria-hidden="true" />
-                    Payment Status
-                  </button>
-                  {canCancelBooking && (
-                    <button
-                      type="button"
-                      disabled={bookingLoading}
-                      onClick={handleCancelBooking}
-                      className="px-4 py-2.5 rounded-md text-light-error hover:bg-light-error-container font-label text-label-md disabled:opacity-45"
-                    >
-                      {bookingLoading ? 'Cancelling...' : 'Cancel Reservation'}
-                    </button>
-                  )}
-                </>
-              ) : isConfirmedBooking ? (
-                <>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-95 border border-emerald-primary text-deep-emerald font-label text-label-md">
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                    Spot Confirmed
-                  </span>
-                  <Link href="/dashboard">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-light-surface-container border border-light-outline text-charcoal-text font-label text-label-md hover:bg-light-surface"
-                    >
-                      <QrCode className="w-4 h-4" aria-hidden="true" />
-                      View QR Ticket
-                    </button>
-                  </Link>
-                  {hasEnded && existingBooking.checkedIn && (
-                    <Link href={`/events/${eventId}/mixer`}>
-                      <Button
-                        variant={isMixerWindowActive ? 'primary' : 'outline'}
-                        size="md"
-                      >
-                        <Clock className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                        {isMixerWindowActive ? 'Open 24h Mixer' : 'Mixer Closed'}
-                      </Button>
-                    </Link>
-                  )}
-                  {hasEnded && !existingBooking.checkedIn && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-tertiary-95 border border-warm-amber/50 text-tertiary-20 font-label text-label-md">
-                      <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      QR check-in required for 24h Mixer
-                    </span>
-                  )}
-                  {canCancelBooking && (
-                    <button
-                      type="button"
-                      disabled={bookingLoading}
-                      onClick={handleCancelBooking}
-                      className="px-4 py-2.5 rounded-md text-light-error hover:bg-light-error-container font-label text-label-md disabled:opacity-45"
-                    >
-                      {bookingLoading ? 'Cancelling...' : 'Cancel Booking'}
-                    </button>
-                  )}
-                </>
-              ) : isPast ? (
-                <button
-                  type="button"
-                  disabled
-                  className="px-6 py-3 rounded-md bg-light-surface-container border border-light-outline text-light-on-surface-variant cursor-not-allowed font-label text-label-lg"
-                >
-                  Activity Has Ended
-                </button>
-              ) : isFull ? (
-                <button
-                  type="button"
-                  disabled
-                  className="px-6 py-3 rounded-md bg-light-primary text-light-on-primary opacity-45 cursor-not-allowed font-label text-label-lg"
-                >
-                  Capacity Full
-                </button>
-              ) : (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  loading={bookingLoading}
-                  onClick={handleBookEvent}
-                >
-                  Book My Spot
-                </Button>
-              )}
-            </div>
-          </section>
-
-          {/* Organizer Card — Mobile */}
-          <section className="sm:hidden bg-light-surface-container border border-light-outline-variant rounded-lg p-4 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => organizer?._id && setHostProfileOpen(true)}
-              className="flex items-center gap-3 min-w-0 text-left group"
-            >
-              {organizer?.profilePicture ? (
+      {/* AI Studio Two-Column Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* LEFT COLUMN (Cover, Title, Meta, Description, Host Bio, Feedback) */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="rounded-3xl overflow-hidden border border-[#123524]/12 bg-white">
+            <div className="h-64 sm:h-80 w-full relative overflow-hidden bg-[#123524]/10">
+              {!fallbackFailed ? (
                 <img
-                  src={organizer.profilePicture}
-                  alt={organizer.fullName}
-                  className="w-10 h-10 rounded-full object-cover border border-emerald-primary shrink-0"
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center font-bold shrink-0">
-                  {organizer?.fullName?.charAt(0).toUpperCase() || 'O'}
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="font-title text-title-md text-charcoal-text group-hover:text-light-primary transition-colors truncate">
-                  {organizer?.fullName || 'Event Organizer'}
-                </p>
-                <p className="text-body-sm text-deep-emerald">Verified Host · View profile</p>
-              </div>
-            </button>
-            {!isOwner && (
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      router.push(`/login?redirect=/events/${eventId}`);
-                      return;
+                  src={coverImage && !useFallback ? coverImage : getCategoryFallbackImage(category)}
+                  alt={title}
+                  onError={() => {
+                    if (coverImage && !useFallback) {
+                      setUseFallback(true);
+                    } else {
+                      setFallbackFailed(true);
                     }
-                    setReportTarget({
-                      targetType: 'event',
-                      targetId: eventId,
-                      targetLabel: title,
-                    });
                   }}
-                  className="text-label-sm text-light-on-surface-variant hover:text-light-error"
-                >
-                  Report
-                </button>
-              </div>
-            )}
-          </section>
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-[#1C4D35] to-[#0D261A] flex items-end p-6 text-white">
+                  <span className="font-display text-2xl font-extrabold">{category}</span>
+                </div>
+              )}
 
-          {/* Organizer Card — Desktop */}
-          <section className="hidden sm:flex pt-4 border-t border-light-outline-variant flex-wrap items-center justify-between gap-4">
+              <div className="absolute top-4 left-4 flex flex-wrap gap-2">
+                <span className="px-3.5 py-1 rounded-full bg-[#F8F5EE]/95 text-[#123524] text-xs font-bold">
+                  {category}
+                </span>
+                {activityType && (
+                  <span className="px-3.5 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
+                    {activityType}
+                  </span>
+                )}
+                {isFull && (
+                  <span className="px-3.5 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold">
+                    Sold Out
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-6">
+              <div>
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#123524] leading-tight">
+                  {title}
+                </h1>
+              </div>
+
+              {/* Metadata Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-y border-[#123524]/10">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#F8F5EE] text-[#123524] flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#123524]/60">Date &amp; Time</p>
+                    <p className="text-sm font-bold text-[#123524] tabular-nums">
+                      {formatDateTime(startDateTime)}
+                    </p>
+                    {endDateTime && (
+                      <p className="text-xs text-[#123524]/65 tabular-nums">
+                        Ends {formatDateTime(endDateTime)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#F8F5EE] text-[#123524] flex items-center justify-center shrink-0">
+                    <MapPin className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#123524]/60">Location</p>
+                    <p className="text-sm font-bold text-[#123524]">
+                      {location?.address || location?.city || 'Venue confirmed after RSVP'}
+                    </p>
+                    {location?.city && (
+                      <p className="text-xs text-[#123524]/65">{location.city}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#F8F5EE] text-[#123524] flex items-center justify-center shrink-0">
+                    <QrCode className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#123524]/60">Check-In</p>
+                    <p className="text-sm font-bold text-[#123524]">QR Ticket Verified</p>
+                    <p className="text-xs text-[#123524]/65">Unlocks 24h Post-Event Mixer</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#F8F5EE] text-[#123524] flex items-center justify-center shrink-0">
+                    <Users className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#123524]/60">Attendance</p>
+                    <p className="text-sm font-bold text-[#123524] tabular-nums">
+                      {bookedCount} / {capacity} spots filled
+                    </p>
+                    <p className="text-xs text-[#123524]/65 tabular-nums">
+                      {availableSlots} remaining
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-2.5">
+                <h2 className="font-display text-lg font-bold text-[#123524]">
+                  About this meetup
+                </h2>
+                <p className="text-sm sm:text-base text-[#123524]/80 leading-relaxed whitespace-pre-line">
+                  {description}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Verified Organizer Pastel Card */}
+          <div className="rounded-3xl bg-[#C5E0FD]/55 border border-[#123524]/10 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => organizer?._id && setHostProfileOpen(true)}
-              className="flex items-center gap-3 text-left group"
+              className="flex items-center gap-4 text-left group cursor-pointer"
             >
-              {organizer?.profilePicture ? (
-                <img
-                  src={organizer.profilePicture}
-                  alt={organizer.fullName}
-                  className="w-12 h-12 rounded-full object-cover border border-emerald-primary shrink-0"
-                />
-              ) : (
-                <div className="w-12 h-12 rounded-full bg-sage-secondary text-deep-emerald border border-emerald-primary flex items-center justify-center font-headline text-title-md font-bold shrink-0">
-                  {organizer?.fullName?.charAt(0).toUpperCase() || 'O'}
-                </div>
-              )}
+              <AvatarPhoto
+                src={organizer?.profilePicture}
+                name={organizer?.fullName || 'Verified Host'}
+                sizeClass="w-12 h-12 text-base"
+                fallbackBgClass="bg-[#123524] text-[#B5F261]"
+              />
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-title text-title-md text-charcoal-text group-hover:text-light-primary transition-colors">
+                  <p className="font-display text-base font-bold text-[#123524] group-hover:underline">
                     {organizer?.fullName || 'Event Organizer'}
-                  </h3>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
-                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#123524] bg-[#B5F261] px-2.5 py-0.5 rounded-full">
+                    <ShieldCheck className="w-3 h-3" aria-hidden="true" />
                     Verified Host
                   </span>
                 </div>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Community Host · {organizer?.city || 'Club Member'} · View profile
+                <p className="text-xs text-[#123524]/75 mt-0.5">
+                  Click to view host profile &amp; community details
                 </p>
               </div>
             </button>
 
-            {!isOwner && (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      router.push(`/login?redirect=/events/${eventId}`);
-                      return;
-                    }
-                    setReportTarget({
-                      targetType: 'event',
-                      targetId: eventId,
-                      targetLabel: title,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded text-label-md text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
-                >
-                  <Flag className="w-4 h-4" aria-hidden="true" />
-                  Report Event
-                </button>
-                {organizer?._id && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isAuthenticated) {
-                        router.push(`/login?redirect=/events/${eventId}`);
-                        return;
-                      }
-                      setReportTarget({
-                        targetType: 'user',
-                        targetId: organizer._id,
-                        targetLabel: organizer.fullName,
-                      });
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded text-label-md text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
-                  >
-                    <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                    Report Host
-                  </button>
-                )}
-              </div>
+            {!isOwner && organizer?._id && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    router.push(`/login?redirect=/events/${eventId}`);
+                    return;
+                  }
+                  setReportTarget({
+                    targetType: 'user',
+                    targetId: organizer._id,
+                    targetLabel: organizer.fullName,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#123524]/15 text-xs font-semibold text-[#123524]/80 hover:text-[#991B1B] cursor-pointer self-start sm:self-auto"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Report Host</span>
+              </button>
             )}
-          </section>
+          </div>
 
+          {/* Feedback Card */}
           <div id="feedback">
             <FeedbackPromptCard
               eventId={eventId}
@@ -705,169 +495,250 @@ export default function EventDetailsPage() {
             />
           </div>
         </div>
-      </article>
 
-      {/* Mobile Sticky Bottom Booking Strip matching EventDetailsMobile.html */}
-      <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 bg-light-surface-container border-t border-light-outline-variant px-gutter-md py-3 flex items-center justify-between gap-3">
+        {/* RIGHT STICKY FOREST BOOKING CARD */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-24">
+          <div className="rounded-[28px] bg-[#123524] text-[#F8F5EE] p-7 space-y-6">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#F8F5EE]/70">
+                Pass Price
+              </span>
+              <span className="font-display text-3xl font-extrabold text-[#B5F261] tabular-nums">
+                {formatPrice(price)}
+              </span>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between text-[#F8F5EE]/80">
+                <span>Availability</span>
+                <span className="font-bold text-white tabular-nums">
+                  {isFull ? 'Sold Out' : `${availableSlots} of ${capacity} spots left`}
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${isFull ? 'bg-[#F7BA89]' : 'bg-[#B5F261]'}`}
+                  style={{ width: `${fillPercent}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Action Area */}
+            <div className="space-y-3">
+              {isOwner ? (
+                <Link
+                  href={`/organizer/events/${eventId}`}
+                  className="block w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm text-center hover:bg-[#C6F67F] transition-colors"
+                >
+                  Manage Your Event
+                </Link>
+              ) : isPendingPayment ? (
+                <>
+                  <div className="rounded-2xl bg-[#FDE69A] text-[#123524] px-4 py-3 text-xs font-bold flex items-center gap-2">
+                    <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Payment Pending (Spot Temporarily Held)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentModalOpen(true)}
+                    className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <CreditCard className="w-4 h-4" aria-hidden="true" />
+                    <span>View Payment Status</span>
+                  </button>
+                  {canCancelBooking && (
+                    <button
+                      type="button"
+                      disabled={bookingLoading}
+                      onClick={handleCancelBooking}
+                      className="w-full py-3 px-6 rounded-full border border-white/25 text-[#F8F5EE] hover:bg-white/10 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {bookingLoading ? 'Cancelling...' : 'Cancel Reservation'}
+                    </button>
+                  )}
+                </>
+              ) : isConfirmedBooking ? (
+                <>
+                  <div className="rounded-2xl bg-[#C6E9D1] text-[#123524] px-4 py-3 text-xs font-bold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {existingBooking.checkedIn ? 'Checked In · Verified' : 'Spot Confirmed'}
+                    </span>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] inline-flex items-center justify-center gap-2"
+                  >
+                    <QrCode className="w-4 h-4" aria-hidden="true" />
+                    <span>View QR Ticket</span>
+                  </Link>
+                  {hasEnded && existingBooking.checkedIn && (
+                    <Link
+                      href={`/events/${eventId}/mixer`}
+                      className="block w-full py-3 px-6 rounded-full bg-[#FDE69A] text-[#123524] font-bold text-xs text-center hover:bg-[#FCE082]"
+                    >
+                      {isMixerWindowActive ? 'Open 24h Mixer' : 'View Closed Mixer'}
+                    </Link>
+                  )}
+                  {hasEnded && !existingBooking.checkedIn && (
+                    <div className="rounded-2xl bg-white/10 text-[#FDE69A] px-4 py-3 text-xs">
+                      QR check-in required to unlock 24h Mixer.
+                    </div>
+                  )}
+                  {canCancelBooking && (
+                    <button
+                      type="button"
+                      disabled={bookingLoading}
+                      onClick={handleCancelBooking}
+                      className="w-full py-3 px-6 rounded-full border border-white/25 text-[#F8F5EE] hover:bg-white/10 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {bookingLoading ? 'Cancelling...' : 'Cancel Booking'}
+                    </button>
+                  )}
+                </>
+              ) : isPast ? (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-3.5 px-6 rounded-full bg-white/10 text-[#F8F5EE]/60 font-semibold text-sm cursor-not-allowed"
+                >
+                  Activity Has Ended
+                </button>
+              ) : isFull ? (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-3.5 px-6 rounded-full bg-white/10 text-[#F8F5EE]/60 font-semibold text-sm cursor-not-allowed"
+                >
+                  Capacity Full
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={bookingLoading}
+                  onClick={handleBookEvent}
+                  className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {bookingLoading
+                    ? 'Reserving...'
+                    : Number(price) > 0
+                    ? `Reserve Spot (${formatPrice(price)})`
+                    : 'Book My Spot (Free)'}
+                </button>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-white/15 space-y-2.5 text-xs text-[#F8F5EE]/80">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#B5F261] shrink-0 mt-0.5" />
+                <span>Public venue verified · Free cancellation before event starts.</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <QrCode className="w-4 h-4 text-[#B5F261] shrink-0 mt-0.5" />
+                <span>Unique QR check-in unlocks the private 24-hour post-event mixer.</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile Sticky Bottom Bar */}
+      <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#123524]/12 px-4 py-3 flex items-center justify-between gap-3">
         <div>
-          <span className="block text-label-sm text-light-on-surface-variant">Entry Fee</span>
-          <span className="font-headline text-title-lg text-deep-emerald">
+          <span className="block text-[11px] font-semibold text-[#123524]/60">Entry Fee</span>
+          <span className="font-display text-lg font-extrabold text-[#123524] tabular-nums">
             {formatPrice(price)}
           </span>
         </div>
 
         {isOwner ? (
           <Link href={`/organizer/events/${eventId}`} className="flex-1">
-            <Button variant="secondary" size="md" className="w-full">
+            <Button variant="primary" size="md" className="w-full">
               Manage Event
             </Button>
           </Link>
         ) : isPendingPayment ? (
-          <div className="flex items-center gap-2 flex-1 justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPaymentModalOpen(true)}
-            >
-              <Clock className="w-3.5 h-3.5 mr-1 text-tertiary-20" />
-              Payment Pending
-            </Button>
-            {canCancelBooking && (
-              <Button
-                variant="danger"
-                size="sm"
-                loading={bookingLoading}
-                onClick={handleCancelBooking}
-              >
-                Cancel
-              </Button>
-            )}
-          </div>
+          <Button variant="lime" size="sm" onClick={() => setPaymentModalOpen(true)}>
+            Payment Status
+          </Button>
         ) : isConfirmedBooking ? (
-          <div className="flex items-center gap-2 flex-1 justify-end">
-            <Link href="/dashboard">
-              <Button variant="outline" size="sm">
-                <QrCode className="w-3.5 h-3.5 mr-1" />
-                QR Ticket
-              </Button>
-            </Link>
-            {hasEnded && existingBooking.checkedIn ? (
-              <Link href={`/events/${eventId}/mixer`}>
-                <Button variant={isMixerWindowActive ? 'primary' : 'outline'} size="sm">
-                  {isMixerWindowActive ? '24h Mixer' : 'Mixer Closed'}
-                </Button>
-              </Link>
-            ) : canCancelBooking ? (
-              <Button
-                variant="danger"
-                size="sm"
-                loading={bookingLoading}
-                onClick={handleCancelBooking}
-              >
-                Cancel
-              </Button>
-            ) : (
-              <span className="px-2.5 py-1 rounded-full bg-primary-95 text-deep-emerald font-label text-label-sm">
-                Confirmed
-              </span>
-            )}
-          </div>
-        ) : isPast ? (
-          <button
-            type="button"
-            disabled
-            className="flex-1 py-3 rounded-md bg-light-surface border border-light-outline text-light-on-surface-variant cursor-not-allowed font-label text-label-lg"
-          >
-            Activity Has Ended
-          </button>
-        ) : isFull ? (
-          <button
-            type="button"
-            disabled
-            className="flex-1 py-3 rounded-md bg-light-primary text-light-on-primary opacity-45 cursor-not-allowed font-label text-label-lg"
-          >
-            Capacity Full
-          </button>
+          <Link href="/dashboard">
+            <Button variant="lime" size="sm">
+              <QrCode className="w-3.5 h-3.5 mr-1" />
+              QR Ticket
+            </Button>
+          </Link>
+        ) : isPast || isFull ? (
+          <span className="px-4 py-2 rounded-full bg-[#F8F5EE] text-xs font-bold text-[#123524]/60">
+            {isPast ? 'Ended' : 'Full'}
+          </span>
         ) : (
-          <Button
-            variant="primary"
-            size="lg"
-            loading={bookingLoading}
-            onClick={handleBookEvent}
-            className="flex-1"
-          >
+          <Button variant="lime" size="md" loading={bookingLoading} onClick={handleBookEvent}>
             Book My Spot
           </Button>
         )}
       </div>
 
+      {/* Payment Verification Limitation Modal */}
       <Modal
         isOpen={paymentModalOpen}
         onClose={() => setPaymentModalOpen(false)}
         title="Payment Pending — Verification Required"
       >
         <div className="flex flex-col gap-4">
-          <div className="p-4 rounded-lg bg-tertiary-95 border border-warm-amber/50 text-tertiary-20 flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-body-sm space-y-1">
-              <p className="font-semibold">Live payment processing is not configured</p>
-              <p>
+            <div className="text-xs space-y-1">
+              <p className="font-bold">Live payment processing is not configured</p>
+              <p className="leading-relaxed">
                 {paymentCapabilities?.limitationReason ||
                   'Online payment processing is currently unavailable because no live payment gateway is connected. Your paid booking remains in Payment Pending status and is not confirmed or eligible for a QR ticket.'}
               </p>
             </div>
           </div>
 
-          <div className="rounded-lg bg-light-surface border border-light-outline-variant p-4 space-y-2 text-body-sm">
+          <div className="rounded-2xl bg-[#F8F5EE] p-4 space-y-2 text-xs">
             <div className="flex justify-between gap-2">
-              <span className="text-light-on-surface-variant">Event</span>
-              <span className="font-medium text-charcoal-text text-right">{title}</span>
+              <span className="text-[#123524]/65">Event</span>
+              <span className="font-bold text-[#123524] text-right">{title}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-light-on-surface-variant">Amount Due</span>
-              <span className="font-semibold text-deep-emerald">{formatPrice(price)}</span>
+              <span className="text-[#123524]/65">Amount Due</span>
+              <span className="font-bold text-[#123524] tabular-nums">{formatPrice(price)}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-light-on-surface-variant">Booking Status</span>
-              <span className="font-label text-tertiary-20">Payment Pending</span>
+              <span className="text-[#123524]/65">Booking Status</span>
+              <span className="font-bold text-[#9A5114]">Payment Pending</span>
             </div>
             {existingBooking?.paymentExpiresAt && (
               <div className="flex justify-between gap-2">
-                <span className="text-light-on-surface-variant">Temporary Hold Expires</span>
-                <span className="font-medium text-charcoal-text">
+                <span className="text-[#123524]/65">Temporary Hold Expires</span>
+                <span className="font-semibold text-[#123524]">
                   {formatDateTime(existingBooking.paymentExpiresAt)}
                 </span>
               </div>
             )}
             {pendingPayment?.providerOrderId && (
               <div className="flex justify-between gap-2">
-                <span className="text-light-on-surface-variant">Order Reference</span>
-                <span className="font-mono text-xs text-charcoal-text">
-                  {pendingPayment.providerOrderId}
-                </span>
+                <span className="text-[#123524]/65">Order Reference</span>
+                <span className="font-mono-num text-[#123524]">{pendingPayment.providerOrderId}</span>
               </div>
             )}
           </div>
 
-          <p className="text-body-sm text-light-on-surface-variant">
-            If you do not complete verified payment before the hold expires, your temporary
-            reservation cancels automatically and the spot returns to the event capacity. You can
-            also cancel now to release the spot immediately.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-light-outline-variant">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#123524]/10">
             {canCancelBooking && (
               <Button
                 variant="danger"
-                size="md"
+                size="sm"
                 loading={bookingLoading}
                 onClick={handleCancelBooking}
               >
-                Cancel Reservation &amp; Release Spot
+                Cancel Reservation
               </Button>
             )}
             <Link href="/dashboard">
-              <Button variant="outline" size="md">
+              <Button variant="outline" size="sm">
                 View in Dashboard
               </Button>
             </Link>

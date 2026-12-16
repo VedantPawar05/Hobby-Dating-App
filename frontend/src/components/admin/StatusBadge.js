@@ -3,43 +3,43 @@
 import React from 'react';
 
 const STATUS_STYLES = {
-  active: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
-  approved: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
-  confirmed: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
-  checked_in: 'bg-sage-secondary text-deep-emerald border-emerald-primary/40',
-  published: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
-  resolved: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
-  pending: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/60',
-  pending_payment: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/60',
-  open: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/60',
-  suspended: 'bg-light-error-container text-light-on-error-container border-light-error/30',
-  rejected: 'bg-light-error-container text-light-on-error-container border-light-error/30',
-  failed: 'bg-light-error-container text-light-on-error-container border-light-error/30',
-  cancelled: 'bg-coral-95 text-coral-20 border-coral-match/40',
-  succeeded: 'bg-primary-95 text-deep-emerald border-emerald-primary/40',
-  not_required: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
-  refunded: 'bg-sage-secondary text-deep-emerald border-emerald-primary/40',
-  none: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
-  unavailable: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
-  draft: 'bg-light-surface text-charcoal-text border-light-outline-variant',
-  dismissed: 'bg-light-surface text-light-on-surface-variant border-light-outline-variant',
-  completed: 'bg-sage-secondary text-primary-30 border-light-outline',
-  under_review: 'bg-tertiary-95 text-tertiary-20 border-warm-amber/50',
-  admin: 'bg-coral-95 text-coral-20 border-coral-match/40',
-  organizer: 'bg-sage-secondary text-deep-emerald border-light-outline-variant',
-  user: 'bg-light-surface text-charcoal-text border-light-outline-variant',
+  active: 'bg-[#C6E9D1] text-[#123524]',
+  approved: 'bg-[#B5F261] text-[#123524]',
+  confirmed: 'bg-[#C6E9D1] text-[#123524]',
+  checked_in: 'bg-[#B5F261] text-[#123524]',
+  published: 'bg-[#B5F261] text-[#123524]',
+  resolved: 'bg-[#C6E9D1] text-[#123524]',
+  succeeded: 'bg-[#B5F261] text-[#123524]',
+  refunded: 'bg-[#C5E0FD] text-[#123524]',
+  pending: 'bg-[#FDE69A] text-[#123524]',
+  pending_payment: 'bg-[#FDE69A] text-[#123524]',
+  open: 'bg-[#FDE69A] text-[#123524]',
+  under_review: 'bg-[#FDE69A] text-[#123524]',
+  suspended: 'bg-[#FEE2E2] text-[#991B1B]',
+  rejected: 'bg-[#FEE2E2] text-[#991B1B]',
+  failed: 'bg-[#FEE2E2] text-[#991B1B]',
+  cancelled: 'bg-[#F6C5CC] text-[#123524]',
+  not_required: 'bg-[#F8F5EE] text-[#123524]/70 border border-[#123524]/10',
+  none: 'bg-[#F8F5EE] text-[#123524]/70 border border-[#123524]/10',
+  unavailable: 'bg-[#F8F5EE] text-[#123524]/70 border border-[#123524]/10',
+  draft: 'bg-[#F8F5EE] text-[#123524] border border-[#123524]/15',
+  dismissed: 'bg-[#F8F5EE] text-[#123524]/70 border border-[#123524]/10',
+  completed: 'bg-[#C5E0FD] text-[#123524]',
+  admin: 'bg-[#F6C5CC] text-[#123524]',
+  organizer: 'bg-[#C6E9D1] text-[#123524]',
+  user: 'bg-[#F8F5EE] text-[#123524] border border-[#123524]/10',
 };
 
 export function StatusBadge({ value, label }) {
   const key = String(value || '').toLowerCase();
   const style =
     STATUS_STYLES[key] ||
-    'bg-light-surface text-charcoal-text border-light-outline-variant';
+    'bg-[#F8F5EE] text-[#123524] border border-[#123524]/15';
   const display = label || String(value || '').replace(/_/g, ' ');
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm border capitalize ${style}`}
+      className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold capitalize ${style}`}
     >
       {display}
     </span>

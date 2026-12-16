@@ -28,24 +28,24 @@ function getNotificationIconBox(type) {
   switch (type) {
     case 'mutual_match':
       return {
-        bg: 'bg-coral-95 text-coral-20',
+        bg: 'bg-[#F6C5CC] text-[#123524]',
         icon: <HeartHandshake className="w-5 h-5" aria-hidden="true" />,
       };
     case 'booking_confirmed':
       return {
-        bg: 'bg-sage-secondary text-deep-emerald',
+        bg: 'bg-[#B5F261] text-[#123524]',
         icon: <CalendarCheck className="w-5 h-5" aria-hidden="true" />,
       };
     case 'booking_cancelled':
     case 'event_cancelled':
       return {
-        bg: 'bg-light-error-container text-light-error',
+        bg: 'bg-[#FEE2E2] text-[#991B1B]',
         icon: <Ban className="w-5 h-5" aria-hidden="true" />,
       };
     case 'organizer_application_approved':
     case 'organizer_application_submitted':
       return {
-        bg: 'bg-sage-secondary text-deep-emerald',
+        bg: 'bg-[#C6E9D1] text-[#123524]',
         icon: <Award className="w-5 h-5" aria-hidden="true" />,
       };
     case 'organizer_application_rejected':
@@ -53,17 +53,17 @@ function getNotificationIconBox(type) {
     case 'admin_new_report':
     case 'admin_pending_event':
       return {
-        bg: 'bg-tertiary-95 text-tertiary-20',
+        bg: 'bg-[#FDE69A] text-[#123524]',
         icon: <ShieldAlert className="w-5 h-5" aria-hidden="true" />,
       };
     case 'event_approved':
       return {
-        bg: 'bg-primary-95 text-deep-emerald',
+        bg: 'bg-[#C6E9D1] text-[#123524]',
         icon: <Sparkles className="w-5 h-5" aria-hidden="true" />,
       };
     default:
       return {
-        bg: 'bg-sage-secondary text-deep-emerald',
+        bg: 'bg-[#C5E0FD] text-[#123524]',
         icon: <Bell className="w-5 h-5" aria-hidden="true" />,
       };
   }
@@ -73,7 +73,7 @@ function NotificationsContent() {
   const router = useRouter();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [filterTab, setFilterTab] = useState('all'); // 'all' | 'unread'
+  const [filterTab, setFilterTab] = useState('all');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
@@ -155,18 +155,17 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-4 sm:gap-gutter-md pb-12">
+    <div className="max-w-3xl mx-auto space-y-6 pb-12">
       <BackButton fallbackHref="/dashboard" label="Back to Hub" />
 
-      {/* Header matching NotificationsDesktop & NotificationsMobile */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline text-headline-md sm:text-headline-lg text-charcoal-text">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#123524]/60">Activity Feed</p>
+          <h1 className="font-display text-3xl font-extrabold text-[#123524] mt-0.5">
             Notifications
           </h1>
-          <p className="hidden sm:block font-body text-body-md text-light-on-surface-variant mt-1">
-            Stay informed about your event bookings, mutual matches, hosting updates, and platform
-            activity.
+          <p className="text-sm text-[#123524]/70 mt-1">
+            Bookings, mutual matches, hosting updates, and moderation alerts.
           </p>
         </div>
 
@@ -175,28 +174,28 @@ function NotificationsContent() {
             type="button"
             onClick={handleMarkAllAsRead}
             disabled={actionLoading === 'read-all'}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-sage-secondary text-deep-emerald hover:bg-secondary-90 font-label text-label-md transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
           >
             {actionLoading === 'read-all' && (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
             )}
-            <span>Mark all as read</span>
+            <span>Mark all read</span>
           </button>
         )}
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 pb-2 border-b border-light-outline-variant">
+      {/* Filter Pills */}
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => {
             setFilterTab('all');
             setPage(1);
           }}
-          className={`px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
             filterTab === 'all'
-              ? 'bg-light-primary text-light-on-primary'
-              : 'bg-sage-secondary text-charcoal-text hover:bg-secondary-90'
+              ? 'bg-[#123524] text-[#F8F5EE]'
+              : 'bg-white border border-[#123524]/15 text-[#123524]'
           }`}
         >
           All
@@ -207,21 +206,15 @@ function NotificationsContent() {
             setFilterTab('unread');
             setPage(1);
           }}
-          className={`px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors inline-flex items-center gap-1.5 ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
             filterTab === 'unread'
-              ? 'bg-light-primary text-light-on-primary'
-              : 'bg-sage-secondary text-charcoal-text hover:bg-secondary-90'
+              ? 'bg-[#123524] text-[#F8F5EE]'
+              : 'bg-white border border-[#123524]/15 text-[#123524]'
           }`}
         >
           <span>Unread</span>
           {unreadCount > 0 && (
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none ${
-                filterTab === 'unread'
-                  ? 'bg-white/25 text-white'
-                  : 'bg-coral-match text-coral-20'
-              }`}
-            >
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold leading-none bg-[#B5F261] text-[#123524] tabular-nums">
               {unreadCount}
             </span>
           )}
@@ -247,51 +240,49 @@ function NotificationsContent() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="space-y-3">
           {notifications.map((notif) => {
             const iconBox = getNotificationIconBox(notif.type);
             return (
               <article
                 key={notif._id}
-                className={`bg-light-surface-container rounded-lg p-4 flex items-start gap-3.5 transition-colors ${
-                  notif.isRead
-                    ? 'border border-light-outline-variant'
-                    : 'border border-emerald-primary shadow-sm'
+                className={`bg-white rounded-3xl p-5 flex items-start gap-4 transition-colors border ${
+                  notif.isRead ? 'border-[#123524]/10' : 'border-[#123524] shadow-sm'
                 }`}
               >
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${iconBox.bg}`}
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${iconBox.bg}`}
                 >
                   {iconBox.icon}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-title text-title-md text-charcoal-text flex items-center gap-2 min-w-0">
+                    <p className="font-display text-sm sm:text-base font-bold text-[#123524] flex items-center gap-2 min-w-0">
                       <span className="truncate">{notif.title}</span>
                       {!notif.isRead && (
                         <span
-                          className="w-2 h-2 rounded-full bg-coral-match shrink-0 inline-block"
+                          className="w-2 h-2 rounded-full bg-[#B5F261] ring-2 ring-[#123524] shrink-0 inline-block"
                           aria-label="Unread"
                         />
                       )}
                     </p>
-                    <span className="text-body-sm text-light-on-surface-variant shrink-0">
+                    <span className="text-xs text-[#123524]/55 shrink-0 tabular-nums">
                       {formatDateTime(notif.createdAt)}
                     </span>
                   </div>
 
-                  <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant mt-0.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#123524]/80 mt-1 leading-relaxed">
                     {notif.message}
                   </p>
 
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
                       {notif.link && (
                         <button
                           type="button"
                           onClick={() => handleNotificationClick(notif)}
-                          className="font-label text-label-md text-light-primary hover:underline inline-flex items-center gap-1"
+                          className="text-xs font-bold text-[#123524] underline underline-offset-4 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <span>Open details</span>
                           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -301,7 +292,7 @@ function NotificationsContent() {
                         <button
                           type="button"
                           onClick={() => handleMarkAsRead(notif._id)}
-                          className="font-label text-label-md text-light-primary hover:underline"
+                          className="text-xs font-semibold text-[#123524]/70 hover:text-[#123524] cursor-pointer"
                         >
                           Mark as read
                         </button>
@@ -312,7 +303,7 @@ function NotificationsContent() {
                       type="button"
                       onClick={() => handleDelete(notif._id)}
                       disabled={actionLoading === notif._id}
-                      className="p-1.5 rounded text-light-on-surface-variant hover:text-light-error hover:bg-light-error-container transition-colors"
+                      className="p-2 rounded-full text-[#123524]/45 hover:text-[#991B1B] hover:bg-[#FEE2E2]/60 transition-colors cursor-pointer"
                       title="Delete notification"
                       aria-label="Delete notification"
                     >

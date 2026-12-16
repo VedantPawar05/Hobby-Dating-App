@@ -208,66 +208,56 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col py-gutter-md sm:py-gutter-lg px-gutter-md sm:px-gutter-lg bg-light-surface">
-      <div className="max-w-5xl w-full mx-auto mb-3 sm:mb-gutter-md">
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F8F5EE] px-4 sm:px-6 py-8 sm:py-12">
+      <div className="max-w-xl mx-auto space-y-6">
         <BackButton fallbackHref="/" label="Back to Home" />
-      </div>
 
-      <div className="w-full max-w-xl mx-auto pb-8">
-        <div className="bg-light-surface-container border border-light-outline-variant rounded-xl p-5 sm:p-gutter-xl shadow-sm flex flex-col gap-5 sm:gap-gutter-lg">
-          {/* Header matching RegistrationDesktop & RegistrationMobile */}
-          <div className="sm:text-center flex flex-col sm:items-center gap-1.5 sm:gap-2">
-            <div className="hidden sm:block">
-              <VibeMeetLogo size="lg" />
-            </div>
-            <h1 className="font-headline text-headline-md text-charcoal-text">
-              <span className="sm:hidden">Create Account</span>
-              <span className="hidden sm:inline">Create Your VibeMeet Account</span>
-            </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-              <span className="sm:hidden">Must be 18+ to join VibeMeet.</span>
-              <span className="hidden sm:inline">
-                Join local hobby meetups and connect with real people in person.
+        <div className="bg-white rounded-[32px] border border-[#123524]/12 p-7 sm:p-10 space-y-6 shadow-sm">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-block px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
+                18+ Verified Community
               </span>
+              <VibeMeetLogo size="sm" />
+            </div>
+            <h1 className="font-display text-3xl font-extrabold text-[#123524]">
+              Create your account
+            </h1>
+            <p className="text-sm text-[#123524]/70">
+              Start with an activity you enjoy and connect with real people in person.
             </p>
           </div>
 
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-start gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm font-medium"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <span className="font-body text-body-sm">{errorMessage}</span>
+              <span>{errorMessage}</span>
             </div>
           )}
 
           {underageBlocked && (
             <div
               role="alert"
-              className="bg-light-surface-container border border-light-error rounded-xl p-4 flex items-start gap-3"
+              className="bg-[#FEE2E2] rounded-2xl p-4 flex items-start gap-3 text-[#991B1B]"
             >
-              <ShieldAlert className="w-5 h-5 text-light-error shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <h2 className="font-title text-title-md text-charcoal-text">18+ Age Requirement</h2>
-                <p className="text-body-sm text-light-on-surface-variant mt-0.5">
+                <h2 className="font-display text-sm font-bold">18+ Age Requirement</h2>
+                <p className="text-xs mt-0.5">
                   VibeMeet is strictly for adults 18 and older. Confirm your date of birth or return
                   to the homepage.
                 </p>
-                <Link
-                  href="/"
-                  className="inline-block mt-2 font-label text-label-md text-light-primary underline"
-                >
-                  Return to Homepage
-                </Link>
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 sm:gap-gutter-md">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-gutter-md">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">Full Name *</span>
+                <span className="text-xs font-semibold text-[#123524]">Full Name *</span>
                 <input
                   id="reg-name"
                   name="fullName"
@@ -276,21 +266,21 @@ export default function RegisterPage() {
                   placeholder="Maya Lin"
                   value={formData.fullName}
                   onChange={handleChange}
-                  className={`w-full rounded border bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:ring-2 focus:outline-none ${
+                  className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                     validationErrors.fullName
-                      ? 'border-2 border-light-error focus:ring-error-95'
-                      : 'border-light-outline focus:border-emerald-primary focus:ring-sage-secondary'
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
                   }`}
                 />
                 {validationErrors.fullName && (
-                  <span role="alert" className="text-body-sm text-light-error">
+                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.fullName}
                   </span>
                 )}
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">City *</span>
+                <span className="text-xs font-semibold text-[#123524]">City *</span>
                 <input
                   id="reg-city"
                   name="city"
@@ -299,14 +289,14 @@ export default function RegisterPage() {
                   placeholder="Mumbai"
                   value={formData.city}
                   onChange={handleChange}
-                  className={`w-full rounded border bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:ring-2 focus:outline-none ${
+                  className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                     validationErrors.city
-                      ? 'border-2 border-light-error focus:ring-error-95'
-                      : 'border-light-outline focus:border-emerald-primary focus:ring-sage-secondary'
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
                   }`}
                 />
                 {validationErrors.city && (
-                  <span role="alert" className="text-body-sm text-light-error">
+                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.city}
                   </span>
                 )}
@@ -314,7 +304,7 @@ export default function RegisterPage() {
             </div>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Area or Locality (Optional)
               </span>
               <input
@@ -325,13 +315,13 @@ export default function RegisterPage() {
                 placeholder="e.g. Bandra West, Indiranagar"
                 value={formData.locality}
                 onChange={handleChange}
-                className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-gutter-md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">Email *</span>
+                <span className="text-xs font-semibold text-[#123524]">Email Address *</span>
                 <input
                   id="reg-email"
                   name="email"
@@ -341,27 +331,24 @@ export default function RegisterPage() {
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={handleChange}
-                  className={`w-full rounded border bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:ring-2 focus:outline-none ${
+                  className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                     validationErrors.email
-                      ? 'border-2 border-light-error focus:ring-error-95'
-                      : 'border-light-outline focus:border-emerald-primary focus:ring-sage-secondary'
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
                   }`}
                 />
                 {validationErrors.email && (
-                  <span role="alert" className="text-body-sm text-light-error">
+                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.email}
                   </span>
                 )}
               </label>
 
               <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="reg-password"
-                  className="font-label text-label-md text-charcoal-text"
-                >
+                <label htmlFor="reg-password" className="text-xs font-semibold text-[#123524]">
                   Password *
                 </label>
-                <div className="relative flex items-center">
+                <div className="relative">
                   <input
                     id="reg-password"
                     name="password"
@@ -371,17 +358,17 @@ export default function RegisterPage() {
                     placeholder="Min 8 characters"
                     value={formData.password}
                     onChange={handleChange}
-                    className={`w-full rounded border bg-light-surface-container pl-3.5 pr-10 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:ring-2 focus:outline-none ${
+                    className={`w-full px-4 py-3 pr-10 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                       validationErrors.password
-                        ? 'border-2 border-light-error focus:ring-error-95'
-                        : 'border-light-outline focus:border-emerald-primary focus:ring-sage-secondary'
+                        ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                        : 'border-[#123524]/15 focus:ring-[#123524]'
                     }`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 p-1 text-light-on-surface-variant hover:text-charcoal-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#123524]/55 hover:text-[#123524] cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -391,20 +378,20 @@ export default function RegisterPage() {
                   </button>
                 </div>
                 {validationErrors.password ? (
-                  <span role="alert" className="text-body-sm text-light-error">
+                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.password}
                   </span>
                 ) : (
-                  <span className="text-body-sm text-light-on-surface-variant">
+                  <span className="text-[11px] text-[#123524]/60">
                     8+ chars, uppercase, lowercase &amp; digit
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-gutter-md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">
+                <span className="text-xs font-semibold text-[#123524]">
                   Date of Birth * (18+)
                 </span>
                 <input
@@ -414,30 +401,30 @@ export default function RegisterPage() {
                   required
                   value={formData.dateOfBirth}
                   onChange={handleChange}
-                  className={`w-full rounded border bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:ring-2 focus:outline-none ${
+                  className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] focus:outline-none focus:ring-2 ${
                     validationErrors.dateOfBirth
-                      ? 'border-2 border-light-error focus:ring-error-95'
-                      : 'border-light-outline focus:border-emerald-primary focus:ring-sage-secondary'
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
                   }`}
                 />
                 {validationErrors.dateOfBirth && (
-                  <span role="alert" className="text-body-sm text-light-error">
+                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.dateOfBirth}
                   </span>
                 )}
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">Gender</span>
+                <span className="text-xs font-semibold text-[#123524]">Gender</span>
                 <select
                   id="register-gender"
                   name="gender"
                   value={formData.gender}
                   onChange={handleChange}
-                  className={`w-full rounded border bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:ring-2 focus:outline-none ${
+                  className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] focus:outline-none focus:ring-2 ${
                     validationErrors.gender
-                      ? 'border-2 border-light-error focus:ring-error-95'
-                      : 'border-light-outline focus:border-emerald-primary focus:ring-sage-secondary'
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
                   }`}
                 >
                   {GENDER_OPTIONS.map((opt) => (
@@ -447,7 +434,7 @@ export default function RegisterPage() {
                   ))}
                 </select>
                 {validationErrors.gender && (
-                  <span role="alert" className="text-body-sm text-light-error">
+                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.gender}
                   </span>
                 )}
@@ -474,8 +461,8 @@ export default function RegisterPage() {
 
             <label className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-label text-label-md text-charcoal-text">Bio (Optional)</span>
-                <span className="text-body-sm text-light-on-surface-variant tabular-nums">
+                <span className="text-xs font-semibold text-[#123524]">Bio (Optional)</span>
+                <span className="text-xs text-[#123524]/55 tabular-nums">
                   {formData.bio.length}/500
                 </span>
               </div>
@@ -487,10 +474,10 @@ export default function RegisterPage() {
                 value={formData.bio}
                 onChange={handleChange}
                 placeholder="Share what hobbies you enjoy on weekends..."
-                className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
               {validationErrors.bio && (
-                <span role="alert" className="text-body-sm text-light-error">
+                <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                   {validationErrors.bio}
                 </span>
               )}
@@ -505,7 +492,7 @@ export default function RegisterPage() {
               }}
             />
             {validationErrors.profilePicture && (
-              <span role="alert" className="text-body-sm text-light-error">
+              <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                 {validationErrors.profilePicture}
               </span>
             )}
@@ -513,28 +500,22 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-75 disabled:cursor-not-allowed"
+              className="w-full mt-2 py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              <span>{loading ? 'Creating Your Account...' : 'Create My Account'}</span>
+              <span>{loading ? 'Creating Your Account...' : 'Create Free Account'}</span>
             </button>
           </form>
 
-          <p className="text-center font-body text-body-sm sm:text-body-md text-light-on-surface-variant pt-2 border-t border-light-outline-variant">
-            Already have an account?
-            <Link href="/login" className="text-light-primary font-semibold hover:underline ml-1">
-              Sign In
+          <p className="text-center text-xs sm:text-sm text-[#123524]/70 pt-4 border-t border-[#123524]/10">
+            Already have an account?{' '}
+            <Link
+              href="/login"
+              className="font-bold text-[#123524] underline underline-offset-4"
+            >
+              Log In
             </Link>
           </p>
-        </div>
-
-        <div className="text-center py-4">
-          <Link
-            href="/safety"
-            className="text-body-sm text-light-on-surface-variant hover:text-charcoal-text transition-colors"
-          >
-            Community Safety Guidelines
-          </Link>
         </div>
       </div>
     </div>

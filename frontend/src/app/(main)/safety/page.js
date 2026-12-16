@@ -3,102 +3,114 @@
 import React from 'react';
 import Link from 'next/link';
 import BackButton from '../../../components/common/BackButton.js';
-import { QrCode, Lock, ShieldAlert, MapPin } from 'lucide-react';
+import { QrCode, Lock, ShieldAlert, MapPin, ShieldCheck, AlertTriangle } from 'lucide-react';
 
 export default function SafetyGuidelinesPage() {
+  const pillars = [
+    {
+      num: '01',
+      bg: '#C6E9D1',
+      icon: QrCode,
+      title: 'QR-Verified Attendance Only',
+      body: 'Every attendee must check in via their unique QR ticket on arrival. No anonymous drop-ins, and only checked-in guests enter the 24-Hour Mixer.',
+    },
+    {
+      num: '02',
+      bg: '#C5E0FD',
+      icon: MapPin,
+      title: 'Public Venues & 18+ Community',
+      body: 'All VibeMeet members are 18+. Meetups happen exclusively in established public parks, sports courts, cafes, or studios.',
+    },
+    {
+      num: '03',
+      bg: '#FDE69A',
+      icon: Lock,
+      title: 'Consent-First 24-Hour Mixer',
+      body: 'One-way tags remain 100% private. Private 1:1 chat unlocks only when two attendees mutually tag each other inside the 24-hour window.',
+    },
+    {
+      num: '04',
+      bg: '#C4BFF8',
+      icon: ShieldAlert,
+      title: 'Instant Blocking & Reporting',
+      body: 'Block or report events, hosts, or chat messages in one tap. Blocked members immediately lose all visibility across mixers and chat.',
+    },
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto flex flex-col gap-5 sm:gap-gutter-lg py-2 sm:py-gutter-md pb-12">
-      <div>
-        <div className="mb-3">
-          <BackButton fallbackHref="/" label="Back to Home" />
+    <div className="max-w-5xl mx-auto py-2 sm:py-6 space-y-10 pb-12">
+      <div className="space-y-3">
+        <BackButton fallbackHref="/" label="Back to Home" />
+        <div className="pt-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#123524]/60">
+            Trust &amp; Community Standards
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#123524] mt-0.5">
+            Community Safety Guidelines
+          </h1>
+          <p className="text-sm sm:text-base text-[#123524]/75 mt-1 max-w-2xl">
+            Real-world connection thrives when everyone feels respected, safe, and clearly heard.
+          </p>
         </div>
-        <h1 className="font-headline text-headline-md sm:text-headline-lg text-charcoal-text">
-          Community Safety Guidelines
-        </h1>
-        <p className="font-body text-body-md sm:text-body-lg text-light-on-surface-variant mt-2">
-          Every VibeMeet activity is designed around real-world accountability, consent, and clear
-          boundaries.
-        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-gutter-lg">
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 sm:p-6 flex flex-col gap-3">
-          <div className="w-10 h-10 rounded-md bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
-            <QrCode className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h2 className="font-title text-title-md sm:text-title-lg text-charcoal-text">
-            QR-Verified In-Person Attendance
-          </h2>
-          <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-            Only members who attend in person and complete organizer QR check-in gain access to the
-            24-hour post-event mixer.
-          </p>
-        </section>
-
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 sm:p-6 flex flex-col gap-3">
-          <div className="w-10 h-10 rounded-md bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
-            <Lock className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h2 className="font-title text-title-md sm:text-title-lg text-charcoal-text">
-            Private One-Way Tagging
-          </h2>
-          <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-            One-way tags in the 24-hour mixer are never revealed. Private chat unlocks only when two
-            attendees mutually tag each other.
-          </p>
-        </section>
-
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 sm:p-6 flex flex-col gap-3">
-          <div className="w-10 h-10 rounded-md bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
-            <ShieldAlert className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h2 className="font-title text-title-md sm:text-title-lg text-charcoal-text">
-            Reporting &amp; Blocking Controls
-          </h2>
-          <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-            Members can block users or submit safety reports on events, hosts, or attendees at any
-            time. Our moderation team reviews all reports confidentially.
-          </p>
-        </section>
-
-        <section className="bg-light-surface-container border border-light-outline-variant rounded-lg p-5 sm:p-6 flex flex-col gap-3">
-          <div className="w-10 h-10 rounded-md bg-sage-secondary text-deep-emerald flex items-center justify-center shrink-0">
-            <MapPin className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h2 className="font-title text-title-md sm:text-title-lg text-charcoal-text">
-            Public Venues &amp; 18+ Community
-          </h2>
-          <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-            All VibeMeet members must be 18 or older. Activities take place in public parks, gyms,
-            studios, and verified community venues.
-          </p>
-        </section>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {pillars.map((pillar) => {
+          const Icon = pillar.icon;
+          return (
+            <section
+              key={pillar.num}
+              className="rounded-3xl p-7 space-y-3"
+              style={{ backgroundColor: pillar.bg }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-2xl bg-[#123524] text-[#F8F5EE] flex items-center justify-center">
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <span className="font-display text-2xl font-extrabold text-[#123524]/25 tabular-nums">
+                  {pillar.num}
+                </span>
+              </div>
+              <h2 className="font-display text-xl font-bold text-[#123524]">{pillar.title}</h2>
+              <p className="text-sm text-[#123524]/80 leading-relaxed">{pillar.body}</p>
+            </section>
+          );
+        })}
       </div>
 
-      <section
-        id="contact-support"
-        className="bg-sage-secondary border border-light-outline-variant rounded-xl p-5 sm:p-6 flex flex-col gap-2"
-      >
-        <h2 className="font-title text-title-md sm:text-title-lg text-deep-emerald">
-          Need Help With Safety or Moderation?
-        </h2>
-        <p className="font-body text-body-sm sm:text-body-md text-charcoal-text">
-          Use the Report button on any event page or post-event mixer to alert our moderation team
-          immediately, manage blocked users in Profile settings, or track submitted reports from
-          your Member Hub.
-        </p>
+      <section className="bg-[#123524] text-[#F8F5EE] rounded-[32px] p-7 sm:p-10 space-y-5">
+        <div className="flex items-center gap-2.5 text-[#B5F261]">
+          <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+          <h2 className="font-display text-xl font-bold">Zero-Tolerance Code of Conduct</h2>
+        </div>
+        <ul className="space-y-3 text-sm text-[#F8F5EE]/85 leading-relaxed list-disc pl-5">
+          <li>
+            Respect personal boundaries at all times. Harassment, pressure for contact details, or
+            disrespectful behavior leads to permanent account removal.
+          </li>
+          <li>
+            Honor your spot. Cancel bookings before event start time if your plans change so other
+            community members can attend.
+          </li>
+          <li>
+            Use the Report button on any event listing, attendee card, or chat conversation — our
+            moderation queue reviews every submission confidentially.
+          </li>
+        </ul>
+
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <Link
-            href="/events"
-            className="px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md transition-colors"
+            href="/contact"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold hover:bg-[#C6F67F] transition-colors"
           >
-            Explore Events
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>Contact Safety Team</span>
           </Link>
           <Link
-            href="/dashboard"
-            className="px-4 py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-light-surface-container font-label text-label-md transition-colors"
+            href="/events"
+            className="px-6 py-3 rounded-full border border-white/25 text-[#F8F5EE] text-xs font-semibold hover:bg-white/10 transition-colors"
           >
-            Go to Member Hub
+            Explore Events
           </Link>
         </div>
       </section>

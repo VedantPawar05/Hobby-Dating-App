@@ -6,10 +6,6 @@ import {
   MAX_INTEREST_SELECTIONS,
 } from '../../constants/categories.js';
 
-/**
- * Interactive multi-select chip grid for supported hobbies & interests.
- * Prevents duplicate entries and enforces backend max of 20 selections.
- */
 export function HobbyTagSelector({
   value = [],
   onChange,
@@ -41,21 +37,19 @@ export function HobbyTagSelector({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-label text-label-md text-charcoal-text">{label}</span>
+        <span className="text-xs font-semibold text-[#123524]">{label}</span>
         <span
-          className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
-            atLimit
-              ? 'bg-tertiary-95 text-tertiary-20'
-              : 'bg-sage-secondary text-deep-emerald'
+          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+            atLimit ? 'bg-[#FDE69A] text-[#123524]' : 'bg-[#C6E9D1] text-[#123524]'
           }`}
         >
           {normalizedSelected.length}/{MAX_INTEREST_SELECTIONS} selected
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 sm:gap-2">
+      <div className="flex flex-wrap gap-2">
         {SUPPORTED_INTEREST_OPTIONS.map((option) => {
           const isSelected = selectedSet.has(option.value);
           const isDisabled = !isSelected && atLimit;
@@ -67,12 +61,12 @@ export function HobbyTagSelector({
               onClick={() => toggleTag(option.value)}
               disabled={isDisabled}
               aria-pressed={isSelected}
-              className={`px-3 py-1.5 rounded-full font-label text-label-sm transition-colors cursor-pointer select-none ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer select-none ${
                 isSelected
-                  ? 'bg-light-primary text-light-on-primary'
+                  ? 'bg-[#123524] text-[#F8F5EE]'
                   : isDisabled
-                  ? 'bg-neutral-95 text-muted-text border border-light-outline-variant opacity-60 cursor-not-allowed'
-                  : 'bg-sage-secondary text-charcoal-text border border-light-outline-variant hover:border-emerald-primary'
+                  ? 'bg-[#F8F5EE] text-[#123524]/40 border border-[#123524]/10 cursor-not-allowed'
+                  : 'bg-[#F8F5EE] text-[#123524] border border-[#123524]/12 hover:bg-[#C6E9D1]/60'
               }`}
             >
               {option.label}
@@ -82,17 +76,17 @@ export function HobbyTagSelector({
       </div>
 
       {atLimit && !error && (
-        <p className="text-body-sm text-tertiary-20">
+        <p className="text-xs font-medium text-[#9A5114]">
           Maximum limit of {MAX_INTEREST_SELECTIONS} interests reached. Deselect one to choose another.
         </p>
       )}
       {error && (
-        <p role="alert" className="text-body-sm text-light-error">
+        <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
           {error}
         </p>
       )}
       {helperText && !error && !atLimit && (
-        <p className="text-body-sm text-light-on-surface-variant">{helperText}</p>
+        <p className="text-xs text-[#123524]/65">{helperText}</p>
       )}
     </div>
   );

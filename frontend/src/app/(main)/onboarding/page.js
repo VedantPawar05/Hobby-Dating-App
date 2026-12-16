@@ -61,7 +61,6 @@ function OnboardingContent() {
       bio: user.bio || '',
     });
 
-    // Resume at first incomplete step across refreshes
     if (!initialCity || initialCity.trim().length < 2) {
       setStep(1);
     } else if (initialInterests.length === 0) {
@@ -148,36 +147,36 @@ function OnboardingContent() {
     (formData.connectionPreference ? 1 : 0);
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-6 pb-10">
+    <div className="max-w-2xl mx-auto flex flex-col gap-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackButton fallbackHref="/events" label="Back" />
         {isAlreadyComplete && (
           <Link
             href="/events"
-            className="font-label text-label-md text-light-primary hover:underline"
+            className="text-xs font-bold text-[#123524] underline underline-offset-4"
           >
             Back to Explore Events
           </Link>
         )}
       </div>
 
-      <section className="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-secondary text-deep-emerald font-label text-label-sm">
+      <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10 shadow-sm space-y-6">
+        <div className="space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isAlreadyComplete ? 'Update Preferences' : 'Welcome to VibeMeet'}</span>
           </div>
-          <h1 className="font-headline text-headline-md text-charcoal-text">
-            {isAlreadyComplete ? 'Fine-tune your meetup preferences' : 'Personalize your experience'}
+          <h1 className="font-display text-3xl font-extrabold text-[#123524]">
+            {isAlreadyComplete ? 'Fine-tune your meetup preferences' : 'Personalize your vibe'}
           </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">
+          <p className="text-sm text-[#123524]/75 leading-relaxed">
             Tell us where you hang out and what activities you love so you see relevant local
             gatherings. Your progress saves automatically at every step.
           </p>
         </div>
 
         {/* Step Indicator */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2.5">
           {STEPS.map((item) => {
             const Icon = item.icon;
             const isActive = step === item.id;
@@ -192,41 +191,42 @@ function OnboardingContent() {
                     setError('');
                   }
                 }}
-                className={`rounded-lg border p-3 text-left transition-colors ${
+                className={`rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
                   isActive
-                    ? 'border-emerald-primary bg-sage-secondary/60 text-deep-emerald'
+                    ? 'bg-[#123524] text-[#F8F5EE] border-[#123524]'
                     : isDone
-                    ? 'border-emerald-primary/40 bg-primary-95/40 text-deep-emerald'
-                    : 'border-light-outline-variant bg-light-surface text-light-on-surface-variant'
+                    ? 'bg-[#C6E9D1]/60 text-[#123524] border-[#123524]/15'
+                    : 'bg-[#F8F5EE] text-[#123524]/60 border-[#123524]/10'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="text-[11px] font-bold">
+                  <span className="text-[11px] font-bold tabular-nums">
                     {item.id}/{STEPS.length}
                   </span>
                 </div>
-                <p className="font-label text-label-sm mt-1.5 truncate">{item.title}</p>
+                <p className="font-display text-xs font-bold mt-2 truncate">{item.title}</p>
               </button>
             );
           })}
         </div>
 
-        <p className="text-xs text-light-on-surface-variant">
-          Onboarding progress: {completedCount} of 3 essentials set
+        <p className="text-xs text-[#123524]/65">
+          Onboarding progress: <span className="font-bold tabular-nums">{completedCount}/3</span>{' '}
+          essentials set
           {!user?.isEmailVerified && (
             <>
               {' '}
               · Remember to verify your email via the link sent to{' '}
-              <span className="font-semibold text-charcoal-text">{user?.email}</span>.
+              <span className="font-semibold text-[#123524]">{user?.email}</span>.
             </>
           )}
         </p>
 
         {photoUploadPending && (
-          <div className="p-3.5 rounded-md bg-tertiary-95 border border-warm-amber text-tertiary-20 text-body-sm">
-            Account created! Photo upload can be completed later in{' '}
-            <Link href="/profile" className="font-semibold underline">
+          <div className="p-4 rounded-2xl bg-[#FDE69A] text-[#123524] text-xs font-medium">
+            Account created! Photo upload can be completed anytime in{' '}
+            <Link href="/profile" className="font-bold underline">
               Profile Settings
             </Link>
             .
@@ -236,7 +236,7 @@ function OnboardingContent() {
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 p-3.5 rounded-md bg-light-error-container border border-light-error text-light-on-error-container text-body-sm"
+            className="flex items-start gap-2.5 p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm font-medium"
           >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
@@ -246,7 +246,7 @@ function OnboardingContent() {
         {success && (
           <div
             role="status"
-            className="flex items-start gap-2.5 p-3.5 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald text-body-sm"
+            className="flex items-start gap-2.5 p-4 rounded-2xl bg-[#C6E9D1] text-[#123524] text-sm font-medium"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{success}</span>
@@ -257,7 +257,7 @@ function OnboardingContent() {
           {step === 1 && (
             <div className="space-y-4">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">City *</span>
+                <span className="text-xs font-semibold text-[#123524]">City *</span>
                 <input
                   type="text"
                   name="city"
@@ -268,12 +268,12 @@ function OnboardingContent() {
                     setError('');
                   }}
                   placeholder="e.g. Mumbai, Pune, Bengaluru"
-                  className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">
+                <span className="text-xs font-semibold text-[#123524]">
                   Area or Locality (Optional)
                 </span>
                 <input
@@ -283,9 +283,9 @@ function OnboardingContent() {
                   value={formData.locality}
                   onChange={(e) => setFormData((prev) => ({ ...prev, locality: e.target.value }))}
                   placeholder="e.g. Bandra West, Koregaon Park, Indiranagar"
-                  className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
-                <span className="text-xs text-light-on-surface-variant">
+                <span className="text-xs text-[#123524]/60">
                   Helps highlight meetups closest to your neighborhood. You can edit this anytime.
                 </span>
               </label>
@@ -316,10 +316,10 @@ function OnboardingContent() {
 
               <label className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-label text-label-md text-charcoal-text">
+                  <span className="text-xs font-semibold text-[#123524]">
                     Short Bio (Optional)
                   </span>
-                  <span className="text-xs text-light-on-surface-variant">
+                  <span className="text-xs text-[#123524]/55 tabular-nums">
                     {formData.bio.length}/500
                   </span>
                 </div>
@@ -329,13 +329,13 @@ function OnboardingContent() {
                   value={formData.bio}
                   onChange={(e) => setFormData((prev) => ({ ...prev, bio: e.target.value }))}
                   placeholder="Weekend trail runner, specialty coffee fan, always down for board games..."
-                  className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </label>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-light-outline-variant">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#123524]/10">
             {step > 1 ? (
               <Button
                 type="button"
@@ -361,7 +361,7 @@ function OnboardingContent() {
                   <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Button>
               ) : (
-                <Button type="submit" variant="primary" size="md" loading={saving}>
+                <Button type="submit" variant="lime" size="md" loading={saving}>
                   <CheckCircle2 className="w-4 h-4 mr-1.5" />
                   {isAlreadyComplete ? 'Save Preferences' : 'Complete Onboarding'}
                 </Button>

@@ -3,10 +3,6 @@
 import React from 'react';
 import { CONNECTION_PREFERENCE_OPTIONS } from '../../constants/categories.js';
 
-/**
- * Single-select connection preference selector supporting exact backend enum values:
- * Friendship, Dating, Both.
- */
 export function ConnectionPreferenceSelector({
   value = 'Both',
   onChange,
@@ -17,9 +13,9 @@ export function ConnectionPreferenceSelector({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="font-label text-label-md text-charcoal-text">{label}</span>
+      <span className="text-xs font-semibold text-[#123524]">{label}</span>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-2.5" role="radiogroup" aria-label={label}>
+      <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label={label}>
         {CONNECTION_PREFERENCE_OPTIONS.map((option) => {
           const isSelected = currentValue === option.value;
 
@@ -30,10 +26,10 @@ export function ConnectionPreferenceSelector({
               role="radio"
               aria-checked={isSelected}
               onClick={() => onChange(option.value)}
-              className={`rounded-md p-2.5 sm:p-3 text-center font-label text-label-md sm:text-label-lg transition-colors cursor-pointer ${
+              className={`rounded-2xl p-3 text-center text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                 isSelected
-                  ? 'border-2 border-emerald-primary bg-sage-secondary text-deep-emerald'
-                  : 'border border-light-outline-variant bg-light-surface-container text-charcoal-text hover:border-emerald-primary/60 hover:bg-sage-secondary/40'
+                  ? 'bg-[#B5F261] text-[#123524] border-2 border-[#123524]'
+                  : 'bg-[#F8F5EE] text-[#123524]/80 border border-[#123524]/12 hover:bg-[#C6E9D1]/40'
               }`}
               title={option.description}
             >
@@ -44,7 +40,7 @@ export function ConnectionPreferenceSelector({
       </div>
 
       {error && (
-        <p role="alert" className="text-body-sm text-light-error">
+        <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
           {error}
         </p>
       )}

@@ -20,6 +20,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import VibeMeetLogo from '../common/VibeMeetLogo.js';
+import AvatarPhoto from '../common/AvatarPhoto.js';
 import NotificationBell from '../notifications/NotificationBell.js';
 
 export function Navbar() {
@@ -27,27 +28,33 @@ export function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Admin Console uses its dedicated sidebar & mobile top bar from AdminLayout
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
+
   const navLinks = loading
     ? [
         { href: '/', label: 'Home', icon: Home, exact: true },
         { href: '/events', label: 'Explore Events', icon: Compass },
+        { href: '/about', label: 'About', icon: HelpCircle },
       ]
     : isAuthenticated
     ? [
-        { href: '/', label: 'Home', icon: Home, exact: true },
         { href: '/events', label: 'Explore', icon: Compass },
         { href: '/dashboard', label: 'My Hub', icon: Sparkles },
         { href: '/matches', label: 'Matches', icon: HeartHandshake },
-        { href: '/chat', label: 'Messages', icon: MessageSquare },
+        { href: '/chat', label: 'Chat', icon: MessageSquare },
         ...(user?.role === 'organizer' || user?.role === 'admin'
           ? [{ href: '/organizer', label: 'Organizer', icon: CalendarDays }]
-          : [{ href: '/become-organizer', label: 'Host Events', icon: CalendarDays }]),
+          : [{ href: '/become-organizer', label: 'Host', icon: CalendarDays }]),
         ...(user?.role === 'admin' ? [{ href: '/admin', label: 'Admin', icon: Shield }] : []),
       ]
     : [
         { href: '/', label: 'Home', icon: Home, exact: true },
         { href: '/events', label: 'Explore Events', icon: Compass },
-        { href: '/#how-it-works', label: 'How It Works', icon: HelpCircle, anchorOnly: true },
+        { href: '/about', label: 'About', icon: HelpCircle },
+        { href: '/faqs', label: 'FAQs', icon: HelpCircle },
       ];
 
   const isActive = (link) => {
@@ -58,59 +65,29 @@ export function Navbar() {
     return pathname === link.href || pathname.startsWith(`${link.href}/`);
   };
 
-  const renderProfileAvatar = () => {
-    if (user?.profilePicture) {
-      return (
-        <img
-          src={user.profilePicture}
-          alt={user.fullName || 'My Profile'}
-          className="w-9 h-9 rounded-full object-cover border border-emerald-primary"
-        />
-      );
-    }
-    const initials = user?.fullName
-      ? user.fullName
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((part) => part.charAt(0).toUpperCase())
-          .join('')
-      : null;
-
-    return (
-      <div className="w-9 h-9 rounded-full bg-sage-secondary border border-emerald-primary text-deep-emerald flex items-center justify-center font-label text-label-md font-bold">
-        {initials || <User className="w-4 h-4" aria-hidden="true" />}
-      </div>
-    );
-  };
-
   return (
-    <header className="sticky top-0 z-30 h-navbar-height bg-light-surface-container border-b border-light-outline-variant">
+    <header className="sticky top-0 z-40 w-full bg-[#F8F5EE]/95 backdrop-blur-md border-b border-[#123524]/10">
       <nav
         aria-label={isAuthenticated ? 'Member navigation' : 'Primary navigation'}
-        className="max-w-7xl mx-auto h-full px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex items-center justify-between gap-gutter-md"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
       >
         {/* Brand Lockup */}
         <Link href="/" className="shrink-0 focus:outline-none">
           <VibeMeetLogo />
         </Link>
 
-        {/* Desktop Text Links matching HomepageDesktop & MemberHubDesktop */}
-        <div
-          className={`hidden md:flex items-center ${
-            isAuthenticated ? 'gap-1' : 'gap-gutter-xs'
-          }`}
-        >
+        {/* Desktop Pill Navigation matching AI Studio Navbar */}
+        <div className="hidden lg:flex items-center gap-1">
           {navLinks.map((link) => {
             const active = isActive(link);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-3 py-2 rounded font-label text-label-lg transition-colors whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-sage-secondary text-deep-emerald'
-                    : 'text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary'
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'text-[#123524]/80 hover:text-[#123524] hover:bg-[#123524]/5'
                 }`}
               >
                 {link.label}
@@ -119,47 +96,56 @@ export function Navbar() {
           })}
         </div>
 
-        {/* Desktop User Account Actions */}
-        <div className="hidden md:flex items-center gap-gutter-sm shrink-0">
+        {/* Desktop Right Account / Auth Controls */}
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           {loading ? (
             <div className="flex items-center gap-2.5" aria-busy="true" aria-label="Loading account menu">
-              <div className="w-9 h-9 rounded-full bg-sage-secondary/70 animate-pulse" />
-              <div className="w-20 h-8 rounded-md bg-sage-secondary/70 animate-pulse" />
+              <div className="w-9 h-9 rounded-full bg-[#123524]/10 animate-pulse" />
+              <div className="w-20 h-9 rounded-full bg-[#123524]/10 animate-pulse" />
             </div>
           ) : isAuthenticated ? (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <NotificationBell />
               <Link
                 href="/profile"
                 aria-label="My Profile"
                 title={user?.fullName || 'My Profile'}
-                className={`rounded-full transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary ${
-                  pathname === '/profile' ? 'ring-2 ring-emerald-primary' : ''
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  pathname === '/profile'
+                    ? 'bg-[#123524] text-[#F8F5EE] border-[#123524]'
+                    : 'bg-white border-[#123524]/15 text-[#123524] hover:border-[#123524]'
                 }`}
               >
-                {renderProfileAvatar()}
+                <AvatarPhoto
+                  src={user?.profilePicture}
+                  name={user?.fullName || 'Member'}
+                  sizeClass="w-6 h-6 text-[10px]"
+                  fallbackBgClass="bg-[#B5F261] text-[#123524]"
+                />
+                <span className="max-w-[110px] truncate">{user?.fullName || 'Profile'}</span>
               </Link>
               <button
                 type="button"
                 onClick={logout}
-                aria-label="Sign out"
-                title="Sign out"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+                aria-label="Log Out"
+                title="Log Out"
+                className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full text-xs font-semibold text-[#123524]/80 hover:text-[#123524] hover:bg-[#123524]/8 transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Log Out</span>
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-gutter-sm">
+            <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="px-4 py-2 rounded-md text-charcoal-text hover:bg-sage-secondary font-label text-label-lg transition-colors"
+                className="h-9 inline-flex items-center px-4 rounded-full text-sm font-medium text-[#123524] hover:bg-[#123524]/5 transition-colors whitespace-nowrap"
               >
                 Log In
               </Link>
               <Link
                 href="/register"
-                className="px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+                className="h-9 inline-flex items-center px-5 rounded-full text-sm font-semibold bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] transition-colors whitespace-nowrap shadow-sm"
               >
                 Join Free
               </Link>
@@ -167,10 +153,10 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile Quick Actions & Menu Trigger matching HomepageMobile */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* Mobile Quick Controls & Drawer Trigger */}
+        <div className="flex lg:hidden items-center gap-2">
           {loading ? (
-            <div className="w-9 h-9 rounded-full bg-sage-secondary/70 animate-pulse" aria-hidden="true" />
+            <div className="w-9 h-9 rounded-full bg-[#123524]/10 animate-pulse" aria-hidden="true" />
           ) : isAuthenticated ? (
             <>
               <NotificationBell />
@@ -180,23 +166,29 @@ export function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-full"
               >
-                {renderProfileAvatar()}
+                <AvatarPhoto
+                  src={user?.profilePicture}
+                  name={user?.fullName || 'Member'}
+                  sizeClass="w-9 h-9 text-xs"
+                  fallbackBgClass="bg-[#123524] text-[#B5F261]"
+                />
               </Link>
             </>
           ) : (
             <Link
               href="/register"
-              className="px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md transition-colors"
+              className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors"
             >
               Join Free
             </Link>
           )}
+
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
-            className="w-9 h-9 rounded-md border border-light-outline-variant flex items-center justify-center text-charcoal-text hover:bg-sage-secondary transition-colors"
+            className="p-2 rounded-full border border-[#123524]/15 bg-white text-[#123524] hover:bg-[#123524]/5 transition-colors cursor-pointer"
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" aria-hidden="true" />
@@ -209,72 +201,75 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-light-surface-container border-b border-light-outline-variant px-gutter-md py-3 flex flex-col gap-1 shadow-md">
-          {navLinks.map((link) => {
-            const Icon = link.icon;
-            const active = isActive(link);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center px-3 py-2.5 rounded font-label text-label-lg transition-colors ${
-                  active
-                    ? 'bg-sage-secondary text-deep-emerald'
-                    : 'text-charcoal-text hover:bg-sage-secondary'
-                }`}
-              >
-                <Icon className="w-4 h-4 mr-3 shrink-0" aria-hidden="true" />
-                {link.label}
-              </Link>
-            );
-          })}
+        <div className="lg:hidden bg-[#F8F5EE] border-t border-[#123524]/10 px-4 py-4 space-y-2 shadow-lg">
+          <div className="grid grid-cols-2 gap-2">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const active = isActive(link);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#123524] text-[#F8F5EE]'
+                      : 'bg-white text-[#123524] border border-[#123524]/10 hover:bg-[#C6E9D1]/40'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{link.label}</span>
+                </Link>
+              );
+            })}
 
-          {!loading && isAuthenticated && (
-            <>
-              <Link
-                href="/notifications"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center px-3 py-2.5 rounded font-label text-label-lg transition-colors ${
-                  pathname === '/notifications'
-                    ? 'bg-sage-secondary text-deep-emerald'
-                    : 'text-charcoal-text hover:bg-sage-secondary'
-                }`}
-              >
-                <Bell className="w-4 h-4 mr-3 shrink-0" aria-hidden="true" />
-                Notifications
-              </Link>
-              <Link
-                href="/profile"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center px-3 py-2.5 rounded font-label text-label-lg transition-colors ${
-                  pathname === '/profile'
-                    ? 'bg-sage-secondary text-deep-emerald'
-                    : 'text-charcoal-text hover:bg-sage-secondary'
-                }`}
-              >
-                <User className="w-4 h-4 mr-3 shrink-0" aria-hidden="true" />
-                My Profile
-              </Link>
-            </>
-          )}
+            {!loading && isAuthenticated && (
+              <>
+                <Link
+                  href="/notifications"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-colors ${
+                    pathname === '/notifications'
+                      ? 'bg-[#123524] text-[#F8F5EE]'
+                      : 'bg-white text-[#123524] border border-[#123524]/10'
+                  }`}
+                >
+                  <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Alerts</span>
+                </Link>
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-colors ${
+                    pathname === '/profile'
+                      ? 'bg-[#123524] text-[#F8F5EE]'
+                      : 'bg-white text-[#123524] border border-[#123524]/10'
+                  }`}
+                >
+                  <User className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>My Profile</span>
+                </Link>
+              </>
+            )}
+          </div>
 
-          <div className="pt-3 mt-1 border-t border-light-outline-variant">
+          <div className="pt-3 border-t border-[#123524]/10">
             {loading ? (
-              <div className="px-3 py-2 text-body-sm text-light-on-surface-variant">
-                Loading account...
-              </div>
+              <p className="text-xs text-[#123524]/60 px-2">Loading account...</p>
             ) : isAuthenticated ? (
-              <div className="flex items-center justify-between px-3 py-2">
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  {renderProfileAvatar()}
+              <div className="flex items-center justify-between bg-white rounded-2xl p-3 border border-[#123524]/10">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <AvatarPhoto
+                    src={user?.profilePicture}
+                    name={user?.fullName || 'Member'}
+                    sizeClass="w-9 h-9 text-xs"
+                    fallbackBgClass="bg-[#B5F261] text-[#123524]"
+                  />
                   <div className="min-w-0">
-                    <p className="font-label text-label-lg text-charcoal-text truncate">
+                    <p className="font-display text-xs font-bold text-[#123524] truncate">
                       {user?.fullName}
                     </p>
-                    <p className="text-body-sm text-light-on-surface-variant truncate">
-                      {user?.email}
-                    </p>
+                    <p className="text-[11px] text-[#123524]/60 truncate">{user?.email}</p>
                   </div>
                 </div>
                 <button
@@ -283,25 +278,25 @@ export function Navbar() {
                     setMobileMenuOpen(false);
                     logout();
                   }}
-                  className="inline-flex items-center px-3 py-1.5 rounded-md border border-light-error/30 text-light-error hover:bg-light-error-container font-label text-label-md shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold shrink-0 cursor-pointer"
                 >
-                  <LogOut className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                  Sign out
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Log Out</span>
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="flex items-center gap-2">
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md text-center"
+                  className="flex-1 py-2.5 rounded-full border border-[#123524]/20 bg-white text-center text-sm font-semibold text-[#123524]"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-md text-center"
+                  className="flex-1 py-2.5 rounded-full bg-[#123524] text-center text-sm font-semibold text-[#F8F5EE]"
                 >
                   Join Free
                 </Link>

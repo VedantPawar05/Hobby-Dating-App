@@ -50,55 +50,45 @@ function ResetPasswordForm() {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setErrorMessage(
-        err?.message || 'Unable to reset password. Your link may have expired.'
-      );
+      setErrorMessage(err?.message || 'Unable to reset password. Your link may have expired.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between p-gutter-md sm:p-gutter-lg bg-light-surface">
-      <div className="max-w-5xl w-full mx-auto">
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F8F5EE] px-4 sm:px-6 py-8 sm:py-12">
+      <div className="max-w-lg mx-auto space-y-6">
         <BackButton fallbackHref="/login" label="Back to Sign In" />
-      </div>
 
-      <div className="w-full max-w-md mx-auto my-auto py-4">
-        <div className="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 sm:p-gutter-xl shadow-sm flex flex-col gap-5 sm:gap-gutter-lg">
-          <div className="flex flex-col items-center text-center gap-2 sm:gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+        <div className="bg-white rounded-[32px] border border-[#123524]/12 p-7 sm:p-10 space-y-6 shadow-sm">
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#C6E9D1] text-[#123524] flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6" aria-hidden="true" />
             </div>
-            <h1 className="font-headline text-headline-md text-charcoal-text">
-              <span className="sm:hidden">Set New Password</span>
-              <span className="hidden sm:inline">Set a New Password</span>
+            <h1 className="font-display text-3xl font-extrabold text-[#123524]">
+              Set a new password
             </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
-              <span className="sm:hidden">8+ characters, uppercase, lowercase, and a number.</span>
-              <span className="hidden sm:inline">
-                Choose a strong password with at least 8 characters, uppercase, lowercase, and a
-                number.
-              </span>
+            <p className="text-sm text-[#123524]/70 leading-relaxed">
+              Choose a strong password with at least 8 characters, uppercase, lowercase, and a
+              number.
             </p>
           </div>
 
           {success && (
-            <div
-              role="status"
-              className="flex flex-col gap-2 px-4 py-3 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald"
-            >
-              <div className="flex items-start gap-3">
+            <div className="space-y-4">
+              <div
+                role="status"
+                className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#C6E9D1] text-[#123524] text-sm font-medium"
+              >
                 <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-                <span className="font-body text-body-sm">
-                  Password updated! You can now sign in with your new credentials.
-                </span>
+                <span>Password updated! You can now sign in with your new credentials.</span>
               </div>
               <Link
                 href="/login"
-                className="self-start ml-7 font-label text-label-md text-deep-emerald underline"
+                className="block w-full py-3.5 px-6 rounded-full bg-[#123524] text-[#F8F5EE] font-bold text-sm text-center hover:bg-[#1C4D35]"
               >
-                Go to Sign In →
+                Return to Log In
               </Link>
             </div>
           )}
@@ -106,18 +96,23 @@ function ResetPasswordForm() {
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-start gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm font-medium"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <span className="font-body text-body-sm">{errorMessage}</span>
+              <span>{errorMessage}</span>
             </div>
           )}
 
           {!success && (
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 sm:gap-gutter-md">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {!queryToken && (
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-md text-charcoal-text">Reset Token</span>
+                <div>
+                  <label
+                    htmlFor="rp-token"
+                    className="block text-xs font-semibold text-[#123524] mb-1.5"
+                  >
+                    Reset Token
+                  </label>
                   <input
                     id="rp-token"
                     type="text"
@@ -128,16 +123,16 @@ function ResetPasswordForm() {
                       setToken(e.target.value);
                       if (errorMessage) setErrorMessage('');
                     }}
-                    className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 font-mono text-body-sm text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 font-mono-num text-xs text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                   />
-                </label>
+                </div>
               )}
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="rp-pw1" className="font-label text-label-md text-charcoal-text">
+              <div>
+                <label htmlFor="rp-pw1" className="block text-xs font-semibold text-[#123524] mb-1.5">
                   New Password
                 </label>
-                <div className="relative flex items-center">
+                <div className="relative">
                   <input
                     id="rp-pw1"
                     type={showNewPassword ? 'text' : 'password'}
@@ -149,51 +144,47 @@ function ResetPasswordForm() {
                       setNewPassword(e.target.value);
                       if (errorMessage) setErrorMessage('');
                     }}
-                    className="w-full rounded border border-light-outline bg-light-surface-container pl-3.5 pr-10 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                    className="w-full px-4 py-3 pr-10 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword((p) => !p)}
                     aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 p-1 text-light-on-surface-variant hover:text-charcoal-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#123524]/55 hover:text-[#123524] cursor-pointer"
                   >
-                    {showNewPassword ? (
-                      <EyeOff className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="w-4 h-4" aria-hidden="true" />
-                    )}
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="rp-pw2" className="font-label text-label-md text-charcoal-text">
+              <div>
+                <label htmlFor="rp-pw2" className="block text-xs font-semibold text-[#123524] mb-1.5">
                   Confirm New Password
                 </label>
-                <div className="relative flex items-center">
+                <div className="relative">
                   <input
                     id="rp-pw2"
                     type={showConfirmPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    placeholder="Re-enter new password"
+                    placeholder="Repeat new password"
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
                       if (errorMessage) setErrorMessage('');
                     }}
-                    className="w-full rounded border border-light-outline bg-light-surface-container pl-3.5 pr-10 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                    className="w-full px-4 py-3 pr-10 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((p) => !p)}
                     aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 p-1 text-light-on-surface-variant hover:text-charcoal-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#123524]/55 hover:text-[#123524] cursor-pointer"
                   >
                     {showConfirmPassword ? (
-                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                      <EyeOff className="w-4 h-4" />
                     ) : (
-                      <Eye className="w-4 h-4" aria-hidden="true" />
+                      <Eye className="w-4 h-4" />
                     )}
                   </button>
                 </div>
@@ -202,7 +193,7 @@ function ResetPasswordForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-75 disabled:cursor-not-allowed"
+                className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 <span>{loading ? 'Updating...' : 'Update Password'}</span>
@@ -210,15 +201,6 @@ function ResetPasswordForm() {
             </form>
           )}
         </div>
-      </div>
-
-      <div className="text-center py-2">
-        <Link
-          href="/safety"
-          className="text-body-sm text-light-on-surface-variant hover:text-charcoal-text transition-colors"
-        >
-          Safety Guidelines
-        </Link>
       </div>
     </div>
   );

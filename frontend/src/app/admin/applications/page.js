@@ -281,7 +281,7 @@ export default function AdminOrganizerApplicationsPage() {
 
       {/* Application Detail Modal */}
       {detailApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-20/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-20/50 backdrop-blur-sm p-4">
           <div className="bg-light-surface-container rounded-2xl border border-light-outline-variant shadow-xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
               <h3 className="font-display text-base font-bold text-primary-20 truncate pr-4">

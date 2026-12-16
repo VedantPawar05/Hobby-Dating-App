@@ -22,30 +22,28 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Subtle high-contrast scrim (no blur per VibeMeet design system) */}
       <div
-        className="fixed inset-0 bg-charcoal-text/40 transition-opacity duration-surface-enter"
+        className="fixed inset-0 bg-[#0D261A]/60 backdrop-blur-sm transition-opacity duration-surface-enter"
         onClick={onClose}
       />
 
-      {/* Modal Dialog */}
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative w-full ${maxWidth} bg-light-surface-container rounded-xl shadow-[0_16px_36px_-8px_rgba(23,35,31,0.14)] border border-light-outline-variant z-10 overflow-hidden`}
+        className={`relative w-full ${maxWidth} bg-white rounded-3xl shadow-2xl border border-[#123524]/12 z-10 overflow-hidden`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-light-outline-variant">
-          <h3 className="font-title text-title-md text-charcoal-text">{title}</h3>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#123524]/10 bg-[#F8F5EE]">
+          <h3 className="font-display text-lg font-bold text-[#123524] leading-snug">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary transition-colors"
+            className="w-8 h-8 inline-flex items-center justify-center rounded-full text-[#123524]/65 hover:text-[#123524] hover:bg-white transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-6 max-h-[82vh] overflow-y-auto">{children}</div>
       </div>
     </div>
   );

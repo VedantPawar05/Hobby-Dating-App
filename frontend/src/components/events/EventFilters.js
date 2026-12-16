@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { EVENT_CATEGORIES, SORT_OPTIONS, PRICE_OPTIONS } from '../../constants/categories.js';
 
 export function EventFilters({ filters, onFilterChange, onReset }) {
@@ -42,15 +42,15 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
 
   return (
     <>
-      {/* Desktop Filter Card matching ExploreEventsDesktop.html */}
+      {/* Desktop Rounded-3xl Search & Filter Card matching AI Studio ExploreEventsPage */}
       <section
         aria-label="Event filters"
-        className="hidden md:flex bg-light-surface-container border border-light-outline-variant rounded-lg p-5 flex-col gap-4"
+        className="hidden md:flex bg-white rounded-3xl border border-[#123524]/12 p-4 sm:p-5 flex-col gap-3.5"
       >
         <div className="grid grid-cols-12 gap-3">
           <div className="col-span-5 relative flex items-center">
             <Search
-              className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 pointer-events-none"
+              className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -58,13 +58,13 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               placeholder="Search activities, titles, or keywords..."
               value={localSearch}
               onChange={handleSearchChange}
-              className="w-full rounded border border-light-outline bg-light-surface-container pl-10 pr-8 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] pl-10 pr-8 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
             {localSearch && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-2.5 text-light-on-surface-variant hover:text-charcoal-text"
+                className="absolute right-3 text-[#123524]/50 hover:text-[#123524] cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -72,13 +72,17 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
             )}
           </div>
 
-          <div className="col-span-3">
+          <div className="col-span-3 relative flex items-center">
+            <MapPin
+              className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
+              aria-hidden="true"
+            />
             <input
               type="text"
               placeholder="City (e.g. Mumbai)"
               value={filters.city || ''}
               onChange={(e) => onFilterChange('city', e.target.value)}
-              className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] pl-9 pr-3.5 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </div>
 
@@ -87,7 +91,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               value={filters.priceType || 'all'}
               onChange={(e) => onFilterChange('priceType', e.target.value)}
               aria-label="Price filter"
-              className="w-full rounded border border-light-outline bg-light-surface-container px-3 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             >
               {PRICE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -106,7 +110,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 onFilterChange('sortOrder', sortOrder);
               }}
               aria-label="Sort order"
-              className="w-full rounded border border-light-outline bg-light-surface-container px-3 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -119,7 +123,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
 
         <div className="grid grid-cols-12 gap-3 items-end">
           <label className="col-span-3 flex flex-col gap-1">
-            <span className="font-label text-label-sm text-light-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
               Activity Type
             </span>
             <input
@@ -127,12 +131,12 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               placeholder="e.g. Trail, Doubles..."
               value={filters.activityType || ''}
               onChange={(e) => onFilterChange('activityType', e.target.value)}
-              className="w-full rounded border border-light-outline px-3 py-2 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>
 
           <label className="col-span-3 flex flex-col gap-1">
-            <span className="font-label text-label-sm text-light-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
               From Date
             </span>
             <input
@@ -140,27 +144,29 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               aria-label="From date"
               value={filters.startDate || ''}
               onChange={(e) => onFilterChange('startDate', e.target.value)}
-              className="w-full rounded border border-light-outline px-3 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>
 
           <label className="col-span-3 flex flex-col gap-1">
-            <span className="font-label text-label-sm text-light-on-surface-variant">To Date</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+              To Date
+            </span>
             <input
               type="date"
               aria-label="To date"
               min={filters.startDate || undefined}
               value={filters.endDate || ''}
               onChange={(e) => onFilterChange('endDate', e.target.value)}
-              className="w-full rounded border border-light-outline px-3 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>
 
-          <div className="col-span-3 flex items-end">
+          <div className="col-span-3 flex items-end justify-end">
             <button
               type="button"
               onClick={onReset}
-              className="px-4 py-2.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md transition-colors"
+              className="px-4 py-2 rounded-full border border-[#123524]/15 bg-[#F8F5EE] text-xs font-semibold text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors cursor-pointer"
             >
               Reset Filters
             </button>
@@ -168,7 +174,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
         </div>
 
         {/* Category Pill Bar */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-light-outline-variant">
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#123524]/10">
           {EVENT_CATEGORIES.map((cat) => {
             const isSelected = filters.category === cat || (!filters.category && cat === 'All');
             return (
@@ -176,10 +182,10 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 key={cat}
                 type="button"
                 onClick={() => onFilterChange('category', cat === 'All' ? '' : cat)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'bg-sage-secondary text-charcoal-text border border-light-outline-variant hover:border-emerald-primary'
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'bg-[#F8F5EE] text-[#123524] hover:bg-[#C6E9D1]/60'
                 }`}
               >
                 {cat}
@@ -189,12 +195,12 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
         </div>
       </section>
 
-      {/* Mobile Compact Search + Scrollable Pills + Bottom Sheet matching ExploreEventsMobile.html */}
+      {/* Mobile Compact Search + Category Chips + Bottom Filter Sheet */}
       <div className="md:hidden flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 flex items-center">
             <Search
-              className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 pointer-events-none"
+              className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -202,13 +208,13 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               placeholder="Search activities..."
               value={localSearch}
               onChange={handleSearchChange}
-              className="w-full rounded border border-light-outline bg-light-surface-container pl-10 pr-8 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:outline-none"
+              className="w-full rounded-2xl border border-[#123524]/15 bg-white pl-10 pr-8 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
             {localSearch && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-2.5 text-light-on-surface-variant"
+                className="absolute right-3 text-[#123524]/50"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -219,7 +225,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
           <button
             type="button"
             onClick={() => setMobileSheetOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md bg-sage-secondary text-deep-emerald border border-light-outline-variant font-label text-label-md shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white text-[#123524] border border-[#123524]/15 text-xs font-semibold shrink-0 cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
             <span>Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}</span>
@@ -227,7 +233,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
         </div>
 
         {/* Horizontal Category Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {EVENT_CATEGORIES.map((cat) => {
             const isSelected = filters.category === cat || (!filters.category && cat === 'All');
             return (
@@ -235,10 +241,10 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 key={cat}
                 type="button"
                 onClick={() => onFilterChange('category', cat === 'All' ? '' : cat)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'bg-sage-secondary text-charcoal-text'
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'bg-white border border-[#123524]/12 text-[#123524]'
                 }`}
               >
                 {cat}
@@ -248,131 +254,124 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
         </div>
       </div>
 
-      {/* Mobile Filter Bottom Sheet */}
+      {/* Mobile Filter Sheet Modal */}
       {mobileSheetOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
-          <div
-            className="fixed inset-0 bg-charcoal-text/40"
-            onClick={() => setMobileSheetOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Filter Activities"
-            className="relative z-10 bg-light-surface-container border-t border-light-outline-variant rounded-t-xl shadow-xl p-5 flex flex-col gap-4 max-h-[85vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-lg text-charcoal-text">Filter Activities</h2>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter events"
+          className="fixed inset-0 z-50 md:hidden flex flex-col justify-end bg-[#0D261A]/60"
+        >
+          <div className="bg-white rounded-t-[28px] p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#123524]/10 pb-3">
+              <h2 className="font-display text-lg font-bold text-[#123524]">Filter Activities</h2>
               <button
                 type="button"
                 onClick={() => setMobileSheetOpen(false)}
                 aria-label="Close filters"
-                className="p-1.5 rounded-full hover:bg-sage-secondary text-charcoal-text"
+                className="p-1.5 rounded-full text-[#123524]/60 hover:bg-[#F8F5EE]"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3">
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant">City</span>
+                <span className="text-xs font-semibold text-[#123524]">City</span>
                 <input
                   type="text"
-                  placeholder="City..."
+                  placeholder="e.g. Mumbai"
                   value={filters.city || ''}
                   onChange={(e) => onFilterChange('city', e.target.value)}
-                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                  className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2.5 text-sm text-[#123524]"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant">Price</span>
-                <select
-                  value={filters.priceType || 'all'}
-                  onChange={(e) => onFilterChange('priceType', e.target.value)}
-                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
-                >
-                  {PRICE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant">Sort</span>
-                <select
-                  value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
-                  onChange={(e) => {
-                    const [sortBy, sortOrder] = e.target.value.split('_');
-                    onFilterChange('sortBy', sortBy);
-                    onFilterChange('sortOrder', sortOrder);
-                  }}
-                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
-                >
-                  {SORT_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant">
-                  Activity Type
-                </span>
+                <span className="text-xs font-semibold text-[#123524]">Activity Type</span>
                 <input
                   type="text"
-                  placeholder="Trail, Doubles..."
+                  placeholder="e.g. Trail, Doubles..."
                   value={filters.activityType || ''}
                   onChange={(e) => onFilterChange('activityType', e.target.value)}
-                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
+                  className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2.5 text-sm text-[#123524]"
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant">
-                  From Date
-                </span>
-                <input
-                  type="date"
-                  value={filters.startDate || ''}
-                  onChange={(e) => onFilterChange('startDate', e.target.value)}
-                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
-                />
-              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#123524]">Price</span>
+                  <select
+                    value={filters.priceType || 'all'}
+                    onChange={(e) => onFilterChange('priceType', e.target.value)}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                  >
+                    {PRICE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant">
-                  To Date
-                </span>
-                <input
-                  type="date"
-                  min={filters.startDate || undefined}
-                  value={filters.endDate || ''}
-                  onChange={(e) => onFilterChange('endDate', e.target.value)}
-                  className="w-full rounded border border-light-outline px-3 py-2 text-body-sm text-charcoal-text"
-                />
-              </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#123524]">Sort</span>
+                  <select
+                    value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
+                    onChange={(e) => {
+                      const [sortBy, sortOrder] = e.target.value.split('_');
+                      onFilterChange('sortBy', sortBy);
+                      onFilterChange('sortOrder', sortOrder);
+                    }}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                  >
+                    {SORT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#123524]">From Date</span>
+                  <input
+                    type="date"
+                    value={filters.startDate || ''}
+                    onChange={(e) => onFilterChange('startDate', e.target.value)}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#123524]">To Date</span>
+                  <input
+                    type="date"
+                    min={filters.startDate || undefined}
+                    value={filters.endDate || ''}
+                    onChange={(e) => onFilterChange('endDate', e.target.value)}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                  />
+                </label>
+              </div>
             </div>
 
-            <div className="flex gap-3 pt-2">
+            <div className="flex items-center gap-3 pt-3 border-t border-[#123524]/10">
               <button
                 type="button"
                 onClick={() => {
                   onReset();
                   setMobileSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-md border border-light-outline text-charcoal-text font-label text-label-md"
+                className="flex-1 py-2.5 rounded-full border border-[#123524]/20 text-xs font-semibold text-[#123524]"
               >
-                Reset
+                Reset All
               </button>
               <button
                 type="button"
                 onClick={() => setMobileSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
+                className="flex-1 py-2.5 rounded-full bg-[#B5F261] text-xs font-bold text-[#123524]"
               >
                 Apply Filters
               </button>

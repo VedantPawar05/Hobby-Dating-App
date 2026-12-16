@@ -144,14 +144,14 @@ export function EventFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-text/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261A]/65 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? 'Edit Event' : 'Create New Event'}
     >
-      <div className="bg-light-surface-container border border-light-outline-variant rounded-xl max-w-2xl w-full shadow-[0_16px_36px_-8px_rgba(23,35,31,0.18)] overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between shrink-0">
-          <h2 className="font-title text-title-lg text-charcoal-text">
+      <div className="bg-white border border-[#123524]/15 rounded-[28px] max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+        <div className="px-6 py-4 bg-[#123524] text-[#F8F5EE] flex items-center justify-between shrink-0">
+          <h2 className="font-display text-lg font-bold">
             {isEditing ? 'Edit Event' : 'Create New Event'}
           </h2>
           <button
@@ -159,7 +159,7 @@ export function EventFormModal({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close modal"
-            className="p-1.5 rounded text-light-on-surface-variant hover:text-charcoal-text hover:bg-sage-secondary"
+            className="p-1.5 rounded-full text-[#F8F5EE]/80 hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -174,13 +174,12 @@ export function EventFormModal({
           }}
           className="p-6 space-y-4 overflow-y-auto"
         >
-          {/* Admin Moderation Notice */}
           <div
             role="status"
-            className="flex items-start gap-3 p-4 rounded-lg bg-tertiary-95 border border-warm-amber text-tertiary-20"
+            className="flex items-start gap-3 p-4 rounded-2xl bg-[#FDE69A] text-[#123524] text-xs"
           >
             <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-body-sm">
+            <div>
               {isPublishedEdit ? (
                 <>
                   <strong>Editing Published Event:</strong> Saving changes updates this live
@@ -205,7 +204,7 @@ export function EventFormModal({
           {error && (
             <div
               role="alert"
-              className="p-3.5 rounded-md bg-light-error-container border border-light-error text-light-on-error-container text-body-sm flex items-start gap-2"
+              className="p-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold flex items-start gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
@@ -213,7 +212,7 @@ export function EventFormModal({
           )}
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-charcoal-text">
+            <span className="text-xs font-semibold text-[#123524]">
               Event Title * (3–120 chars)
             </span>
             <input
@@ -225,18 +224,18 @@ export function EventFormModal({
               value={formData.title}
               onChange={handleChange}
               placeholder="e.g., Sunset Coastal Trail Run & Tea"
-              className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">Category *</span>
+              <span className="text-xs font-semibold text-[#123524]">Category *</span>
               <select
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               >
                 {CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>
@@ -247,7 +246,7 @@ export function EventFormModal({
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Activity Type (Optional)
               </span>
               <input
@@ -257,13 +256,13 @@ export function EventFormModal({
                 value={formData.activityType}
                 onChange={handleChange}
                 placeholder="e.g., Casual 5K Social Pace"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-charcoal-text">
+            <span className="text-xs font-semibold text-[#123524]">
               Description * (10–2000 chars)
             </span>
             <textarea
@@ -275,13 +274,13 @@ export function EventFormModal({
               value={formData.description}
               onChange={handleChange}
               placeholder="Describe the meetup flow, skill level, and what to bring..."
-              className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">City *</span>
+              <span className="text-xs font-semibold text-[#123524]">City *</span>
               <input
                 type="text"
                 name="city"
@@ -291,12 +290,12 @@ export function EventFormModal({
                 value={formData.city}
                 onChange={handleChange}
                 placeholder="Mumbai"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">Meeting Address *</span>
+              <span className="text-xs font-semibold text-[#123524]">Meeting Address *</span>
               <input
                 type="text"
                 name="address"
@@ -306,44 +305,40 @@ export function EventFormModal({
                 value={formData.address}
                 onChange={handleChange}
                 placeholder="Marine Drive Promenade"
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
-                Start Date &amp; Time *
-              </span>
+              <span className="text-xs font-semibold text-[#123524]">Start Date &amp; Time *</span>
               <input
                 type="datetime-local"
                 name="startDateTime"
                 required
                 value={formData.startDateTime}
                 onChange={handleChange}
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
-                End Date &amp; Time *
-              </span>
+              <span className="text-xs font-semibold text-[#123524]">End Date &amp; Time *</span>
               <input
                 type="datetime-local"
                 name="endDateTime"
                 required
                 value={formData.endDateTime}
                 onChange={handleChange}
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Capacity * (min {initialEvent?.bookedCount || 1})
               </span>
               <input
@@ -353,12 +348,12 @@ export function EventFormModal({
                 min={initialEvent?.bookedCount || 1}
                 value={formData.capacity}
                 onChange={handleChange}
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-charcoal-text">
+              <span className="text-xs font-semibold text-[#123524]">
                 Price (USD, 0 for Free)
               </span>
               <input
@@ -368,31 +363,29 @@ export function EventFormModal({
                 step="0.01"
                 value={formData.price}
                 onChange={handleChange}
-                className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-charcoal-text">
-              Cover Image URL (Optional)
-            </span>
+            <span className="text-xs font-semibold text-[#123524]">Cover Image URL (Optional)</span>
             <input
               type="url"
               name="coverImage"
               value={formData.coverImage}
               onChange={handleChange}
               placeholder="https://example.com/cover.jpg"
-              className="rounded border border-light-outline bg-light-surface-container px-3.5 py-2 text-body-md text-charcoal-text focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+              className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-light-outline-variant">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#123524]/10">
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
             {isPublishedEdit ? (
-              <Button type="submit" variant="primary" size="sm" loading={submitting}>
+              <Button type="submit" variant="lime" size="sm" loading={submitting}>
                 Save Changes
               </Button>
             ) : (
@@ -408,7 +401,7 @@ export function EventFormModal({
                 </Button>
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="lime"
                   size="sm"
                   loading={submitting}
                   onClick={() => submitWithStatus('pending')}

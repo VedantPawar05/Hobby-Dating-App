@@ -16,7 +16,7 @@ function VerifyEmailContent() {
 
   const { user, isAuthenticated, updateUser } = useAuth();
 
-  const [status, setStatus] = useState('idle'); // 'idle' | 'verifying' | 'success' | 'already_verified' | 'missing' | 'error'
+  const [status, setStatus] = useState('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [resendEmail, setResendEmail] = useState('');
   const [resendLoading, setResendLoading] = useState(false);
@@ -143,21 +143,23 @@ function VerifyEmailContent() {
   const showResendForm = status === 'missing' || status === 'error';
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between p-gutter-md sm:p-gutter-lg bg-light-surface">
-      <div className="max-w-5xl w-full mx-auto">
-        <BackButton fallbackHref={isAuthenticated ? '/dashboard' : '/login'} label={isAuthenticated ? 'Back to My Hub' : 'Back to Sign In'} />
-      </div>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F8F5EE] px-4 sm:px-6 py-8 sm:py-12">
+      <div className="max-w-lg mx-auto space-y-6">
+        <BackButton
+          fallbackHref={isAuthenticated ? '/dashboard' : '/login'}
+          label={isAuthenticated ? 'Back to My Hub' : 'Back to Sign In'}
+        />
 
-      <div className="w-full max-w-md mx-auto my-auto py-4">
-        <div className="bg-light-surface-container border border-light-outline-variant rounded-xl p-6 sm:p-gutter-xl shadow-sm flex flex-col gap-5 sm:gap-gutter-lg">
-          <div className="flex flex-col items-center text-center gap-2 sm:gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sage-secondary text-deep-emerald flex items-center justify-center">
-              <MailCheck className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
-            </div>
-            <h1 className="font-headline text-headline-md text-charcoal-text">
+        <div className="bg-white rounded-[32px] border border-[#123524]/12 p-7 sm:p-10 space-y-6 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-[#C6E9D1] text-[#123524] flex items-center justify-center">
+            <MailCheck className="w-6 h-6" aria-hidden="true" />
+          </div>
+
+          <div>
+            <h1 className="font-display text-3xl font-extrabold text-[#123524]">
               Email Verification
             </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant">
+            <p className="mt-1.5 text-sm text-[#123524]/70 leading-relaxed">
               Confirming your VibeMeet account email ownership.
             </p>
           </div>
@@ -165,25 +167,25 @@ function VerifyEmailContent() {
           {(status === 'idle' || status === 'verifying') && (
             <div
               role="status"
-              className="flex items-center justify-center gap-3 px-4 py-5 rounded-md bg-light-surface border border-light-outline-variant text-charcoal-text"
+              className="flex items-center justify-center gap-3 px-4 py-5 rounded-2xl bg-[#F8F5EE] text-[#123524]"
             >
-              <Loader2 className="w-5 h-5 animate-spin text-emerald-primary shrink-0" aria-hidden="true" />
-              <span className="font-body text-body-md">Verifying your email address...</span>
+              <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
+              <span className="text-sm font-semibold">Verifying your email address...</span>
             </div>
           )}
 
           {status === 'success' && (
-            <div className="flex flex-col gap-4">
+            <div className="space-y-4">
               <div
                 role="status"
-                className="flex items-start gap-3 px-4 py-3.5 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald"
+                className="flex items-start gap-3 px-4 py-4 rounded-2xl bg-[#C6E9D1] text-[#123524] text-sm"
               >
                 <CheckCircle2 className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
-                <div className="font-body text-body-sm space-y-1">
-                  <p className="font-semibold">Email verified successfully!</p>
-                  <p>
-                    Your email address is confirmed. You can now sign in and explore upcoming
-                    events and mixers.
+                <div className="space-y-1">
+                  <p className="font-bold">Email verified successfully!</p>
+                  <p className="text-xs">
+                    Your email address is confirmed. You can now sign in and explore upcoming events
+                    and mixers.
                   </p>
                 </div>
               </div>
@@ -192,13 +194,13 @@ function VerifyEmailContent() {
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <Link
                     href="/events"
-                    className="flex-1 text-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+                    className="flex-1 text-center py-3 px-5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold"
                   >
                     Explore Events
                   </Link>
                   <Link
                     href="/dashboard"
-                    className="flex-1 text-center px-5 py-2.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md transition-colors"
+                    className="flex-1 text-center py-3 px-5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-sm font-semibold"
                   >
                     Go to My Hub
                   </Link>
@@ -206,37 +208,39 @@ function VerifyEmailContent() {
               ) : (
                 <Link
                   href="/login"
-                  className="w-full text-center px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+                  className="block w-full text-center py-3.5 px-6 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-sm font-bold"
                 >
-                  Continue to Sign In
+                  Continue to Log In
                 </Link>
               )}
             </div>
           )}
 
           {status === 'already_verified' && (
-            <div className="flex flex-col gap-4">
+            <div className="space-y-4">
               <div
                 role="status"
-                className="flex items-start gap-3 px-4 py-3.5 rounded-md bg-primary-95 border border-emerald-primary text-deep-emerald"
+                className="flex items-start gap-3 px-4 py-4 rounded-2xl bg-[#C6E9D1] text-[#123524] text-sm"
               >
                 <CheckCircle2 className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
-                <div className="font-body text-body-sm space-y-1">
-                  <p className="font-semibold">Your email is already verified</p>
-                  <p>No further verification is needed for your VibeMeet account.</p>
+                <div className="space-y-1">
+                  <p className="font-bold">Your email is already verified</p>
+                  <p className="text-xs">
+                    No further verification is needed for your VibeMeet account.
+                  </p>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <Link
                   href="/events"
-                  className="flex-1 text-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors"
+                  className="flex-1 text-center py-3 px-5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold"
                 >
                   Explore Events
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="flex-1 text-center px-5 py-2.5 rounded-md border border-light-outline text-charcoal-text hover:bg-sage-secondary font-label text-label-md transition-colors"
+                  className="flex-1 text-center py-3 px-5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-sm font-semibold"
                 >
                   Go to My Hub
                 </Link>
@@ -247,12 +251,12 @@ function VerifyEmailContent() {
           {status === 'missing' && (
             <div
               role="alert"
-              className="flex items-start gap-3 px-4 py-3 rounded-md bg-tertiary-95 border border-warm-amber/50 text-tertiary-20"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#FDE69A] text-[#123524] text-sm"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <div className="font-body text-body-sm space-y-1">
-                <p className="font-semibold">Verification token missing</p>
-                <p>
+              <div className="space-y-1">
+                <p className="font-bold">Verification token missing</p>
+                <p className="text-xs">
                   Open the full verification link sent to your email, or request a new verification
                   link below.
                 </p>
@@ -263,15 +267,14 @@ function VerifyEmailContent() {
           {status === 'error' && (
             <div
               role="alert"
-              className="flex items-start gap-3 px-4 py-3 rounded-md bg-light-error-container border border-light-error text-light-on-error-container"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-              <div className="font-body text-body-sm space-y-1">
-                <p className="font-semibold">{errorMessage}</p>
-                <p>
-                  Verification links expire after 24 hours and can only be used once. If you have
-                  already verified your account, try signing in—otherwise request a fresh link
-                  below.
+              <div className="space-y-1">
+                <p className="font-bold">{errorMessage}</p>
+                <p className="text-xs">
+                  Verification links expire after 24 hours and can only be used once. Request a
+                  fresh link below if needed.
                 </p>
               </div>
             </div>
@@ -281,13 +284,13 @@ function VerifyEmailContent() {
             <form
               onSubmit={handleResend}
               noValidate
-              className="flex flex-col gap-4 pt-2 border-t border-light-outline-variant"
+              className="space-y-4 pt-4 border-t border-[#123524]/10"
             >
-              <div className="space-y-1">
-                <h2 className="font-title text-title-md text-charcoal-text">
+              <div>
+                <h2 className="font-display text-base font-bold text-[#123524]">
                   Resend Verification Link
                 </h2>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
+                <p className="text-xs text-[#123524]/70 mt-0.5">
                   We will send a fresh verification email if your account is active and unverified.
                 </p>
               </div>
@@ -295,10 +298,10 @@ function VerifyEmailContent() {
               {resendFeedback.message && (
                 <div
                   role={resendFeedback.type === 'error' ? 'alert' : 'status'}
-                  className={`flex items-start gap-2.5 px-3.5 py-2.5 rounded-md border text-body-sm ${
+                  className={`flex items-start gap-2.5 px-4 py-3 rounded-2xl text-xs font-semibold ${
                     resendFeedback.type === 'success'
-                      ? 'bg-primary-95 border-emerald-primary text-deep-emerald'
-                      : 'bg-light-error-container border-light-error text-light-on-error-container'
+                      ? 'bg-[#C6E9D1] text-[#123524]'
+                      : 'bg-[#FEE2E2] text-[#991B1B]'
                   }`}
                 >
                   {resendFeedback.type === 'success' ? (
@@ -310,8 +313,13 @@ function VerifyEmailContent() {
                 </div>
               )}
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-charcoal-text">Account Email</span>
+              <div>
+                <label
+                  htmlFor="verify-resend-email"
+                  className="block text-xs font-semibold text-[#123524] mb-1.5"
+                >
+                  Account Email
+                </label>
                 <input
                   id="verify-resend-email"
                   type="email"
@@ -325,14 +333,14 @@ function VerifyEmailContent() {
                       setResendFeedback({ type: null, message: '' });
                     }
                   }}
-                  className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text placeholder:text-light-on-surface-variant focus:border-emerald-primary focus:ring-2 focus:ring-sage-secondary focus:outline-none"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
-              </label>
+              </div>
 
               <button
                 type="submit"
                 disabled={resendLoading}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-deep-emerald font-label text-label-lg transition-colors disabled:opacity-75 disabled:cursor-not-allowed"
+                className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {resendLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -343,25 +351,16 @@ function VerifyEmailContent() {
               </button>
 
               {!isAuthenticated && (
-                <p className="text-center font-body text-body-sm text-light-on-surface-variant pt-1">
+                <p className="text-center text-xs text-[#123524]/70">
                   Already verified?{' '}
-                  <Link href="/login" className="text-light-primary font-semibold hover:underline">
-                    Sign In
+                  <Link href="/login" className="font-bold text-[#123524] underline">
+                    Log In
                   </Link>
                 </p>
               )}
             </form>
           )}
         </div>
-      </div>
-
-      <div className="text-center py-2">
-        <Link
-          href="/safety"
-          className="text-body-sm text-light-on-surface-variant hover:text-charcoal-text transition-colors"
-        >
-          Safety Guidelines
-        </Link>
       </div>
     </div>
   );

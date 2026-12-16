@@ -20,24 +20,24 @@ import { formatDateTime } from '../../utils/formatters.js';
 function getNotificationIcon(type) {
   switch (type) {
     case 'mutual_match':
-      return <HeartHandshake className="w-4 h-4 text-coral-20 shrink-0" />;
+      return <HeartHandshake className="w-4 h-4 text-[#991B1B] shrink-0" />;
     case 'booking_confirmed':
-      return <Calendar className="w-4 h-4 text-deep-emerald shrink-0" />;
+      return <Calendar className="w-4 h-4 text-[#123524] shrink-0" />;
     case 'booking_cancelled':
     case 'event_cancelled':
-      return <Ban className="w-4 h-4 text-light-error shrink-0" />;
+      return <Ban className="w-4 h-4 text-[#BA1A1A] shrink-0" />;
     case 'organizer_application_approved':
     case 'organizer_application_submitted':
-      return <Award className="w-4 h-4 text-emerald-primary shrink-0" />;
+      return <Award className="w-4 h-4 text-[#123524] shrink-0" />;
     case 'organizer_application_rejected':
     case 'event_rejected':
     case 'admin_new_report':
     case 'admin_pending_event':
-      return <ShieldAlert className="w-4 h-4 text-tertiary-20 shrink-0" />;
+      return <ShieldAlert className="w-4 h-4 text-[#9A5114] shrink-0" />;
     case 'event_approved':
-      return <Sparkles className="w-4 h-4 text-emerald-primary shrink-0" />;
+      return <Sparkles className="w-4 h-4 text-[#123524] shrink-0" />;
     default:
-      return <Bell className="w-4 h-4 text-emerald-primary shrink-0" />;
+      return <Bell className="w-4 h-4 text-[#123524] shrink-0" />;
   }
 }
 
@@ -130,25 +130,25 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={handleToggle}
-        className="relative w-9 h-9 rounded-full flex items-center justify-center text-charcoal-text hover:bg-sage-secondary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary"
+        className="relative w-9 h-9 rounded-full bg-white border border-[#123524]/15 flex items-center justify-center text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123524]"
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={isOpen}
       >
-        <Bell className="w-5 h-5" aria-hidden="true" />
+        <Bell className="w-4 h-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-coral-match text-coral-20 font-label text-[11px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B5F261] text-[#123524] border border-[#123524]/20 text-[10px] font-extrabold tabular-nums flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-light-surface-container border border-light-outline-variant rounded-lg shadow-[0_16px_36px_-8px_rgba(23,35,31,0.14)] z-50 overflow-hidden flex flex-col max-h-[480px]">
-          <div className="px-4 py-3 border-b border-light-outline-variant flex items-center justify-between bg-light-surface">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#123524]/15 rounded-3xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[480px]">
+          <div className="px-5 py-3.5 border-b border-[#123524]/10 flex items-center justify-between bg-[#F8F5EE]">
             <div className="flex items-center gap-2">
-              <span className="font-title text-title-md text-charcoal-text">Notifications</span>
+              <span className="font-display text-sm font-bold text-[#123524]">Notifications</span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-label-sm bg-coral-95 text-coral-20">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#B5F261] text-[#123524] tabular-nums">
                   {unreadCount} new
                 </span>
               )}
@@ -158,7 +158,7 @@ export function NotificationBell() {
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="font-label text-label-md text-light-primary hover:text-deep-emerald inline-flex items-center gap-1"
+                className="text-xs font-bold text-[#123524] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>Mark all read</span>
@@ -166,16 +166,16 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="divide-y divide-light-outline-variant overflow-y-auto flex-1">
+          <div className="divide-y divide-[#123524]/8 overflow-y-auto flex-1">
             {loading ? (
-              <div className="p-6 text-center text-body-sm text-light-on-surface-variant">
+              <div className="p-6 text-center text-xs text-[#123524]/65">
                 Loading notifications...
               </div>
             ) : notifications.length === 0 ? (
-              <div className="p-8 text-center space-y-1.5">
-                <Bell className="w-6 h-6 text-light-outline mx-auto" />
-                <p className="font-title text-title-md text-charcoal-text">No notifications yet</p>
-                <p className="text-body-sm text-light-on-surface-variant">
+              <div className="p-8 text-center space-y-2">
+                <Bell className="w-6 h-6 text-[#123524]/30 mx-auto" />
+                <p className="font-display text-sm font-bold text-[#123524]">No notifications yet</p>
+                <p className="text-xs text-[#123524]/65">
                   Updates on your bookings, matches, and hosting will appear here.
                 </p>
               </div>
@@ -184,32 +184,32 @@ export function NotificationBell() {
                 <div
                   key={notif._id}
                   onClick={() => handleItemClick(notif)}
-                  className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
+                  className={`p-4 flex items-start gap-3 cursor-pointer transition-colors ${
                     notif.isRead
-                      ? 'bg-light-surface-container hover:bg-light-surface text-light-on-surface-variant'
-                      : 'bg-sage-secondary/60 hover:bg-sage-secondary text-charcoal-text'
+                      ? 'bg-white hover:bg-[#F8F5EE]/70 text-[#123524]/70'
+                      : 'bg-[#C6E9D1]/35 hover:bg-[#C6E9D1]/55 text-[#123524]'
                   }`}
                 >
-                  <div className="p-2 rounded bg-light-surface-container border border-light-outline-variant mt-0.5 shrink-0">
+                  <div className="p-2 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 mt-0.5 shrink-0">
                     {getNotificationIcon(notif.type)}
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-label text-label-md text-charcoal-text truncate">
+                      <p className="font-display text-xs font-bold text-[#123524] truncate">
                         {notif.title}
                       </p>
                       {!notif.isRead && (
                         <span
-                          className="w-2 h-2 rounded-full bg-coral-match shrink-0"
+                          className="w-2 h-2 rounded-full bg-[#123524] shrink-0"
                           aria-label="Unread"
                         />
                       )}
                     </div>
-                    <p className="text-body-sm text-light-on-surface-variant line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-[#123524]/75 line-clamp-2 leading-relaxed">
                       {notif.message}
                     </p>
-                    <p className="text-[11px] text-muted-text pt-0.5">
+                    <p className="text-[11px] text-[#123524]/50 pt-0.5">
                       {formatDateTime(notif.createdAt)}
                     </p>
                   </div>
@@ -218,11 +218,11 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="p-2.5 border-t border-light-outline-variant bg-light-surface text-center">
+          <div className="p-3 border-t border-[#123524]/10 bg-[#F8F5EE] text-center">
             <Link
               href="/notifications"
               onClick={() => setIsOpen(false)}
-              className="font-label text-label-md text-light-primary hover:text-deep-emerald inline-flex items-center gap-1"
+              className="text-xs font-bold text-[#123524] hover:underline inline-flex items-center gap-1"
             >
               <span>View all notifications</span>
               <ArrowRight className="w-3.5 h-3.5" />

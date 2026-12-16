@@ -40,13 +40,13 @@ export function MixerCountdown({ expiresAt, onExpire }) {
   }, [expiresAt, onExpire]);
 
   return (
-    <div className="inline-flex items-center gap-2">
-      <Clock className="w-4 h-4 text-warm-amber shrink-0" aria-hidden="true" />
-      <span className="font-label text-label-sm sm:text-label-md text-primary-95">
+    <div className="inline-flex items-center gap-2.5 bg-white/10 rounded-full pl-3.5 pr-2 py-1.5">
+      <Clock className="w-4 h-4 text-[#B5F261] shrink-0" aria-hidden="true" />
+      <span className="text-xs font-semibold text-[#F8F5EE]/85">
         <span className="sm:hidden">Closes in:</span>
         <span className="hidden sm:inline">Window Closes In:</span>
       </span>
-      <span className="font-mono text-mono-md text-light-on-primary bg-primary-20 px-2.5 sm:px-3 py-1 rounded tabular-nums">
+      <span className="font-mono-num text-xs font-extrabold text-[#123524] bg-[#B5F261] px-3 py-1 rounded-full tabular-nums">
         {formatRemaining(remainingMs)}
       </span>
     </div>
