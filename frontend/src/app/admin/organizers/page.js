@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -24,6 +24,7 @@ import PaginationBar from '../../../components/admin/PaginationBar.js';
 import { formatDate } from '../../../utils/formatters.js';
 
 export default function AdminOrganizersPage() {
+  const actionLockRef = useRef(false);
   const [organizers, setOrganizers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [filters, setFilters] = useState({ search: '', isActive: '', page: 1 });
@@ -57,7 +58,8 @@ export default function AdminOrganizersPage() {
 
   const handleConfirmAction = async (reason) => {
     const { mode, organizer } = dialogState;
-    if (!organizer) return;
+    if (!organizer || actionLockRef.current) return;
+    actionLockRef.current = true;
     setDialogState((prev) => ({ ...prev, submitting: true }));
     setFeedback({ type: '', message: '' });
 
@@ -74,6 +76,8 @@ export default function AdminOrganizersPage() {
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Failed to update organizer status.' });
       setDialogState((prev) => ({ ...prev, submitting: false }));
+    } finally {
+      actionLockRef.current = false;
     }
   };
 
@@ -244,6 +248,20 @@ export default function AdminOrganizersPage() {
 
       <ConfirmDialog
         isOpen={dialogState.open}
+        targetSummary={
+          dialogState.organizer
+            ? {
+                name: dialogState.organizer.fullName,
+                detail: `${dialogState.organizer.email} · Role: organizer (${
+                  dialogState.organizer.isActive ? 'Active' : 'Suspended'
+                })`,
+                actionSummary:
+                  dialogState.mode === 'suspend'
+                    ? 'Suspend organizer access and event management'
+                    : 'Reactivate organizer access',
+              }
+            : null
+        }
         title={
           dialogState.mode === 'suspend'
             ? `Suspend Organizer ${dialogState.organizer?.fullName}?`

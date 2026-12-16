@@ -12,6 +12,7 @@ import reportService from '../../../services/report.service.js';
 import organizerApplicationService from '../../../services/organizer-application.service.js';
 import BackButton from '../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
+import { PROFILE_COMPLETION_STEPS } from '../../../components/profile/ProfileCompletionCard.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -68,8 +69,9 @@ function DashboardContent() {
         ]);
 
       setBookings(bookingsRes?.data?.bookings || []);
-      if (completionRes?.data?.completion) {
-        setCompletion(completionRes.data.completion);
+      const resolvedCompletion = completionRes?.data?.completion || completionRes?.data || null;
+      if (resolvedCompletion && typeof resolvedCompletion.percentage === 'number') {
+        setCompletion(resolvedCompletion);
       }
       if (typeof matchesRes?.data?.pagination?.total === 'number') {
         setMatchCount(matchesRes.data.pagination.total);
@@ -225,7 +227,7 @@ function DashboardContent() {
               Profile Strength: {completionPct}%
             </span>
             <Link
-              href="/profile"
+              href={completion?.isComplete ? '/profile' : '/profile?tab=edit'}
               className="font-bold text-[#B5F261] hover:underline underline-offset-4"
             >
               {completion?.isComplete ? 'View →' : 'Complete →'}
@@ -241,11 +243,67 @@ function DashboardContent() {
             {completion?.isComplete
               ? 'Your profile is ready for upcoming 24h mixers.'
               : completion?.missingFields?.length
-              ? `Add ${completion.missingFields[0]} to boost your profile`
+              ? `Add ${
+                  PROFILE_COMPLETION_STEPS.find((s) => s.key === completion.missingFields[0])
+                    ?.label || completion.missingFields[0]
+                } to boost your profile`
               : 'Keep your profile updated for natural connections'}
           </p>
         </div>
       </section>
+
+      {/* GUIDED PROFILE COMPLETION CHECKLIST */}
+      {!loading && completion && !completion.isComplete && (
+        <section
+          aria-label="Guided profile completion checklist"
+          className="bg-white rounded-3xl border border-[#123524]/12 p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#123524]">
+                Complete Your Profile ({completionPct}%)
+              </h2>
+              <p className="text-xs sm:text-sm text-[#123524]/70">
+                Finish the remaining items below to unlock better connections at upcoming 24h mixers.
+              </p>
+            </div>
+            <Link
+              href="/profile?tab=edit"
+              className="px-4 py-2 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold transition-colors"
+            >
+              Edit Profile →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {PROFILE_COMPLETION_STEPS.map((step) => {
+              const completed = Array.isArray(completion.completedFields)
+                ? completion.completedFields.includes(step.key)
+                : !completion.missingFields?.includes(step.key);
+              return completed ? (
+                <div
+                  key={step.key}
+                  className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F8F5EE] border border-[#123524]/8 text-xs text-[#123524]/70"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-[#123524] shrink-0" aria-hidden="true" />
+                  <span className="truncate line-through">{step.label}</span>
+                </div>
+              ) : (
+                <Link
+                  key={step.key}
+                  href={`/profile?tab=${step.tab}&field=${encodeURIComponent(step.key)}`}
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#FDE69A]/45 hover:bg-[#FDE69A]/75 border border-[#123524]/15 text-xs font-semibold text-[#123524] transition-colors"
+                >
+                  <span className="truncate">+ {step.label}</span>
+                  <span className="text-[11px] font-bold text-[#123524]/70 shrink-0 tabular-nums">
+                    +{step.weight}%
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* QUICK ACTION PILL STRIP */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -28,12 +28,25 @@ function ProfileContent() {
   const { updateUser } = useAuth();
   const searchParams = useSearchParams();
   const photoPendingParam = searchParams.get('photoUploadPending') === '1';
+  const requestedTabParam = searchParams.get('tab');
+  const validTabIds = ['overview', 'edit', 'privacy', 'password', 'blocked', 'safety'];
+  const initialTab = validTabIds.includes(requestedTabParam)
+    ? requestedTabParam
+    : photoPendingParam
+      ? 'edit'
+      : 'overview';
 
   const [profile, setProfile] = useState(null);
   const [completion, setCompletion] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState(photoPendingParam ? 'edit' : 'overview');
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (requestedTabParam && validTabIds.includes(requestedTabParam)) {
+      setActiveTab(requestedTabParam);
+    }
+  }, [requestedTabParam]);
 
   const fetchProfileData = async () => {
     setLoading(true);

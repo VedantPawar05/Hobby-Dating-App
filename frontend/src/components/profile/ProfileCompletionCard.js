@@ -3,17 +3,20 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 
-const FIELD_LABELS = {
-  fullName: 'Full Name',
-  email: 'Email Address',
-  city: 'Home City',
-  dateOfBirth: 'Date of Birth',
-  gender: 'Gender',
-  connectionPreference: 'Connection Preference',
-  bio: 'Bio / About You',
-  interests: 'Hobbies & Interests',
-  profilePicture: 'Profile Picture',
-};
+export const PROFILE_COMPLETION_STEPS = [
+  { key: 'fullName', label: 'Full Name', weight: 10, tab: 'edit' },
+  { key: 'email', label: 'Email Address', weight: 10, tab: 'overview' },
+  { key: 'city', label: 'Home City', weight: 15, tab: 'edit' },
+  { key: 'dateOfBirth', label: 'Date of Birth', weight: 10, tab: 'edit' },
+  { key: 'gender', label: 'Gender', weight: 10, tab: 'edit' },
+  { key: 'bio', label: 'Bio / About You', weight: 15, tab: 'edit' },
+  { key: 'interests', label: 'Hobbies & Interests', weight: 15, tab: 'edit' },
+  { key: 'profilePicture', label: 'Profile Picture', weight: 15, tab: 'edit' },
+];
+
+const FIELD_LABELS = Object.fromEntries(
+  PROFILE_COMPLETION_STEPS.map((step) => [step.key, step.label])
+);
 
 export default function ProfileCompletionCard({ completion, onNavigateTab }) {
   if (!completion) return null;

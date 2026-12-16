@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Search,
@@ -41,11 +41,23 @@ const STATUS_TABS = [
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
+const CATEGORY_FILTER_OPTIONS = EVENT_CATEGORIES.filter((cat) => cat !== 'All');
+
 function AdminEventsContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get('status') || '';
+  const moderationSubmittingRef = useRef(false);
 
   const [events, setEvents] = useState([]);
+  const [statusCounts, setStatusCounts] = useState({
+    all: 0,
+    pending: 0,
+    published: 0,
+    draft: 0,
+    completed: 0,
+    rejected: 0,
+    cancelled: 0,
+  });
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [filters, setFilters] = useState({
     search: '',
@@ -75,6 +87,9 @@ function AdminEventsContent() {
     try {
       const res = await adminService.getEvents({ ...filters, limit: 10 });
       setEvents(res?.data?.events || []);
+      if (res?.data?.statusCounts) {
+        setStatusCounts(res.data.statusCounts);
+      }
       if (res?.data?.pagination) setPagination(res.data.pagination);
     } catch (err) {
       setError(err.message || 'Failed to load events.');
@@ -128,7 +143,8 @@ function AdminEventsContent() {
 
   const handleConfirmModeration = async (reason) => {
     const { mode, event } = dialogState;
-    if (!event) return;
+    if (!event || moderationSubmittingRef.current) return;
+    moderationSubmittingRef.current = true;
     setDialogState((prev) => ({ ...prev, submitting: true }));
     setFeedback({ type: '', message: '' });
 
@@ -151,6 +167,8 @@ function AdminEventsContent() {
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Moderation action failed.' });
       setDialogState((prev) => ({ ...prev, submitting: false }));
+    } finally {
+      moderationSubmittingRef.current = false;
     }
   };
 
@@ -226,22 +244,24 @@ function AdminEventsContent() {
         </div>
       )}
 
-      {/* Status Tabs */}
+      {/* Status Tabs with live counts */}
       <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((tab) => {
           const active = filters.status === tab.value;
+          const countKey = tab.value || 'all';
+          const countVal = statusCounts?.[countKey] ?? 0;
           return (
             <button
               key={tab.value || 'all'}
               type="button"
               onClick={() => setFilters((prev) => ({ ...prev, status: tab.value, page: 1 }))}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
                 active
                   ? 'bg-emerald-primary text-light-on-primary border-emerald-primary'
                   : 'bg-light-surface-container text-primary-30 border-light-outline-variant hover:bg-primary-95'
               }`}
             >
-              {tab.label}
+              {tab.label} ({countVal})
             </button>
           );
         })}
@@ -261,12 +281,13 @@ function AdminEventsContent() {
             />
           </div>
           <select
+            aria-label="Filter by category"
             value={filters.category}
             onChange={(e) => setFilters((prev) => ({ ...prev, category: e.target.value, page: 1 }))}
             className="px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:border-emerald-primary"
           >
             <option value="">All Categories</option>
-            {EVENT_CATEGORIES.map((cat) => (
+            {CATEGORY_FILTER_OPTIONS.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>

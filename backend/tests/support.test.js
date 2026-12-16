@@ -107,4 +107,46 @@ describe('Customer Support Callback API (/api/support/callbacks)', () => {
     );
     expect(res.body.data.callbackRequest.ipAddress).toBeUndefined();
   });
+
+  it('enforces 10-digit Indian phone numbers, min 15-char message, and stores optional topic', async () => {
+    const resInvalidPrefix = await request(app).post('/api/support/callbacks').send({
+      name: 'Riya Patel',
+      email: 'riya@example.com',
+      phone: '1234567890',
+      message: 'Need assistance checking my booking QR ticket',
+    });
+    expect(resInvalidPrefix.status).toBe(400);
+
+    const resShortMsg = await request(app).post('/api/support/callbacks').send({
+      name: 'Riya Patel',
+      email: 'riya@example.com',
+      phone: '9876543210',
+      message: 'Too short',
+    });
+    expect(resShortMsg.status).toBe(400);
+
+    vi.spyOn(CallbackRequest, 'findOne').mockResolvedValue(null);
+    const createSpy = vi.spyOn(CallbackRequest, 'create').mockResolvedValue({
+      _id: new mongoose.Types.ObjectId().toString(),
+      name: 'Riya Patel',
+      email: 'riya@example.com',
+      phone: '9876543210',
+      preferredTime: 'evening',
+      topic: 'Booking',
+      status: 'pending',
+      createdAt: new Date(),
+    });
+
+    const okRes = await request(app).post('/api/support/callbacks').send({
+      name: 'Riya Patel',
+      email: 'riya@example.com',
+      phone: '9876543210',
+      preferredTime: 'evening',
+      topic: 'Booking',
+      message: 'Unable to find my QR ticket pass in My Hub',
+    });
+    expect(okRes.status).toBe(201);
+    expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ topic: 'Booking' }));
+    expect(okRes.body.data.callbackRequest.topic).toBe('Booking');
+  });
 });

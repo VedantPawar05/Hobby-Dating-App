@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { CallbackRequest } from '../models/callback-request.model.js';
+import { extractIndianMobileDigits } from '../validators/support.validator.js';
 
 const DUPLICATE_COOLDOWN_MS = 10 * 60 * 1000;
 
@@ -26,7 +27,7 @@ export class SupportService {
    * Validates and stores a customer support callback request with spam & duplicate protection.
    */
   static async createCallbackRequest(
-    { name, email, phone, preferredTime = 'anytime', message, website = '' },
+    { name, email, phone, preferredTime = 'anytime', topic = '', message, website = '' },
     { userId = null, ipAddress = null } = {}
   ) {
     if (website && String(website).trim().length > 0) {
@@ -35,11 +36,16 @@ export class SupportService {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedPhone = String(phone).trim();
+    const canonicalDigits = extractIndianMobileDigits(normalizedPhone);
     const cutoff = new Date(Date.now() - DUPLICATE_COOLDOWN_MS);
 
     if (canExecuteDbOperation(CallbackRequest, 'findOne')) {
       const recentDuplicate = await CallbackRequest.findOne({
-        $or: [{ email: normalizedEmail }, { phone: normalizedPhone }],
+        $or: [
+          { email: normalizedEmail },
+          { phone: normalizedPhone },
+          ...(canonicalDigits ? [{ phone: canonicalDigits }] : []),
+        ],
         createdAt: { $gte: cutoff },
       });
       if (recentDuplicate) {
@@ -50,7 +56,7 @@ export class SupportService {
       }
     }
 
-    const record = await CallbackRequest.create({
+    const payload = {
       name: String(name).trim(),
       email: normalizedEmail,
       phone: normalizedPhone,
@@ -58,7 +64,12 @@ export class SupportService {
       message: String(message).trim(),
       user: userId || null,
       ipAddress: ipAddress || null,
-    });
+    };
+    if (topic) {
+      payload.topic = String(topic).trim();
+    }
+
+    const record = await CallbackRequest.create(payload);
 
     return {
       _id: record._id,
@@ -66,6 +77,7 @@ export class SupportService {
       email: record.email,
       phone: record.phone,
       preferredTime: record.preferredTime,
+      topic: record.topic || '',
       status: record.status,
       createdAt: record.createdAt,
     };

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { Event } from '../models/event.model.js';
 import { Booking } from '../models/booking.model.js';
-import { EVENT_STATUSES } from '../constants/event.constants.js';
+import { EVENT_CATEGORIES, EVENT_STATUSES } from '../constants/event.constants.js';
 import { BOOKING_STATUSES } from '../constants/booking.constants.js';
 import { USER_ROLES } from '../constants/user.constants.js';
 import { escapeRegex } from '../utils/regex.js';
@@ -495,7 +495,10 @@ export class EventService {
         };
 
     if (category && category !== 'All') {
-      query.category = category;
+      const normalizedCat = EVENT_CATEGORIES.find(
+        (c) => c.toLowerCase() === String(category).trim().toLowerCase()
+      );
+      query.category = normalizedCat || category.trim();
     }
 
     if (city && city.trim()) {

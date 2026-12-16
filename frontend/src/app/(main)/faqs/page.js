@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import BackButton from '../../../components/common/BackButton.js';
-import { ChevronDown, Search } from 'lucide-react';
+import EmptyState from '../../../components/common/EmptyState.js';
+import { ChevronDown, Search, X } from 'lucide-react';
 
 const FAQS = [
   {
@@ -89,14 +90,24 @@ export default function FaqsPage() {
       {/* Search & Category Tabs */}
       <div className="space-y-4">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#123524]/45 absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#123524]/45 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search questions..."
-            className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+            className="w-full pl-11 pr-10 py-3 rounded-2xl bg-white border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#123524]/50 hover:text-[#123524] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -118,43 +129,56 @@ export default function FaqsPage() {
       </div>
 
       {/* Accordion List */}
-      <div className="space-y-3">
-        {filteredFaqs.map((faq) => {
-          const isOpen = openId === faq.id;
-          return (
-            <div
-              key={faq.id}
-              className="bg-white rounded-2xl border border-[#123524]/12 overflow-hidden"
-            >
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpenId(isOpen ? '' : faq.id)}
-                className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 cursor-pointer"
+      {filteredFaqs.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          title="No matching FAQs found"
+          description="Try another keyword or clear your search to browse all VibeMeet help topics."
+          actionLabel="Clear search & filters"
+          onAction={() => {
+            setSearch('');
+            setActiveCategory('All');
+          }}
+        />
+      ) : (
+        <div className="space-y-3">
+          {filteredFaqs.map((faq) => {
+            const isOpen = openId === faq.id;
+            return (
+              <div
+                key={faq.id}
+                className="bg-white rounded-2xl border border-[#123524]/12 overflow-hidden"
               >
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
-                    {faq.category}
-                  </span>
-                  <h2 className="font-display text-base sm:text-lg font-bold text-[#123524] mt-0.5">
-                    {faq.question}
-                  </h2>
-                </div>
-                <ChevronDown
-                  className={`w-5 h-5 text-[#123524] shrink-0 transition-transform ${
-                    isOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-              {isOpen && (
-                <div className="px-6 pb-5 pt-2 text-sm text-[#123524]/80 leading-relaxed border-t border-[#123524]/8">
-                  {faq.answer}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenId(isOpen ? '' : faq.id)}
+                  className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 cursor-pointer"
+                >
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
+                      {faq.category}
+                    </span>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-[#123524] mt-0.5">
+                      {faq.question}
+                    </h2>
+                  </div>
+                  <ChevronDown
+                    className={`w-5 h-5 text-[#123524] shrink-0 transition-transform ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-6 pb-5 pt-2 text-sm text-[#123524]/80 leading-relaxed border-t border-[#123524]/8">
+                    {faq.answer}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="bg-[#C5E0FD]/55 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

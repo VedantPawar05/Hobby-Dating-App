@@ -70,10 +70,29 @@ function formatBookingAmount(amount, currency = 'INR', paymentStatus = null) {
   if (typeof amount !== 'number' || Number.isNaN(amount)) {
     return 'Unavailable';
   }
-  if (paymentStatus === 'not_required' && amount === 0) {
-    return 'Free (0)';
+  if ((paymentStatus === 'not_required' || !paymentStatus) && amount === 0) {
+    return 'Free';
   }
-  return `${currency || 'INR'} ${amount.toFixed(2)}`;
+  const symbol = currency === 'INR' || !currency ? '₹' : `${currency} `;
+  const formatted = Number.isInteger(amount)
+    ? amount.toLocaleString('en-IN')
+    : amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${symbol}${formatted}`;
+}
+
+function getCancellationSummary(booking) {
+  if (!booking || booking.status !== 'cancelled') return null;
+  if (booking.refundStatus === 'refunded') {
+    const amt = formatBookingAmount(booking.refundAmount, booking.currency, 'refunded');
+    return `Refund recorded (${amt})${booking.refundReference ? ` · Ref ${booking.refundReference}` : ''}`;
+  }
+  if (booking.paymentStatus === 'cancelled' || (booking.amountPaid === 0 && booking.paymentProvider)) {
+    return 'Cancelled prior to payment confirmation — no charge taken.';
+  }
+  if ((booking.amountPaid ?? 0) === 0) {
+    return 'Free event booking cancelled — no refund applicable.';
+  }
+  return 'Cancelled — no refund recorded.';
 }
 
 export default function AdminBookingsPage() {
@@ -326,8 +345,18 @@ export default function AdminBookingsPage() {
                           </div>
                           <span className="text-xs text-primary-40">
                             Paid: <strong className="text-primary-20">{amountDisplay}</strong>
-                            {booking.refundStatus === 'none' ? ' • Refund: None' : ''}
+                            {booking.status !== 'cancelled' && booking.refundStatus === 'none'
+                              ? ' • Refund: None'
+                              : ''}
                           </span>
+                          {booking.status === 'cancelled' && (
+                            <span className="text-[11px] text-primary-30 leading-snug">
+                              {getCancellationSummary(booking)}
+                              {booking.cancelledAt
+                                ? ` · ${formatDateTime(booking.cancelledAt)}`
+                                : ''}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
@@ -425,6 +454,14 @@ export default function AdminBookingsPage() {
                         Paid: <strong className="text-primary-20">{amountDisplay}</strong>
                       </span>
                     </div>
+                    {booking.status === 'cancelled' && (
+                      <p className="text-[11px] text-primary-30 bg-white/70 rounded-lg px-2.5 py-1.5 border border-light-outline-variant/60">
+                        {getCancellationSummary(booking)}
+                        {booking.cancelledAt
+                          ? ` • Cancelled ${formatDateTime(booking.cancelledAt)}`
+                          : ''}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant/60">
                     <Button
@@ -605,6 +642,18 @@ export default function AdminBookingsPage() {
                       />
                     </div>
                   </div>
+
+                  {selectedDetails.status === 'cancelled' && (
+                    <div className="pt-2 border-t border-light-outline-variant text-xs text-primary-30 space-y-1">
+                      <p className="font-semibold text-primary-20">Cancellation Summary</p>
+                      <p>{getCancellationSummary(selectedDetails)}</p>
+                      {selectedDetails.cancelledAt && (
+                        <p className="text-primary-40">
+                          Cancelled on {formatDateTime(selectedDetails.cancelledAt)}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {(selectedDetails.paymentReference ||
                     selectedDetails.refundStatus === 'refunded') && (

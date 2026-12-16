@@ -27,6 +27,12 @@ const callbackRequestSchema = new mongoose.Schema(
       enum: ['morning', 'afternoon', 'evening', 'anytime'],
       default: 'anytime',
     },
+    topic: {
+      type: String,
+      enum: ['', 'Booking', 'Payment', 'Account / Login', 'QR / Mixer'],
+      default: '',
+      trim: true,
+    },
     message: {
       type: String,
       required: [true, 'Brief inquiry message is required'],

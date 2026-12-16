@@ -22,15 +22,20 @@ import {
   AlertCircle,
   Clock,
   MapPin,
+  X,
 } from 'lucide-react';
+
+const SAVED_CITY_STORAGE_KEY = 'vibemeet_explore_city';
 
 function EventsDiscoveryContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const urlCityParam = searchParams.get('city') || '';
   const nearMeRequested = searchParams.get('nearMe') === 'true';
   const [nearMeEnabled, setNearMeEnabled] = useState(nearMeRequested);
   const [nearMeStatus, setNearMeStatus] = useState('');
+  const [cityHydrated, setCityHydrated] = useState(Boolean(urlCityParam));
 
   const [activeTab, setActiveTab] = useState(
     searchParams.get('view') === 'past' ? 'past' : 'upcoming'
@@ -39,7 +44,7 @@ function EventsDiscoveryContent() {
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
     category: searchParams.get('category') || '',
-    city: searchParams.get('city') || '',
+    city: urlCityParam,
     activityType: searchParams.get('activityType') || '',
     priceType: searchParams.get('priceType') || 'all',
     startDate: searchParams.get('startDate') || '',
@@ -47,6 +52,29 @@ function EventsDiscoveryContent() {
     sortBy: 'startDateTime',
     sortOrder: 'asc',
   });
+
+  // Restore saved city preference when returning to Explore Events without an explicit URL city
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!urlCityParam) {
+      const savedCity = (localStorage.getItem(SAVED_CITY_STORAGE_KEY) || '').trim();
+      if (savedCity) {
+        setFilters((prev) => ({ ...prev, city: savedCity }));
+      }
+    }
+    setCityHydrated(true);
+  }, [urlCityParam]);
+
+  // Persist selected city whenever changed explicitly
+  useEffect(() => {
+    if (!cityHydrated || typeof window === 'undefined') return;
+    const trimmedCity = (filters.city || '').trim();
+    if (trimmedCity) {
+      localStorage.setItem(SAVED_CITY_STORAGE_KEY, trimmedCity);
+    } else {
+      localStorage.removeItem(SAVED_CITY_STORAGE_KEY);
+    }
+  }, [filters.city, cityHydrated]);
 
   const [events, setEvents] = useState([]);
   const [myBookings, setMyBookings] = useState([]);
@@ -149,10 +177,10 @@ function EventsDiscoveryContent() {
   }, [loadBookings]);
 
   useEffect(() => {
-    if (!authLoading) {
+    if (!authLoading && cityHydrated) {
       fetchEvents(pagination.page, filters, activeTab);
     }
-  }, [authLoading, fetchEvents, pagination.page, filters, activeTab]);
+  }, [authLoading, cityHydrated, fetchEvents, pagination.page, filters, activeTab]);
 
   useEffect(() => {
     if (!isAuthenticated && (activeTab === 'joined' || activeTab === 'available')) {
@@ -218,12 +246,16 @@ function EventsDiscoveryContent() {
   }, [isGuestShowcaseMode, activeTab, events, bookingsByEventId, myBookings, filters]);
 
   const handleFilterChange = (key, value) => {
-    const updated = { ...filters, [key]: value };
-    setFilters(updated);
+    setFilters((prev) => ({ ...prev, [key]: value }));
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
   const handleResetFilters = () => {
+    setNearMeEnabled(false);
+    setNearMeStatus('');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(SAVED_CITY_STORAGE_KEY);
+    }
     setFilters({
       search: '',
       category: '',
@@ -235,6 +267,43 @@ function EventsDiscoveryContent() {
       sortBy: 'startDateTime',
       sortOrder: 'asc',
     });
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (filters.search?.trim()) {
+      chips.push({ key: 'search', label: `Search: "${filters.search.trim()}"` });
+    }
+    if (filters.category) {
+      chips.push({ key: 'category', label: `Category: ${filters.category}` });
+    }
+    if (filters.city?.trim()) {
+      chips.push({ key: 'city', label: `City: ${filters.city.trim()}` });
+    }
+    if (filters.activityType?.trim()) {
+      chips.push({ key: 'activityType', label: `Activity: ${filters.activityType.trim()}` });
+    }
+    if (filters.priceType && filters.priceType !== 'all') {
+      chips.push({
+        key: 'priceType',
+        label: `Price: ${filters.priceType === 'free' ? 'Free Only' : 'Paid Only'}`,
+      });
+    }
+    if (filters.startDate) {
+      chips.push({ key: 'startDate', label: `From: ${filters.startDate}` });
+    }
+    if (filters.endDate) {
+      chips.push({ key: 'endDate', label: `To: ${filters.endDate}` });
+    }
+    return chips;
+  }, [filters]);
+
+  const handleRemoveChip = (chipKey) => {
+    setFilters((prev) => ({
+      ...prev,
+      [chipKey]: chipKey === 'priceType' ? 'all' : '',
+    }));
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
@@ -435,6 +504,35 @@ function EventsDiscoveryContent() {
         onFilterChange={handleFilterChange}
         onReset={handleResetFilters}
       />
+
+      {/* Active Filter Chips & One-Click Reset All */}
+      {activeFilterChips.length > 0 && (
+        <div
+          aria-label="Active filters"
+          className="flex flex-wrap items-center gap-2 px-1"
+        >
+          <span className="text-xs font-semibold text-[#123524]/60 mr-0.5">Active:</span>
+          {activeFilterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => handleRemoveChip(chip.key)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] hover:bg-[#B2DFC1] text-xs font-semibold transition-colors cursor-pointer"
+              aria-label={`Remove ${chip.label}`}
+            >
+              <span>{chip.label}</span>
+              <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="inline-flex items-center px-3 py-1 rounded-full border border-[#123524]/20 bg-white text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] text-xs font-bold transition-colors cursor-pointer"
+          >
+            Reset All
+          </button>
+        </div>
+      )}
 
       {/* Near You Location Banner for Logged-In Members */}
       {isAuthenticated && user?.city && activeTab !== 'past' && (

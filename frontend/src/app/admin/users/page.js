@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   UserCheck,
@@ -26,6 +26,7 @@ import { formatDate } from '../../../utils/formatters.js';
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
+  const actionLockRef = useRef(false);
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [filters, setFilters] = useState({ search: '', role: '', isActive: '', page: 1 });
@@ -80,7 +81,8 @@ export default function AdminUsersPage() {
 
   const handleConfirmAction = async (reason) => {
     const { mode, user, nextRole } = dialogState;
-    if (!user) return;
+    if (!user || actionLockRef.current) return;
+    actionLockRef.current = true;
     setDialogState((prev) => ({ ...prev, submitting: true }));
     setFeedback({ type: '', message: '' });
 
@@ -109,6 +111,8 @@ export default function AdminUsersPage() {
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Action failed. Please try again.' });
       setDialogState((prev) => ({ ...prev, submitting: false }));
+    } finally {
+      actionLockRef.current = false;
     }
   };
 
@@ -454,6 +458,22 @@ export default function AdminUsersPage() {
       {/* Suspend / Reactivate / Role Confirmation */}
       <ConfirmDialog
         isOpen={dialogState.open}
+        targetSummary={
+          dialogState.user
+            ? {
+                name: dialogState.user.fullName,
+                detail: `${dialogState.user.email} · Current role: ${dialogState.user.role} (${
+                  dialogState.user.isActive ? 'Active' : 'Suspended'
+                })`,
+                actionSummary:
+                  dialogState.mode === 'suspend'
+                    ? 'Suspend account and revoke active sessions'
+                    : dialogState.mode === 'role'
+                      ? `Update role from "${dialogState.user.role}" to "${dialogState.nextRole}"`
+                      : 'Reactivate suspended account',
+              }
+            : null
+        }
         title={
           dialogState.mode === 'suspend'
             ? `Suspend ${dialogState.user?.fullName}?`

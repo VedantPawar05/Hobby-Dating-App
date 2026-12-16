@@ -354,13 +354,13 @@ export function EventFormModal({
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[#123524]">
-                Price (USD, 0 for Free)
+                Price (INR, 0 for Free)
               </span>
               <input
                 type="number"
                 name="price"
                 min={0}
-                step="0.01"
+                step="1"
                 value={formData.price}
                 onChange={handleChange}
                 className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] font-mono-num focus:outline-none focus:ring-2 focus:ring-[#123524]"

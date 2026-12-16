@@ -35,10 +35,17 @@ export function formatTime(dateString) {
 }
 
 export function formatPrice(price) {
-  if (price === 0 || price === '0' || !price) {
+  const numericPrice = Number(price);
+  if (!price || Number.isNaN(numericPrice) || numericPrice <= 0) {
     return 'Free';
   }
-  return `$${Number(price).toFixed(2)}`;
+  const formatted = Number.isInteger(numericPrice)
+    ? numericPrice.toLocaleString('en-IN')
+    : numericPrice.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+  return `₹${formatted}`;
 }
 
 export function getAvailableSlots(bookedCount = 0, capacity = 0) {

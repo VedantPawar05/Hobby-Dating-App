@@ -76,7 +76,10 @@ export const adminRequiredReasonSchema = z
 export const adminEventsQuerySchema = z.object({
   search: z.string().trim().optional(),
   status: z.enum(ALLOWED_EVENT_STATUSES).optional(),
-  category: z.enum(EVENT_CATEGORIES).optional(),
+  category: z
+    .union([z.enum(EVENT_CATEGORIES), z.literal('All'), z.literal('')])
+    .optional()
+    .transform((val) => (!val || val === 'All' ? undefined : val)),
   city: z.string().trim().optional(),
   ...paginationFields,
 });

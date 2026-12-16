@@ -11,7 +11,16 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
 
   useEffect(() => {
     setLocalSearch(filters.search || '');
+    if (!filters.search && debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
   }, [filters.search]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, []);
 
   const handleSearchChange = (e) => {
     const val = e.target.value;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -15,12 +15,25 @@ import {
 import VibeMeetLogo from '../common/VibeMeetLogo.js';
 import Button from '../common/Button.js';
 import { useAuth } from '../../context/AuthContext.js';
-import { SUPPORT_CONTACT } from '../../constants/support.js';
+import {
+  SUPPORT_CONTACT,
+  SUPPORT_TOPICS,
+  isValidIndianPhone,
+  normalizeIndianPhone,
+} from '../../constants/support.js';
 import supportService from '../../services/support.service.js';
+
+const PREFERRED_TIME_LABELS = {
+  anytime: 'Anytime (Business Hours)',
+  morning: 'Morning (9 AM – 12 PM)',
+  afternoon: 'Afternoon (12 PM – 5 PM)',
+  evening: 'Evening (5 PM – 8 PM)',
+};
 
 export function Footer() {
   const { user, isAuthenticated } = useAuth();
   const pathname = usePathname();
+  const submittingRef = useRef(false);
 
   const [callbackOpen, setCallbackOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -28,12 +41,13 @@ export function Footer() {
     email: '',
     phone: '',
     preferredTime: 'anytime',
+    topic: '',
     message: '',
     website: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [submitSuccess, setSubmitSuccess] = useState('');
+  const [submittedSummary, setSubmittedSummary] = useState(null);
 
   useEffect(() => {
     if (callbackOpen && isAuthenticated && user) {
@@ -52,19 +66,27 @@ export function Footer() {
 
   const handleOpenCallback = () => {
     setSubmitError('');
-    setSubmitSuccess('');
+    setSubmittedSummary(null);
     setCallbackOpen(true);
   };
 
   const handleCloseCallback = () => {
-    if (submitting) return;
+    if (submitting || submittingRef.current) return;
     setCallbackOpen(false);
+    setSubmitError('');
+    setSubmittedSummary(null);
+  };
+
+  const handleFieldChange = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (submitError) setSubmitError('');
   };
 
   const handleCallbackSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || submittingRef.current) return;
+
     setSubmitError('');
-    setSubmitSuccess('');
 
     const trimmedName = formData.name.trim();
     const trimmedEmail = formData.email.trim();
@@ -72,41 +94,57 @@ export function Footer() {
     const trimmedMessage = formData.message.trim();
 
     if (trimmedName.length < 2) {
-      setSubmitError('Please enter your name (at least 2 characters).');
+      setSubmitError('Please enter your full name (at least 2 characters).');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setSubmitError('Please enter a valid email address.');
       return;
     }
-    if (!/^[+\d\s().-]{7,25}$/.test(trimmedPhone) || trimmedPhone.replace(/\D/g, '').length < 7) {
-      setSubmitError('Please enter a valid phone number (at least 7 digits).');
+    if (!isValidIndianPhone(trimmedPhone)) {
+      setSubmitError(
+        'Please enter a valid 10-digit Indian mobile number (starting with 6–9, e.g., 9876543210).'
+      );
       return;
     }
-    if (trimmedMessage.length < 5) {
-      setSubmitError('Please share a brief note about how our team can help.');
+    if (trimmedMessage.length < 15) {
+      setSubmitError(
+        'Please describe how we can help in at least 15 meaningful characters.'
+      );
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      const canonicalPhone = `+91 ${normalizeIndianPhone(trimmedPhone)}`;
       const res = await supportService.requestCallback({
         name: trimmedName,
         email: trimmedEmail,
-        phone: trimmedPhone,
+        phone: canonicalPhone,
         preferredTime: formData.preferredTime,
+        ...(formData.topic ? { topic: formData.topic } : {}),
         message: trimmedMessage,
         website: formData.website,
       });
 
-      setSubmitSuccess(
-        res?.message || 'Callback request received! Our support team will reach out shortly.'
-      );
+      const created = res?.data?.callbackRequest;
+      setSubmittedSummary({
+        id: created?._id || null,
+        name: created?.name || trimmedName,
+        email: created?.email || trimmedEmail,
+        phone: created?.phone || canonicalPhone,
+        preferredTime: created?.preferredTime || formData.preferredTime,
+        topic: created?.topic || formData.topic || '',
+        confirmationText:
+          res?.message || 'Callback request received! Our support team will reach out shortly.',
+      });
       setFormData({
         name: user?.fullName || '',
         email: user?.email || '',
         phone: '',
         preferredTime: 'anytime',
+        topic: '',
         message: '',
         website: '',
       });
@@ -114,6 +152,7 @@ export function Footer() {
       const firstValidation = err?.errors?.[0]?.message;
       setSubmitError(firstValidation || err?.message || 'Unable to submit callback request.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -223,24 +262,34 @@ export function Footer() {
                 Customer Support
               </h3>
               <ul className="space-y-2.5 text-sm text-[#F8F5EE]/85">
-                <li>
-                  <a
-                    href={SUPPORT_CONTACT.emailHref}
-                    className="inline-flex items-center gap-2 hover:text-white transition-colors break-all"
-                  >
-                    <Mail className="w-4 h-4 text-[#B5F261] shrink-0" aria-hidden="true" />
-                    <span>{SUPPORT_CONTACT.email}</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={SUPPORT_CONTACT.phoneHref}
-                    className="inline-flex items-center gap-2 hover:text-white transition-colors tabular-nums"
-                  >
-                    <Phone className="w-4 h-4 text-[#B5F261] shrink-0" aria-hidden="true" />
-                    <span>{SUPPORT_CONTACT.phoneDisplay}</span>
-                  </a>
-                </li>
+                {SUPPORT_CONTACT.email && (
+                  <li>
+                    <a
+                      href={SUPPORT_CONTACT.emailHref}
+                      className="inline-flex items-center gap-2 hover:text-white transition-colors break-all"
+                    >
+                      <Mail className="w-4 h-4 text-[#B5F261] shrink-0" aria-hidden="true" />
+                      <span>{SUPPORT_CONTACT.email}</span>
+                    </a>
+                  </li>
+                )}
+                {SUPPORT_CONTACT.phoneDisplay && (
+                  <li>
+                    <a
+                      href={SUPPORT_CONTACT.phoneHref}
+                      className="inline-flex items-center gap-2 hover:text-white transition-colors tabular-nums"
+                    >
+                      <Phone className="w-4 h-4 text-[#B5F261] shrink-0" aria-hidden="true" />
+                      <span>{SUPPORT_CONTACT.phoneDisplay}</span>
+                    </a>
+                  </li>
+                )}
+                {!SUPPORT_CONTACT.email && !SUPPORT_CONTACT.phoneDisplay && (
+                  <li className="text-xs text-[#F8F5EE]/75 leading-relaxed">
+                    Need help with an event, QR pass, or account? Request a callback or message our
+                    team anytime.
+                  </li>
+                )}
                 <li className="flex items-center gap-4 pt-0.5 text-xs">
                   <Link
                     href="/faqs"
@@ -252,7 +301,7 @@ export function Footer() {
                     href="/contact"
                     className="text-[#F8F5EE]/80 hover:text-white underline underline-offset-4"
                   >
-                    Contact Support
+                    Support Form
                   </Link>
                 </li>
               </ul>
@@ -312,133 +361,217 @@ export function Footer() {
               </button>
             </div>
 
-            <form onSubmit={handleCallbackSubmit} className="p-6 space-y-4">
-              <p className="text-xs text-[#123524]/70">
-                Leave your contact number and preferred time, and our support team will call you back.
-              </p>
-
-              {/* Hidden spam honeypot field */}
-              <input
-                type="text"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                value={formData.website}
-                onChange={(e) => setFormData((prev) => ({ ...prev, website: e.target.value }))}
-                className="hidden"
-                aria-hidden="true"
-              />
-
-              {submitSuccess && (
+            {submittedSummary ? (
+              <div className="p-6 space-y-5">
                 <div
                   role="status"
-                  className="p-3.5 rounded-2xl bg-[#C6E9D1] text-[#123524] text-xs font-semibold flex items-start gap-2"
+                  className="p-4 rounded-2xl bg-[#C6E9D1] text-[#123524] flex items-start gap-3"
                 >
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{submitSuccess}</span>
+                  <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-1 text-xs sm:text-sm">
+                    <p className="font-bold">Callback Request Submitted</p>
+                    <p className="text-[#123524]/85">{submittedSummary.confirmationText}</p>
+                  </div>
                 </div>
-              )}
 
-              {submitError && (
-                <div
-                  role="alert"
-                  className="p-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold flex items-start gap-2"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{submitError}</span>
+                <div className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 p-4 space-y-2 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#123524]/65">Name</span>
+                    <span className="font-semibold text-[#123524]">{submittedSummary.name}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#123524]/65">Mobile</span>
+                    <span className="font-semibold text-[#123524] tabular-nums">
+                      {submittedSummary.phone}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#123524]/65">Email</span>
+                    <span className="font-semibold text-[#123524] truncate">
+                      {submittedSummary.email}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#123524]/65">Preferred Time</span>
+                    <span className="font-semibold text-[#123524]">
+                      {PREFERRED_TIME_LABELS[submittedSummary.preferredTime] ||
+                        submittedSummary.preferredTime}
+                    </span>
+                  </div>
+                  {submittedSummary.topic && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#123524]/65">Topic</span>
+                      <span className="font-semibold text-[#123524]">
+                        {submittedSummary.topic}
+                      </span>
+                    </div>
+                  )}
+                  {submittedSummary.id && (
+                    <div className="flex justify-between gap-2 pt-1 border-t border-[#123524]/10">
+                      <span className="text-[#123524]/65">Reference ID</span>
+                      <span className="font-mono text-[#123524]">{submittedSummary.id}</span>
+                    </div>
+                  )}
                 </div>
-              )}
 
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-[#123524]">Your Name *</span>
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={formData.name}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="Full name"
-                  className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
-                />
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[#123524]">Email *</span>
-                  <input
-                    type="email"
-                    required
-                    maxLength={150}
-                    value={formData.email}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
-                    placeholder="you@example.com"
-                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[#123524]">Phone Number *</span>
-                  <input
-                    type="tel"
-                    required
-                    maxLength={25}
-                    value={formData.phone}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, phone: e.target.value }))}
-                    placeholder="+91 98765 43210"
-                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
-                  />
-                </label>
-              </div>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-[#123524]">
-                  Preferred Time Window
-                </span>
-                <select
-                  value={formData.preferredTime}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, preferredTime: e.target.value }))
-                  }
-                  className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:outline-none"
-                >
-                  <option value="anytime">Anytime (Business Hours)</option>
-                  <option value="morning">Morning (9 AM – 12 PM)</option>
-                  <option value="afternoon">Afternoon (12 PM – 5 PM)</option>
-                  <option value="evening">Evening (5 PM – 8 PM)</option>
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#123524]">How can we help? *</span>
-                  <span className="text-[11px] text-[#123524]/55">{formData.message.length}/500</span>
-                </div>
-                <textarea
-                  rows={3}
-                  required
-                  maxLength={500}
-                  value={formData.message}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
-                  placeholder="Briefly describe your booking, payment, or account question..."
-                  className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
-                />
-              </label>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={submitting}
+                  variant="primary"
+                  size="md"
                   onClick={handleCloseCallback}
+                  className="w-full"
                 >
-                  Close
-                </Button>
-                <Button type="submit" variant="lime" size="sm" loading={submitting}>
-                  Send Request
+                  Done
                 </Button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleCallbackSubmit} noValidate className="p-6 space-y-4">
+                <p className="text-xs text-[#123524]/70">
+                  Leave your 10-digit Indian mobile number and preferred time, and our support team
+                  will call you back.
+                </p>
+
+                {/* Hidden spam honeypot field */}
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.website}
+                  onChange={(e) => handleFieldChange('website', e.target.value)}
+                  className="hidden"
+                  aria-hidden="true"
+                />
+
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[#123524]">Your Name *</span>
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={formData.name}
+                    onChange={(e) => handleFieldChange('name', e.target.value)}
+                    placeholder="Full name"
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#123524]">Email *</span>
+                    <input
+                      type="email"
+                      required
+                      maxLength={150}
+                      value={formData.email}
+                      onChange={(e) => handleFieldChange('email', e.target.value)}
+                      placeholder="you@example.com"
+                      className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#123524]">Mobile (10 digits) *</span>
+                    <input
+                      type="tel"
+                      required
+                      maxLength={16}
+                      value={formData.phone}
+                      onChange={(e) => handleFieldChange('phone', e.target.value)}
+                      placeholder="9876543210"
+                      className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-[#123524]">
+                    Preferred Time Window
+                  </span>
+                  <select
+                    value={formData.preferredTime}
+                    onChange={(e) => handleFieldChange('preferredTime', e.target.value)}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:outline-none"
+                  >
+                    <option value="anytime">Anytime (Business Hours)</option>
+                    <option value="morning">Morning (9 AM – 12 PM)</option>
+                    <option value="afternoon">Afternoon (12 PM – 5 PM)</option>
+                    <option value="evening">Evening (5 PM – 8 PM)</option>
+                  </select>
+                </label>
+
+                <div className="space-y-1.5">
+                  <span className="text-xs font-semibold text-[#123524]">
+                    Topic (Optional)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUPPORT_TOPICS.map((topic) => {
+                      const active = formData.topic === topic;
+                      return (
+                        <button
+                          key={topic}
+                          type="button"
+                          onClick={() =>
+                            handleFieldChange('topic', active ? '' : topic)
+                          }
+                          className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#123524] text-[#F8F5EE] border-[#123524]'
+                              : 'bg-[#F8F5EE] text-[#123524] border-[#123524]/15 hover:bg-[#C6E9D1]/50'
+                          }`}
+                        >
+                          {topic}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#123524]">How can we help? *</span>
+                    <span className="text-[11px] text-[#123524]/55">
+                      {formData.message.trim().length}/500 (min 15)
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    required
+                    minLength={15}
+                    maxLength={500}
+                    value={formData.message}
+                    onChange={(e) => handleFieldChange('message', e.target.value)}
+                    placeholder="Briefly describe your booking, payment, or account question..."
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                  />
+                </label>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={submitting}
+                    onClick={handleCloseCallback}
+                  >
+                    Close
+                  </Button>
+                  <Button type="submit" variant="lime" size="sm" loading={submitting}>
+                    Send Request
+                  </Button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -873,5 +873,25 @@ describe('Admin Panel API (/api/admin)', () => {
         .send({ reason: 'Duplicate cancellation attempt' });
       expect(alreadyCancelledRes.status).toBe(400);
     });
+
+    it('treats category="All" as unfiltered and returns statusCounts in admin events list', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(adminUser);
+      const findSpy = vi.spyOn(Event, 'find').mockReturnValue(mockQueryChain([]));
+      vi.spyOn(Event, 'countDocuments').mockResolvedValue(0);
+
+      const res = await request(app)
+        .get('/api/admin/events?category=All')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(findSpy).toHaveBeenCalledWith({});
+      expect(res.body.data.statusCounts).toEqual(
+        expect.objectContaining({
+          all: 0,
+          published: 0,
+          pending: 0,
+        })
+      );
+    });
   });
 });

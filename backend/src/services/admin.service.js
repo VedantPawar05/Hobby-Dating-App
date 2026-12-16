@@ -401,31 +401,66 @@ export class AdminService {
    */
   static async listEvents({ search, status, category, city, page = 1, limit = 10 } = {}) {
     await syncCompletedEventsIfConnected();
-    const query = {};
+    const baseQuery = {};
 
+    if (category && category !== 'All') {
+      baseQuery.category = category;
+    }
+    if (city) {
+      baseQuery['location.city'] = { $regex: new RegExp(`^${escapeRegex(city.trim())}$`, 'i') };
+    }
+    if (search) {
+      baseQuery.title = { $regex: new RegExp(escapeRegex(search.trim()), 'i') };
+    }
+
+    const query = { ...baseQuery };
     if (status) {
       query.status = status;
     }
-    if (category) {
-      query.category = category;
-    }
-    if (city) {
-      query['location.city'] = { $regex: new RegExp(`^${escapeRegex(city.trim())}$`, 'i') };
-    }
-    if (search) {
-      query.title = { $regex: new RegExp(escapeRegex(search.trim()), 'i') };
-    }
 
-    const { items, pagination } = await paginateQuery(Event, query, {
-      page,
-      limit,
-      sort: { createdAt: -1 },
-      populate: { path: 'organizer', select: 'fullName email city role isActive' },
-    });
+    const statusCounts = {
+      all: 0,
+      pending: 0,
+      published: 0,
+      draft: 0,
+      completed: 0,
+      rejected: 0,
+      cancelled: 0,
+    };
+
+    const [{ items, pagination }, groupedCounts] = await Promise.all([
+      paginateQuery(Event, query, {
+        page,
+        limit,
+        sort: { createdAt: -1 },
+        populate: { path: 'organizer', select: 'fullName email city role isActive' },
+      }),
+      canExecuteDbOperation(Event, 'aggregate')
+        ? Event.aggregate([
+            { $match: baseQuery },
+            { $group: { _id: '$status', count: { $sum: 1 } } },
+          ])
+        : Promise.resolve(null),
+    ]);
+
+    if (Array.isArray(groupedCounts)) {
+      for (const row of groupedCounts) {
+        if (row?._id && Object.prototype.hasOwnProperty.call(statusCounts, row._id)) {
+          statusCounts[row._id] = row.count;
+        }
+        statusCounts.all += row?.count || 0;
+      }
+    } else {
+      statusCounts.all = pagination.total;
+      if (status && Object.prototype.hasOwnProperty.call(statusCounts, status)) {
+        statusCounts[status] = pagination.total;
+      }
+    }
 
     return {
       events: items,
       pagination,
+      statusCounts,
     };
   }
 
@@ -916,10 +951,7 @@ export class AdminService {
    * Lists organizer applications with status filtering, search, and pagination.
    */
   static async listOrganizerApplications({ status, search, page = 1, limit = 10 } = {}) {
-    const query = {};
-    if (status) {
-      query.status = status;
-    }
+    const baseQuery = {};
 
     if (search) {
       const pattern = new RegExp(escapeRegex(search.trim()), 'i');
@@ -935,22 +967,57 @@ export class AdminService {
       if (matchingUsers.length > 0) {
         orConditions.push({ applicant: { $in: matchingUsers.map((u) => u._id) } });
       }
-      query.$or = orConditions;
+      baseQuery.$or = orConditions;
     }
 
-    const { items, pagination } = await paginateQuery(OrganizerApplication, query, {
-      page,
-      limit,
-      sort: { createdAt: -1 },
-      populate: [
-        { path: 'applicant', select: 'fullName email city role isActive createdAt' },
-        { path: 'reviewedBy', select: 'fullName email role' },
-      ],
-    });
+    const query = { ...baseQuery };
+    if (status) {
+      query.status = status;
+    }
+
+    const statusCounts = {
+      all: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+    };
+
+    const [{ items, pagination }, groupedCounts] = await Promise.all([
+      paginateQuery(OrganizerApplication, query, {
+        page,
+        limit,
+        sort: { createdAt: -1 },
+        populate: [
+          { path: 'applicant', select: 'fullName email city role isActive createdAt' },
+          { path: 'reviewedBy', select: 'fullName email role' },
+        ],
+      }),
+      canExecuteDbOperation(OrganizerApplication, 'aggregate')
+        ? OrganizerApplication.aggregate([
+            { $match: baseQuery },
+            { $group: { _id: '$status', count: { $sum: 1 } } },
+          ])
+        : Promise.resolve(null),
+    ]);
+
+    if (Array.isArray(groupedCounts)) {
+      for (const row of groupedCounts) {
+        if (row?._id && Object.prototype.hasOwnProperty.call(statusCounts, row._id)) {
+          statusCounts[row._id] = row.count;
+        }
+        statusCounts.all += row?.count || 0;
+      }
+    } else {
+      statusCounts.all = pagination.total;
+      if (status && Object.prototype.hasOwnProperty.call(statusCounts, status)) {
+        statusCounts[status] = pagination.total;
+      }
+    }
 
     return {
       applications: items,
       pagination,
+      statusCounts,
     };
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   FileCheck2,
   Search,
@@ -29,7 +29,14 @@ const STATUS_TABS = [
 ];
 
 export default function AdminOrganizerApplicationsPage() {
+  const decisionLockRef = useRef(false);
   const [applications, setApplications] = useState([]);
+  const [statusCounts, setStatusCounts] = useState({
+    all: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  });
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [filters, setFilters] = useState({ status: 'pending', search: '', page: 1 });
   const [searchInput, setSearchInput] = useState('');
@@ -52,6 +59,9 @@ export default function AdminOrganizerApplicationsPage() {
     try {
       const res = await adminService.getOrganizerApplications({ ...filters, limit: 10 });
       setApplications(res?.data?.applications || []);
+      if (res?.data?.statusCounts) {
+        setStatusCounts(res.data.statusCounts);
+      }
       if (res?.data?.pagination) {
         setPagination(res.data.pagination);
       }
@@ -73,8 +83,9 @@ export default function AdminOrganizerApplicationsPage() {
 
   const handleConfirmDecision = async (reason) => {
     const { mode, application } = confirmState;
-    if (!application) return;
+    if (!application || decisionLockRef.current) return;
 
+    decisionLockRef.current = true;
     setConfirmState((prev) => ({ ...prev, submitting: true }));
     setFeedback({ type: '', message: '' });
 
@@ -102,6 +113,8 @@ export default function AdminOrganizerApplicationsPage() {
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Action failed. Please try again.' });
       setConfirmState((prev) => ({ ...prev, submitting: false }));
+    } finally {
+      decisionLockRef.current = false;
     }
   };
 
@@ -136,20 +149,24 @@ export default function AdminOrganizerApplicationsPage() {
       <Card className="p-4 sm:p-5 space-y-4 bg-light-surface-container border-light-outline-variant">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.value || 'all'}
-                type="button"
-                onClick={() => setFilters((prev) => ({ ...prev, status: tab.value, page: 1 }))}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  filters.status === tab.value
-                    ? 'bg-emerald-primary text-light-on-primary'
-                    : 'bg-light-surface border border-light-outline-variant text-primary-30 hover:bg-primary-95'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            {STATUS_TABS.map((tab) => {
+              const countKey = tab.value || 'all';
+              const countVal = statusCounts?.[countKey] ?? 0;
+              return (
+                <button
+                  key={tab.value || 'all'}
+                  type="button"
+                  onClick={() => setFilters((prev) => ({ ...prev, status: tab.value, page: 1 }))}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                    filters.status === tab.value
+                      ? 'bg-emerald-primary text-light-on-primary'
+                      : 'bg-light-surface border border-light-outline-variant text-primary-30 hover:bg-primary-95'
+                  }`}
+                >
+                  {tab.label} ({countVal})
+                </button>
+              );
+            })}
           </div>
 
           <form onSubmit={handleSearchSubmit} className="flex gap-2 w-full sm:w-auto">
