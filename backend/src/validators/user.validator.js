@@ -8,6 +8,7 @@ import {
   normalizeGender,
   normalizeConnectionPreference,
 } from '../constants/user.constants.js';
+import { normalizeCityName } from '../utils/city.js';
 
 export const updateProfileSchema = z
   .object({
@@ -22,6 +23,7 @@ export const updateProfileSchema = z
       .trim()
       .min(2, 'City must be at least 2 characters')
       .max(100, 'City cannot exceed 100 characters')
+      .transform(normalizeCityName)
       .optional(),
     locality: z
       .string()

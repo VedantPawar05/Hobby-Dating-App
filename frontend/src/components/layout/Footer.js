@@ -59,6 +59,25 @@ export function Footer() {
     }
   }, [callbackOpen, isAuthenticated, user]);
 
+  useEffect(() => {
+    setCallbackOpen(false);
+    setSubmitError('');
+    setSubmittedSummary(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!callbackOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !submitting && !submittingRef.current) {
+        setCallbackOpen(false);
+        setSubmitError('');
+        setSubmittedSummary(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [callbackOpen, submitting]);
+
   // Admin Console renders its own standalone sidebar layout
   if (pathname?.startsWith('/admin')) {
     return null;
@@ -129,6 +148,10 @@ export function Footer() {
       });
 
       const created = res?.data?.callbackRequest;
+      if (!res?.success || !created) {
+        throw new Error(res?.message || 'Unable to submit callback request.');
+      }
+
       setSubmittedSummary({
         id: created?._id || null,
         name: created?.name || trimmedName,
@@ -425,8 +448,9 @@ export function Footer() {
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleCallbackSubmit} noValidate className="p-6 space-y-4">
-                <p className="text-xs text-[#123524]/70">
+              <form onSubmit={handleCallbackSubmit} noValidate className="p-6">
+                <fieldset disabled={submitting} className="space-y-4 border-0 p-0 m-0 min-w-0">
+                  <p className="text-xs text-[#123524]/70">
                   Leave your 10-digit Indian mobile number and preferred time, and our support team
                   will call you back.
                 </p>
@@ -461,7 +485,7 @@ export function Footer() {
                     maxLength={100}
                     value={formData.name}
                     onChange={(e) => handleFieldChange('name', e.target.value)}
-                    placeholder="Full name"
+                    placeholder="Enter your full name"
                     className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
                   />
                 </label>
@@ -488,7 +512,7 @@ export function Footer() {
                       maxLength={16}
                       value={formData.phone}
                       onChange={(e) => handleFieldChange('phone', e.target.value)}
-                      placeholder="9876543210"
+                      placeholder="e.g., 9876543210"
                       className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
                     />
                   </label>
@@ -567,9 +591,10 @@ export function Footer() {
                     Close
                   </Button>
                   <Button type="submit" variant="lime" size="sm" loading={submitting}>
-                    Send Request
+                    {submitting ? 'Sending Request...' : 'Send Request'}
                   </Button>
                 </div>
+                </fieldset>
               </form>
             )}
           </div>

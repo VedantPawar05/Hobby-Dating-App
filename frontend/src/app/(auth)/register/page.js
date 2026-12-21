@@ -17,7 +17,13 @@ import {
   CONNECTION_PREFERENCE_OPTIONS,
   MAX_INTEREST_SELECTIONS,
 } from '../../../constants/categories.js';
-import { AlertCircle, Eye, EyeOff, Loader2, ShieldAlert } from 'lucide-react';
+import {
+  PASSWORD_REQUIREMENTS,
+  validatePassword,
+  validateDateOfBirth,
+} from '../../../utils/authValidation.js';
+import { normalizeCityDisplay } from '../../../utils/city.js';
+import { AlertCircle, CheckCircle2, Circle, Eye, EyeOff, Loader2, ShieldAlert } from 'lucide-react';
 
 export default function RegisterPage() {
   const { register, updateUser, isAuthenticated } = useAuth();
@@ -52,13 +58,54 @@ export default function RegisterPage() {
 
   const clearFieldError = (field) => {
     if (field === 'dateOfBirth') setUnderageBlocked(false);
-    if (validationErrors[field]) {
-      setValidationErrors((prev) => ({ ...prev, [field]: '' }));
+    setValidationErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev, [field]: '' };
+      return next;
+    });
+  };
+
+  const handleDateOfBirthChange = (value) => {
+    setFormData((prev) => ({ ...prev, dateOfBirth: value }));
+
+    if (!value) {
+      setUnderageBlocked(false);
+      const nextErrors = { ...validationErrors, dateOfBirth: '' };
+      setValidationErrors(nextErrors);
+      if (!Object.values(nextErrors).some(Boolean)) {
+        setErrorMessage('');
+      }
+      return;
     }
+
+    const dobCheck = validateDateOfBirth(value);
+    setUnderageBlocked(dobCheck.isUnderage);
+    const nextErrors = { ...validationErrors, dateOfBirth: dobCheck.error };
+    setValidationErrors(nextErrors);
+    if (!dobCheck.error && !Object.values(nextErrors).some(Boolean)) {
+      setErrorMessage('');
+    }
+  };
+
+  const handlePasswordChange = (value) => {
+    setFormData((prev) => ({ ...prev, password: value }));
+    setErrorMessage('');
+    setValidationErrors((prev) => {
+      if (!prev.password) return prev;
+      return { ...prev, password: validatePassword(value) };
+    });
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'dateOfBirth') {
+      handleDateOfBirthChange(value);
+      return;
+    }
+    if (name === 'password') {
+      handlePasswordChange(value);
+      return;
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
     setErrorMessage('');
     clearFieldError(name);
@@ -66,7 +113,6 @@ export default function RegisterPage() {
 
   const validate = () => {
     const errors = {};
-    let isUnderage = false;
     const trimmedName = formData.fullName.trim();
     const trimmedCity = formData.city.trim();
     const trimmedEmail = formData.email.trim().toLowerCase();
@@ -82,28 +128,14 @@ export default function RegisterPage() {
       errors.email = 'Please provide a valid email address.';
     }
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
-    if (!formData.password || formData.password.length < 8) {
-      errors.password = 'Password must be at least 8 characters.';
-    } else if (formData.password.length > 128) {
-      errors.password = 'Password cannot exceed 128 characters.';
-    } else if (!passwordRegex.test(formData.password)) {
-      errors.password =
-        'Password must contain at least one uppercase letter, one lowercase letter, and one number.';
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) {
+      errors.password = passwordError;
     }
 
-    if (!formData.dateOfBirth) {
-      errors.dateOfBirth = 'Date of birth is required.';
-    } else {
-      const birthDate = new Date(formData.dateOfBirth);
-      const cutoff = new Date();
-      cutoff.setFullYear(cutoff.getFullYear() - 18);
-      if (isNaN(birthDate.getTime())) {
-        errors.dateOfBirth = 'Invalid date format.';
-      } else if (birthDate > cutoff) {
-        errors.dateOfBirth = 'You must be at least 18 years old.';
-        isUnderage = true;
-      }
+    const dobCheck = validateDateOfBirth(formData.dateOfBirth);
+    if (dobCheck.error) {
+      errors.dateOfBirth = dobCheck.error;
     }
 
     if (!trimmedCity || trimmedCity.length < 2) {
@@ -139,7 +171,7 @@ export default function RegisterPage() {
       }
     }
 
-    setUnderageBlocked(isUnderage);
+    setUnderageBlocked(dobCheck.isUnderage);
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -163,7 +195,7 @@ export default function RegisterPage() {
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
         dateOfBirth: formData.dateOfBirth,
-        city: formData.city.trim(),
+        city: normalizeCityDisplay(formData.city),
         locality: formData.locality.trim(),
         gender: formData.gender || null,
         connectionPreference: formData.connectionPreference || 'Both',
@@ -189,11 +221,16 @@ export default function RegisterPage() {
     } catch (err) {
       if (err?.errors && Array.isArray(err.errors)) {
         const fieldErrors = {};
+        let backendUnderage = false;
         err.errors.forEach((item) => {
           if (item?.field) {
             fieldErrors[item.field] = item.message;
+            if (item.field === 'dateOfBirth' && /18|age/i.test(item.message || '')) {
+              backendUnderage = true;
+            }
           }
         });
+        if (backendUnderage) setUnderageBlocked(true);
         setValidationErrors((prev) => ({ ...prev, ...fieldErrors }));
         setErrorMessage('Please review the highlighted fields below before continuing.');
       } else {
@@ -263,7 +300,7 @@ export default function RegisterPage() {
                   name="fullName"
                   type="text"
                   required
-                  placeholder="Maya Lin"
+                  placeholder="e.g., Priya Nair"
                   value={formData.fullName}
                   onChange={handleChange}
                   className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
@@ -286,7 +323,7 @@ export default function RegisterPage() {
                   name="city"
                   type="text"
                   required
-                  placeholder="Mumbai"
+                  placeholder="e.g., Bengaluru, Mumbai, Pune"
                   value={formData.city}
                   onChange={handleChange}
                   className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
@@ -312,14 +349,14 @@ export default function RegisterPage() {
                 name="locality"
                 type="text"
                 maxLength={100}
-                placeholder="e.g. Bandra West, Indiranagar"
+                placeholder="e.g., Bandra West, Koregaon Park, Indiranagar"
                 value={formData.locality}
                 onChange={handleChange}
                 className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">Email Address *</span>
                 <input
@@ -358,6 +395,7 @@ export default function RegisterPage() {
                     placeholder="Min 8 characters"
                     value={formData.password}
                     onChange={handleChange}
+                    aria-describedby="reg-password-rules"
                     className={`w-full px-4 py-3 pr-10 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                       validationErrors.password
                         ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
@@ -377,19 +415,51 @@ export default function RegisterPage() {
                     )}
                   </button>
                 </div>
-                {validationErrors.password ? (
+                {validationErrors.password && (
                   <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
                     {validationErrors.password}
                   </span>
-                ) : (
-                  <span className="text-[11px] text-[#123524]/60">
-                    8+ chars, uppercase, lowercase &amp; digit
-                  </span>
                 )}
+                <div
+                  id="reg-password-rules"
+                  className="rounded-xl bg-[#F8F5EE] border border-[#123524]/10 px-3 py-2 space-y-1"
+                >
+                  <p className="text-[11px] font-semibold text-[#123524]/75">
+                    Password must include:
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-2.5 gap-y-1">
+                    {PASSWORD_REQUIREMENTS.map((rule) => {
+                      const hasInput = formData.password.length > 0;
+                      const met = hasInput && rule.test(formData.password);
+                      return (
+                        <li
+                          key={rule.id}
+                          className={`flex items-center gap-1.5 text-[11px] font-medium ${
+                            met
+                              ? 'text-[#123524]'
+                              : hasInput && validationErrors.password
+                              ? 'text-[#BA1A1A]'
+                              : 'text-[#123524]/65'
+                          }`}
+                        >
+                          {met ? (
+                            <CheckCircle2
+                              className="w-3.5 h-3.5 text-[#123524] shrink-0"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Circle className="w-3 h-3 opacity-55 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{rule.label}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">
                   Date of Birth * (18+)
@@ -401,6 +471,9 @@ export default function RegisterPage() {
                   required
                   value={formData.dateOfBirth}
                   onChange={handleChange}
+                  onBlur={(e) => {
+                    if (e.target.value) handleDateOfBirthChange(e.target.value);
+                  }}
                   className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] focus:outline-none focus:ring-2 ${
                     validationErrors.dateOfBirth
                       ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'

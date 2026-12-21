@@ -170,7 +170,7 @@ export default function AccountSafetyModal() {
             type="text"
             value={deactivateReason}
             onChange={(e) => setDeactivateReason(e.target.value)}
-            placeholder="e.g. Taking a short break"
+            placeholder="e.g., Taking a short break"
           />
 
           <div className="flex justify-end gap-2 pt-2">

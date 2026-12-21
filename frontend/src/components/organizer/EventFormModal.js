@@ -5,6 +5,7 @@ import { X, AlertCircle, ShieldAlert } from 'lucide-react';
 import { EVENT_CATEGORIES } from '../../constants/categories.js';
 import eventService from '../../services/event.service.js';
 import Button from '../common/Button.js';
+import { normalizeCityDisplay } from '../../utils/city.js';
 
 const CATEGORY_OPTIONS = EVENT_CATEGORIES.filter((c) => c !== 'All');
 
@@ -115,7 +116,7 @@ export function EventFormModal({
       activityType: formData.activityType.trim(),
       coverImage: formData.coverImage.trim() || null,
       location: {
-        city: formData.city.trim(),
+        city: normalizeCityDisplay(formData.city),
         address: formData.address.trim(),
       },
       startDateTime: start.toISOString(),
@@ -289,7 +290,7 @@ export function EventFormModal({
                 maxLength={100}
                 value={formData.city}
                 onChange={handleChange}
-                placeholder="Mumbai"
+                placeholder="e.g., Bengaluru, Pune, Mumbai"
                 className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
@@ -304,7 +305,7 @@ export function EventFormModal({
                 maxLength={200}
                 value={formData.address}
                 onChange={handleChange}
-                placeholder="Marine Drive Promenade"
+                placeholder="e.g., Marine Drive Promenade, Cubbon Park Bandstand"
                 className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>

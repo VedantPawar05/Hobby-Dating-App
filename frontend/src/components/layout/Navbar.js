@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext.js';
@@ -27,6 +27,10 @@ export function Navbar() {
   const { user, isAuthenticated, loading, logout } = useAuth();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   // Admin Console uses its dedicated sidebar & mobile top bar from AdminLayout
   if (pathname?.startsWith('/admin')) {

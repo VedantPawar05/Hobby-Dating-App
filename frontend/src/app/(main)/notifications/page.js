@@ -16,7 +16,9 @@ import {
   Loader2,
 } from 'lucide-react';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
-import notificationService from '../../../services/notification.service.js';
+import notificationService, {
+  normalizeNotification,
+} from '../../../services/notification.service.js';
 import BackButton from '../../../components/common/BackButton.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
@@ -89,7 +91,7 @@ function NotificationsContent() {
         params.isRead = false;
       }
       const res = await notificationService.getNotifications(params);
-      setNotifications(res?.data?.notifications || []);
+      setNotifications((res?.data?.notifications || []).map(normalizeNotification));
       if (res?.data?.pagination) {
         setPagination(res.data.pagination);
       }

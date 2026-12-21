@@ -89,17 +89,28 @@ function ChatContent() {
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const lastTypingEmittedRef = useRef(0);
+  const mountedRef = useRef(true);
+  const convFetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const scrollToBottom = (smooth = true) => {
     messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
   };
 
   const loadConversations = useCallback(async () => {
+    const seq = ++convFetchSeqRef.current;
     try {
       const [res, blockedRes] = await Promise.all([
         chatService.getConversations({ page: 1, limit: 50 }),
         userService.getBlockedUsers({ limit: 100 }).catch(() => null),
       ]);
+      if (!mountedRef.current || seq !== convFetchSeqRef.current) return [];
       const convs = res?.data?.conversations || [];
       setConversations(convs);
       if (Array.isArray(blockedRes?.data?.blockedUsers)) {
@@ -107,15 +118,19 @@ function ChatContent() {
       }
       return convs;
     } catch (err) {
+      if (!mountedRef.current || seq !== convFetchSeqRef.current) return [];
       setError(err.message || 'Unable to load conversations.');
       return [];
     } finally {
-      setLoadingConversations(false);
+      if (mountedRef.current && seq === convFetchSeqRef.current) {
+        setLoadingConversations(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     let isMounted = true;
+    setError('');
 
     async function initialize() {
       const convs = await loadConversations();
@@ -143,6 +158,10 @@ function ChatContent() {
       } else if (convs.length > 0 && window.innerWidth >= 768) {
         setActiveId(convs[0]._id);
         setActiveConversation(convs[0]);
+      } else if (convs.length === 0) {
+        setActiveId(null);
+        setActiveConversation(null);
+        setMobileView('list');
       }
     }
 
@@ -154,6 +173,11 @@ function ChatContent() {
   }, [matchIdParam, conversationIdParam, loadConversations]);
 
   useEffect(() => {
+    setOtherTyping(false);
+    setError('');
+    setProfileTarget(null);
+    setReportTarget(null);
+    setBlockTarget(null);
     if (!activeId) {
       setMessages([]);
       setActiveConversation(null);

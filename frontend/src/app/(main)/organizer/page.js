@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   Plus,
@@ -79,7 +79,27 @@ function OrganizerStudioContent() {
     submitting: false,
   });
 
+  const mountedRef = useRef(true);
+  const fetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!studioDrawerOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setStudioDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [studioDrawerOpen]);
+
   const fetchMyEvents = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     if (!isAuthorized) {
       setLoading(false);
       return;
@@ -89,13 +109,17 @@ function OrganizerStudioContent() {
     setError('');
     try {
       const res = await eventService.getOrganizerEvents({ ...filters, limit: 10 });
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       setEvents(res?.data?.events || []);
       if (res?.data?.pagination) setPagination(res.data.pagination);
       if (res?.data?.stats) setStats(res.data.stats);
     } catch (err) {
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       setError(err.message || 'Failed to load your organized activities.');
     } finally {
-      setLoading(false);
+      if (mountedRef.current && seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [filters, isAuthorized]);
 

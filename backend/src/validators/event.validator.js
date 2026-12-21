@@ -4,6 +4,7 @@ import {
   ALLOWED_EVENT_STATUSES,
   EVENT_STATUSES,
 } from '../constants/event.constants.js';
+import { normalizeCityName } from '../utils/city.js';
 
 export const createEventSchema = z
   .object({
@@ -37,7 +38,8 @@ export const createEventSchema = z
         .string({ error: 'City is required' })
         .trim()
         .min(2, 'City must be at least 2 characters')
-        .max(100, 'City cannot exceed 100 characters'),
+        .max(100, 'City cannot exceed 100 characters')
+        .transform(normalizeCityName),
       address: z
         .string({ error: 'Address is required' })
         .trim()
@@ -99,7 +101,7 @@ export const updateEventSchema = z
       .transform((val) => (val === '' ? null : val)),
     location: z
       .object({
-        city: z.string().trim().min(2).max(100).optional(),
+        city: z.string().trim().min(2).max(100).transform(normalizeCityName).optional(),
         address: z.string().trim().min(3).max(200).optional(),
         latitude: z.number().min(-90).max(90).optional().nullable(),
         longitude: z.number().min(-180).max(180).optional().nullable(),

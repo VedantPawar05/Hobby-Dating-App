@@ -1,3 +1,5 @@
+import { cityMatchesFilter, getCityMatchTerms } from '../utils/city.js';
+
 export const GUEST_SHOWCASE_EVENTS = [
   {
     _id: 'preview-park-run',
@@ -7,16 +9,15 @@ export const GUEST_SHOWCASE_EVENTS = [
     price: 0,
     priceLabel: 'Free',
     coverImage: '/images/categories/running.webp',
-    startDateTime: '2026-12-20T01:30:00.000Z',
-    endDateTime: '2026-12-20T03:00:00.000Z',
+    scheduleLabel: 'Sample Format · Sunday 7:00 AM',
     location: {
       address: 'Cubbon Park Bandstand',
       city: 'Bengaluru',
     },
     capacity: 10,
-    bookedCount: 6,
+    bookedCount: 0,
     organizer: {
-      fullName: 'Aarav Mehta',
+      fullName: 'Sample Local Host',
     },
     status: 'published',
   },
@@ -29,16 +30,15 @@ export const GUEST_SHOWCASE_EVENTS = [
     price: 450,
     priceLabel: '₹450',
     coverImage: '/images/categories/badminton.webp',
-    startDateTime: '2026-12-18T14:00:00.000Z',
-    endDateTime: '2026-12-18T16:00:00.000Z',
+    scheduleLabel: 'Sample Format · Friday 7:30 PM',
     location: {
-      address: 'PlayArena Indiranagar',
-      city: 'Bengaluru',
+      address: 'Khar Gymkhana Courts',
+      city: 'Mumbai',
     },
     capacity: 10,
-    bookedCount: 8,
+    bookedCount: 0,
     organizer: {
-      fullName: 'Rhea Sen',
+      fullName: 'Sample Club Host',
     },
     status: 'published',
   },
@@ -50,16 +50,15 @@ export const GUEST_SHOWCASE_EVENTS = [
     price: 0,
     priceLabel: 'Free',
     coverImage: '/images/categories/hiking.webp',
-    startDateTime: '2026-12-20T00:00:00.000Z',
-    endDateTime: '2026-12-20T02:30:00.000Z',
+    scheduleLabel: 'Sample Format · Saturday 6:00 AM',
     location: {
-      address: 'Turahalli Forest Edge',
-      city: 'Bengaluru',
+      address: 'Vetal Tekdi Trailhead',
+      city: 'Pune',
     },
     capacity: 12,
-    bookedCount: 3,
+    bookedCount: 0,
     organizer: {
-      fullName: 'Aarav Mehta',
+      fullName: 'Sample Trail Host',
     },
     status: 'published',
   },
@@ -68,17 +67,22 @@ export const GUEST_SHOWCASE_EVENTS = [
 export function filterShowcaseEvents(filters = {}) {
   const search = (filters.search || '').trim().toLowerCase();
   const category = (filters.category || '').trim().toLowerCase();
-  const city = (filters.city || '').trim().toLowerCase();
+  const city = (filters.city || '').trim();
   const priceType = filters.priceType || 'all';
+  const searchCityTerms = search ? getCityMatchTerms(search) : [];
 
   return GUEST_SHOWCASE_EVENTS.filter((ev) => {
     if (category && ev.category.toLowerCase() !== category) return false;
-    if (city && !(ev.location?.city || '').toLowerCase().includes(city)) return false;
+    if (city && !cityMatchesFilter(ev.location?.city, city)) return false;
     if (priceType === 'free' && Number(ev.price) > 0) return false;
     if (priceType === 'paid' && Number(ev.price) === 0) return false;
     if (search) {
       const haystack = `${ev.title} ${ev.category} ${ev.location?.address || ''} ${ev.location?.city || ''}`.toLowerCase();
-      if (!haystack.includes(search)) return false;
+      const matchedText = haystack.includes(search);
+      const matchedCityAlias = searchCityTerms.some((term) =>
+        (ev.location?.city || '').toLowerCase().includes(term)
+      );
+      if (!matchedText && !matchedCityAlias) return false;
     }
     return true;
   });

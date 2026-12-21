@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../context/AuthContext.js';
@@ -35,6 +35,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatDateTime, formatPrice } from '../../../utils/formatters.js';
+import { normalizeCityDisplay } from '../../../utils/city.js';
 
 function DashboardContent() {
   const { user, profileCompletion, setProfileCompletion, updateUser } = useAuth();
@@ -56,7 +57,29 @@ function DashboardContent() {
     data: null,
   });
 
+  const mountedRef = useRef(true);
+  const hubFetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ticketModal.open) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setTicketModal({ open: false, loading: false, error: '', data: null });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [ticketModal.open]);
+
   const fetchHubData = useCallback(async () => {
+    const seq = ++hubFetchSeqRef.current;
     setLoading(true);
     setError('');
     try {
@@ -70,6 +93,8 @@ function DashboardContent() {
           reportService.getMyReports({ limit: 10 }).catch(() => null),
           organizerApplicationService.getMyApplications({ limit: 1 }).catch(() => null),
         ]);
+
+      if (!mountedRef.current || seq !== hubFetchSeqRef.current) return;
 
       setBookings(bookingsRes?.data?.bookings || []);
       if (profileRes?.data?.profile) {
@@ -94,9 +119,12 @@ function DashboardContent() {
         setOrganizerAppStatus(appRes.data.latestApplication);
       }
     } catch (err) {
+      if (!mountedRef.current || seq !== hubFetchSeqRef.current) return;
       setError(err?.message || 'Check your connection and try again.');
     } finally {
-      setLoading(false);
+      if (mountedRef.current && seq === hubFetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [setProfileCompletion, updateUser]);
 
@@ -220,7 +248,7 @@ function DashboardContent() {
               Hey {firstName}, ready to get out there?
             </h1>
             <p className="text-xs sm:text-sm text-[#F8F5EE]/75 mt-1">
-              {user?.city || 'Your City'}
+              {normalizeCityDisplay(user?.city) || 'Your City'}
               {user?.locality ? `, ${user.locality}` : ''}
               {user?.connectionPreference ? ` · ${user.connectionPreference}` : ''}
             </p>

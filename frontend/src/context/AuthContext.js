@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import authService from '../services/auth.service.js';
 import userService from '../services/user.service.js';
 import { disconnectSocket } from '../services/socket.service.js';
@@ -10,15 +10,26 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [profileCompletion, setProfileCompletion] = useState(null);
+  const [profileCompletion, setProfileCompletionState] = useState(null);
   const [loading, setLoading] = useState(true);
+  const completionVersionRef = useRef(0);
+
+  const setProfileCompletion = useCallback((nextCompletion) => {
+    completionVersionRef.current += 1;
+    setProfileCompletionState(nextCompletion);
+  }, []);
 
   const refreshProfileCompletion = useCallback(async () => {
+    const requestVersion = completionVersionRef.current;
     try {
       const res = await userService.getProfileCompletion();
       const resolved = res?.data?.completion || res?.data || null;
-      if (resolved && typeof resolved.percentage === 'number') {
-        setProfileCompletion(resolved);
+      if (
+        requestVersion === completionVersionRef.current &&
+        resolved &&
+        typeof resolved.percentage === 'number'
+      ) {
+        setProfileCompletionState(resolved);
         return resolved;
       }
     } catch {
@@ -51,11 +62,23 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setProfileCompletion]);
 
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleUnauthorized = () => {
+      disconnectSocket();
+      setUser(null);
+      setProfileCompletion(null);
+      setLoading(false);
+    };
+    window.addEventListener('vibemeet:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('vibemeet:unauthorized', handleUnauthorized);
+  }, [setProfileCompletion]);
 
   /**
    * Logs in user, persists token, and updates user state.
@@ -138,10 +161,13 @@ export function AuthProvider({ children }) {
   /**
    * Optimistically updates user state and profile completion after profile edit.
    */
-  const updateUser = useCallback((updatedUser) => {
-    setUser(updatedUser);
-    setProfileCompletion(updatedUser ? calculateProfileCompletion(updatedUser) : null);
-  }, []);
+  const updateUser = useCallback(
+    (updatedUser) => {
+      setUser(updatedUser);
+      setProfileCompletion(updatedUser ? calculateProfileCompletion(updatedUser) : null);
+    },
+    [setProfileCompletion]
+  );
 
   /**
    * Updates stored JWT token after admin session extension or 2FA elevation.

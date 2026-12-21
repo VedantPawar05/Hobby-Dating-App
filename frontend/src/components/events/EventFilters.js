@@ -1,13 +1,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { EVENT_CATEGORIES, SORT_OPTIONS, PRICE_OPTIONS } from '../../constants/categories.js';
+import { normalizeCityDisplay } from '../../utils/city.js';
 
 export function EventFilters({ filters, onFilterChange, onReset }) {
+  const pathname = usePathname();
   const [localSearch, setLocalSearch] = useState(filters.search || '');
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const debounceTimerRef = useRef(null);
+
+  useEffect(() => {
+    setMobileSheetOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     setLocalSearch(filters.search || '');
@@ -88,9 +95,15 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
             />
             <input
               type="text"
-              placeholder="City (e.g. Mumbai)"
+              placeholder="City (e.g., Bengaluru, Pune, Mumbai)"
               value={filters.city || ''}
               onChange={(e) => onFilterChange('city', e.target.value)}
+              onBlur={(e) => {
+                const normalized = normalizeCityDisplay(e.target.value);
+                if (normalized !== (filters.city || '')) {
+                  onFilterChange('city', normalized);
+                }
+              }}
               className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] pl-9 pr-3.5 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </div>
@@ -137,7 +150,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
             </span>
             <input
               type="text"
-              placeholder="e.g. Trail, Doubles..."
+              placeholder="e.g., 5K Run, Doubles..."
               value={filters.activityType || ''}
               onChange={(e) => onFilterChange('activityType', e.target.value)}
               className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
@@ -289,9 +302,15 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 <span className="text-xs font-semibold text-[#123524]">City</span>
                 <input
                   type="text"
-                  placeholder="e.g. Mumbai"
+                  placeholder="e.g., Bengaluru, Pune, Mumbai"
                   value={filters.city || ''}
                   onChange={(e) => onFilterChange('city', e.target.value)}
+                  onBlur={(e) => {
+                    const normalized = normalizeCityDisplay(e.target.value);
+                    if (normalized !== (filters.city || '')) {
+                      onFilterChange('city', normalized);
+                    }
+                  }}
                   className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2.5 text-sm text-[#123524]"
                 />
               </label>
@@ -300,7 +319,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 <span className="text-xs font-semibold text-[#123524]">Activity Type</span>
                 <input
                   type="text"
-                  placeholder="e.g. Trail, Doubles..."
+                  placeholder="e.g., 5K Run, Doubles..."
                   value={filters.activityType || ''}
                   onChange={(e) => onFilterChange('activityType', e.target.value)}
                   className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2.5 text-sm text-[#123524]"

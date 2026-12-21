@@ -12,6 +12,7 @@ import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
 import { formatDateTime } from '../../../utils/formatters.js';
+import { normalizeCityDisplay } from '../../../utils/city.js';
 
 const CATEGORY_CHOICES = EVENT_CATEGORIES.filter((c) => c !== 'All');
 
@@ -19,6 +20,15 @@ function BecomeOrganizerContent() {
   const { user, refreshUser } = useAuth();
   const userRoleRef = useRef(user?.role);
   userRoleRef.current = user?.role;
+  const mountedRef = useRef(true);
+  const fetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [applications, setApplications] = useState([]);
   const [latestApplication, setLatestApplication] = useState(null);
@@ -30,7 +40,7 @@ function BecomeOrganizerContent() {
 
   const [formData, setFormData] = useState({
     organizationName: '',
-    hostingCity: user?.city || '',
+    hostingCity: normalizeCityDisplay(user?.city) || '',
     hobbyCategories: [],
     experience: '',
     reason: '',
@@ -42,15 +52,18 @@ function BecomeOrganizerContent() {
   useEffect(() => {
     setFormData((prev) => ({
       ...prev,
-      hostingCity: prev.hostingCity || user?.city || '',
+      hostingCity: prev.hostingCity || normalizeCityDisplay(user?.city) || '',
       contactEmail: prev.contactEmail || user?.email || '',
     }));
   }, [user]);
 
   const fetchApplications = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
+    setError('');
     try {
       const res = await organizerApplicationService.getMyApplications({ limit: 20 });
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       const data = res?.data;
       setApplications(data?.applications || []);
       setLatestApplication(data?.latestApplication || null);
@@ -59,9 +72,12 @@ function BecomeOrganizerContent() {
         await refreshUser();
       }
     } catch (err) {
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       setError(err.message || 'Could not load your organizer application status.');
     } finally {
-      setLoading(false);
+      if (mountedRef.current && seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [refreshUser]);
 
@@ -188,7 +204,7 @@ function BecomeOrganizerContent() {
       ) : hasPending ? (
         <section
           role="status"
-          className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10 space-y-4"
+          className="bg-white border border-[#123524]/12 rounded-3xl sm:rounded-[32px] p-5 sm:p-8 lg:p-10 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
@@ -208,11 +224,13 @@ function BecomeOrganizerContent() {
             {latestApplication.hostingCity}). You will receive a notification once reviewed.
           </p>
           <div className="p-4 rounded-2xl bg-[#F8F5EE] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
+            <div className="min-w-0">
               <span className="text-[#123524]/60">Contact Email: </span>
-              <span className="font-bold text-[#123524]">{latestApplication.contactEmail}</span>
+              <span className="font-bold text-[#123524] break-all">
+                {latestApplication.contactEmail}
+              </span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[#123524]/60">Categories: </span>
               <span className="font-bold text-[#123524]">
                 {latestApplication.hobbyCategories?.join(', ') || 'General'}
@@ -223,7 +241,7 @@ function BecomeOrganizerContent() {
       ) : latestApplication?.status === 'rejected' ? (
         <section
           role="alert"
-          className="bg-white border border-[#BA1A1A]/35 rounded-[32px] p-7 sm:p-10 space-y-4"
+          className="bg-white border border-[#BA1A1A]/35 rounded-3xl sm:rounded-[32px] p-5 sm:p-8 lg:p-10 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold">
@@ -255,34 +273,41 @@ function BecomeOrganizerContent() {
       ) : null}
 
       {!isAlreadyOrganizer && !hasPending && showReapplyForm && (
-        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10 space-y-6">
-          <div className="p-4 rounded-2xl bg-[#F8F5EE] flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+        <section className="bg-white border border-[#123524]/12 rounded-3xl sm:rounded-[32px] p-5 sm:p-8 lg:p-10 space-y-6">
+          <div className="p-4 rounded-2xl bg-[#F8F5EE] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <AvatarPhoto
                 src={user?.profilePicture}
                 name={user?.fullName || 'Member'}
-                sizeClass="w-10 h-10 text-xs"
+                sizeClass="w-10 h-10 text-xs shrink-0"
                 fallbackBgClass="bg-[#123524] text-[#B5F261]"
               />
-              <div>
-                <p className="font-display text-sm font-bold text-[#123524]">
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-[#123524] truncate">
                   Applicant: {user?.fullName || 'Member'}
                 </p>
-                <p className="text-xs text-[#123524]/65">
-                  Verified Member · {user?.city || 'VibeMeet'}
+                <p className="text-xs text-[#123524]/65 truncate">
+                  {user?.city
+                    ? `Verified Member · ${normalizeCityDisplay(user.city)}`
+                    : 'Verified Member'}
                 </p>
               </div>
             </div>
-            <span className="px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
+            <span className="px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold shrink-0">
               Member Verified
             </span>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#123524]">
-                Organization or Host Name *
-              </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-[#123524]">
+                  Organization or Host Name *
+                </span>
+                <span className="text-[11px] text-[#123524]/55 tabular-nums shrink-0">
+                  {formData.organizationName.length}/120
+                </span>
+              </div>
               <input
                 type="text"
                 required
@@ -293,8 +318,11 @@ function BecomeOrganizerContent() {
                   setFormData((prev) => ({ ...prev, organizationName: e.target.value }))
                 }
                 placeholder="e.g., Cubbon Park Dawn Runners"
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
+              <span className="text-[11px] text-[#123524]/60">
+                Club name or your public host identity (2–120 characters).
+              </span>
             </label>
 
             <label className="flex flex-col gap-1.5">
@@ -306,9 +334,12 @@ function BecomeOrganizerContent() {
                 maxLength={100}
                 value={formData.hostingCity}
                 onChange={(e) => setFormData((prev) => ({ ...prev, hostingCity: e.target.value }))}
-                placeholder="Mumbai"
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                placeholder="e.g., Bengaluru, Pune, Mumbai"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
+              <span className="text-[11px] text-[#123524]/60">
+                Primary city where you plan to organize meetups.
+              </span>
             </label>
 
             <label className="flex flex-col gap-1.5">
@@ -320,8 +351,12 @@ function BecomeOrganizerContent() {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, contactEmail: e.target.value }))
                 }
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                placeholder="you@example.com"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
+              <span className="text-[11px] text-[#123524]/60">
+                Used by moderators for application updates.
+              </span>
             </label>
 
             <label className="flex flex-col gap-1.5">
@@ -335,9 +370,12 @@ function BecomeOrganizerContent() {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, contactPhone: e.target.value }))
                 }
-                placeholder="+91 98765 43210"
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                placeholder="e.g., +91 98765 43210"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
+              <span className="text-[11px] text-[#123524]/60">
+                Active mobile number for host verification if needed.
+              </span>
             </label>
 
             <label className="md:col-span-2 flex flex-col gap-1.5">
@@ -351,14 +389,22 @@ function BecomeOrganizerContent() {
                   setFormData((prev) => ({ ...prev, websiteOrSocial: e.target.value }))
                 }
                 placeholder="https://instagram.com/yourclub"
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
+              <span className="text-[11px] text-[#123524]/60">
+                Optional link to your club page, Instagram, or Strava group.
+              </span>
             </label>
 
-            <div className="md:col-span-2 space-y-2">
-              <span className="text-xs font-semibold text-[#123524]">
-                Hobby Categories (up to 10)
-              </span>
+            <div className="md:col-span-2 space-y-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-[#123524]">
+                  Hobby Categories (Optional, up to 10)
+                </span>
+                <span className="text-[11px] text-[#123524]/55 tabular-nums shrink-0">
+                  {formData.hobbyCategories.length}/10 selected
+                </span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {CATEGORY_CHOICES.map((cat) => {
                   const selected = formData.hobbyCategories.includes(cat);
@@ -366,6 +412,7 @@ function BecomeOrganizerContent() {
                     <button
                       key={cat}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => toggleCategory(cat)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                         selected
@@ -381,9 +428,14 @@ function BecomeOrganizerContent() {
             </div>
 
             <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#123524]">
-                Hosting Experience * (20–1500 chars)
-              </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-[#123524]">
+                  Hosting Experience *
+                </span>
+                <span className="text-[11px] text-[#123524]/55 tabular-nums shrink-0">
+                  {formData.experience.trim().length}/1500 (min 20)
+                </span>
+              </div>
               <textarea
                 rows={3}
                 required
@@ -392,14 +444,19 @@ function BecomeOrganizerContent() {
                 value={formData.experience}
                 onChange={(e) => setFormData((prev) => ({ ...prev, experience: e.target.value }))}
                 placeholder="Describe past group activities, safety practices, or community events you have organized..."
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
             <label className="md:col-span-2 flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#123524]">
-                Why VibeMeet? * (20–1500 chars)
-              </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-[#123524]">
+                  Why VibeMeet? *
+                </span>
+                <span className="text-[11px] text-[#123524]/55 tabular-nums shrink-0">
+                  {formData.reason.trim().length}/1500 (min 20)
+                </span>
+              </div>
               <textarea
                 rows={3}
                 required
@@ -408,21 +465,21 @@ function BecomeOrganizerContent() {
                 value={formData.reason}
                 onChange={(e) => setFormData((prev) => ({ ...prev, reason: e.target.value }))}
                 placeholder="What kind of welcoming, activity-first meetups do you want to host?"
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </label>
 
-            <div className="md:col-span-2 flex items-center justify-end gap-3 pt-4 border-t border-[#123524]/10">
+            <div className="md:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-4 border-t border-[#123524]/10">
               <Link
                 href="/dashboard"
-                className="px-5 py-2.5 rounded-full border border-[#123524]/20 text-xs font-semibold text-[#123524]"
+                className="w-full sm:w-auto px-6 py-3 rounded-full border border-[#123524]/20 text-sm font-semibold text-[#123524] hover:bg-[#F8F5EE] text-center transition-colors"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 text-center"
               >
                 {submitting ? 'Submitting...' : 'Submit Application'}
               </button>
@@ -432,7 +489,7 @@ function BecomeOrganizerContent() {
       )}
 
       {/* Application History */}
-      <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-7 space-y-4">
+      <section className="bg-white border border-[#123524]/12 rounded-3xl p-5 sm:p-7 space-y-4">
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-[#123524]" aria-hidden="true" />
           <h2 className="font-display text-lg font-bold text-[#123524]">
@@ -449,15 +506,17 @@ function BecomeOrganizerContent() {
             {applications.map((app) => (
               <div key={app._id} className="py-4 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-sm font-bold text-[#123524]">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="font-display text-sm font-bold text-[#123524] break-words">
                       {app.organizationName}
                     </span>
                     <StatusBadge value={app.status} />
                   </div>
-                  <span className="text-xs text-[#123524]/60">{formatDateTime(app.createdAt)}</span>
+                  <span className="text-xs text-[#123524]/60 shrink-0">
+                    {formatDateTime(app.createdAt)}
+                  </span>
                 </div>
-                <p className="text-xs text-[#123524]/70">
+                <p className="text-xs text-[#123524]/70 break-words">
                   City: {app.hostingCity} · Contact: {app.contactEmail}
                 </p>
                 {app.reviewedAt && (

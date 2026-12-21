@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
   Bell,
   CheckCheck,
@@ -14,7 +14,9 @@ import {
   Ban,
   ArrowRight,
 } from 'lucide-react';
-import notificationService from '../../services/notification.service.js';
+import notificationService, {
+  normalizeNotification,
+} from '../../services/notification.service.js';
 import { formatDateTime } from '../../utils/formatters.js';
 
 function getNotificationIcon(type) {
@@ -43,11 +45,16 @@ function getNotificationIcon(type) {
 
 export function NotificationBell() {
   const router = useRouter();
+  const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
 
   const fetchUnread = useCallback(async () => {
     try {
@@ -84,7 +91,7 @@ export function NotificationBell() {
       setLoading(true);
       try {
         const res = await notificationService.getNotifications({ limit: 5 });
-        setNotifications(res?.data?.notifications || []);
+        setNotifications((res?.data?.notifications || []).map(normalizeNotification));
         if (typeof res?.data?.unreadCount === 'number') {
           setUnreadCount(res.data.unreadCount);
         }

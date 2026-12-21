@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   HeartHandshake,
@@ -38,7 +38,18 @@ function MatchesContent() {
   const [blockTarget, setBlockTarget] = useState(null);
   const [blockLoading, setBlockLoading] = useState(false);
 
+  const mountedRef = useRef(true);
+  const fetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const fetchMatches = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     setError('');
     try {
@@ -46,6 +57,7 @@ function MatchesContent() {
         mixerService.getMyMatches({ page, limit: 12 }),
         userService.getBlockedUsers({ limit: 100 }).catch(() => null),
       ]);
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       setMatches(res?.data?.matches || []);
       if (res?.data?.pagination) {
         setPagination(res.data.pagination);
@@ -54,9 +66,12 @@ function MatchesContent() {
         setBlockedIds(blockedRes.data.blockedUsers.map((u) => u._id));
       }
     } catch (err) {
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       setError(err.message || 'Unable to load your mutual matches.');
     } finally {
-      setLoading(false);
+      if (mountedRef.current && seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [page]);
 

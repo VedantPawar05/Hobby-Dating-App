@@ -36,39 +36,33 @@ const VIBE_CATEGORIES = [
   { label: 'Other', emoji: '✨', bg: '#C4BFF8' },
 ];
 
-const COMMUNITY_TESTIMONIALS = [
+const ACTIVITY_FORMAT_HIGHLIGHTS = [
   {
-    id: 't1',
-    activity: 'Sunday Morning Run',
+    id: 'f1',
+    activity: 'Morning Run Clubs',
     accentBg: '#C6E9D1',
-    quote:
-      'Moved cities for work and didn’t know anyone. Showed up for an easy 5K coffee run, checked in at the park, and stayed friends with half the pace group.',
-    name: 'Ananya R.',
-    roleAndCity: 'Product Designer · Bengaluru',
-    outcome: '7 meetups attended · 4 connections',
-    initials: 'AR',
+    description:
+      'Show up for an easy weekend 5K at a local park, grab filter coffee afterward, and meet neighbors who share your pace—with zero forced small talk.',
+    cityLabel: 'Bengaluru · Parks & Trails',
+    formatDetail: 'Weekend Group Format · Up to 12 spots',
   },
   {
-    id: 't2',
-    activity: 'Bouldering Social',
+    id: 'f2',
+    activity: 'Court & Climbing Nights',
     accentBg: '#FDE69A',
-    quote:
-      'There’s zero weird dating-app small talk when you’re cheering someone on at a climbing wall. The 24-hour mixer keeps everyone respectful and intentional.',
-    name: 'Kabir M.',
-    roleAndCity: 'Architect · Mumbai',
-    outcome: '5 meetups attended · 2 mutual matches',
-    initials: 'KM',
+    description:
+      'Rally in doubles badminton, padel, or bouldering sessions where cheering each other on makes introductions effortless before the 24-hour mixer opens.',
+    cityLabel: 'Mumbai · Courts & Gyms',
+    formatDetail: 'Midweek Social Format · QR Check-In',
   },
   {
-    id: 't3',
-    activity: 'Handmade Pasta Night',
+    id: 'f3',
+    activity: 'Small-Table Workshops',
     accentBg: '#C4BFF8',
-    quote:
-      'Small tables of ten make conversation effortless. One-way tags stayed private until two of us tapped yes after the evening wrapped.',
-    name: 'Meera & Dev',
-    roleAndCity: 'Community Members · Pune',
-    outcome: 'Matched through Cooking Workshop',
-    initials: 'MD',
+    description:
+      'Share a cooking counter or weekend craft table in a relaxed small group. One-way tags stay strictly private unless two attendees both match.',
+    cityLabel: 'Pune · Cafes & Studios',
+    formatDetail: 'Curated Table Format · Consent-first tags',
   },
 ];
 
@@ -187,7 +181,7 @@ export default function HomePage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#B5F261] shrink-0" aria-hidden="true" />
-                  <span>10+ curated hobby clubs</span>
+                  <span>10 curated activity categories</span>
                 </div>
               </div>
             </div>
@@ -472,7 +466,9 @@ export default function HomePage() {
               Find Your Next Experience
             </h2>
             <p className="text-sm sm:text-base text-[#123524]/75 mt-1">
-              There&apos;s always something new to try and someone new to meet.
+              {isGuestShowcaseMode
+                ? 'Sample activity previews across Bengaluru, Mumbai, and Pune — log in to view live meetups near you.'
+                : 'There’s always something new to try and someone new to meet.'}
             </p>
           </div>
           <Link
@@ -515,20 +511,20 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* 6. COMMUNITY STORIES */}
+      {/* 6. EXAMPLE MEETUP FORMATS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
-            Community Stories
+            Example Meetup Formats
           </p>
           <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123524] mt-0.5">
-            Real People, Offline Moments
+            How Every Vibe Connects
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {COMMUNITY_TESTIMONIALS.map((item) => (
-            <blockquote
+          {ACTIVITY_FORMAT_HIGHLIGHTS.map((item) => (
+            <article
               key={item.id}
               className="bg-white rounded-3xl border border-[#123524]/12 p-6 flex flex-col justify-between gap-5"
             >
@@ -540,25 +536,19 @@ export default function HomePage() {
                   {item.activity}
                 </span>
                 <p className="text-sm text-[#123524]/85 leading-relaxed">
-                  &ldquo;{item.quote}&rdquo;
+                  {item.description}
                 </p>
               </div>
 
-              <footer className="pt-4 border-t border-[#123524]/10 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[#123524] text-[#B5F261] font-display text-xs font-bold flex items-center justify-center shrink-0">
-                  {item.initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-[#123524] truncate">
-                    {item.name}
-                  </p>
-                  <p className="text-xs text-[#123524]/65 truncate">{item.roleAndCity}</p>
-                  <p className="text-[11px] font-medium text-[#123524]/80 mt-0.5 tabular-nums">
-                    {item.outcome}
-                  </p>
-                </div>
-              </footer>
-            </blockquote>
+              <div className="pt-4 border-t border-[#123524]/10 space-y-0.5">
+                <p className="font-display text-sm font-bold text-[#123524] truncate">
+                  {item.cityLabel}
+                </p>
+                <p className="text-xs text-[#123524]/70 tabular-nums">
+                  {item.formatDetail}
+                </p>
+              </div>
+            </article>
           ))}
         </div>
       </section>

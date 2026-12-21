@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { userService } from '../../services/user.service.js';
 import { useToast } from '../../context/ToastContext.js';
+import { normalizeCityDisplay } from '../../utils/city.js';
 import {
   GENDER_OPTIONS,
   CONNECTION_PREFERENCE_OPTIONS,
@@ -156,7 +157,7 @@ export function ProfileForm({
     try {
       const payload = {
         fullName: formData.fullName.trim(),
-        city: formData.city.trim(),
+        city: normalizeCityDisplay(formData.city),
         locality: formData.locality.trim(),
         gender: formData.gender || null,
         connectionPreference: formData.connectionPreference || 'Both',
@@ -278,7 +279,7 @@ export function ProfileForm({
           <input
             type="text"
             name="city"
-            placeholder="e.g. Mumbai"
+            placeholder="e.g., Bengaluru, Mumbai, Pune"
             value={formData.city}
             onChange={handleChange}
             required
@@ -299,7 +300,7 @@ export function ProfileForm({
             type="text"
             name="locality"
             maxLength={100}
-            placeholder="e.g. Bandra West, Koregaon Park"
+            placeholder="e.g., Bandra West, Koregaon Park, Indiranagar"
             value={formData.locality}
             onChange={handleChange}
             className="w-full rounded border border-light-outline bg-light-surface-container px-3.5 py-2.5 text-body-md text-charcoal-text focus:outline-none focus:ring-2 focus:border-emerald-primary focus:ring-sage-secondary"

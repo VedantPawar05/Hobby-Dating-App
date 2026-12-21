@@ -144,36 +144,61 @@ export default function FaqsPage() {
         <div className="space-y-3">
           {filteredFaqs.map((faq) => {
             const isOpen = openId === faq.id;
+            const buttonId = `${faq.id}-trigger`;
+            const panelId = `${faq.id}-panel`;
+
             return (
               <div
                 key={faq.id}
-                className="bg-white rounded-2xl border border-[#123524]/12 overflow-hidden"
+                className={`bg-white rounded-2xl border overflow-hidden transition-colors duration-200 ${
+                  isOpen ? 'border-[#123524]/25 shadow-xs' : 'border-[#123524]/12'
+                }`}
               >
                 <button
+                  id={buttonId}
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={panelId}
                   onClick={() => setOpenId(isOpen ? '' : faq.id)}
-                  className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 cursor-pointer"
+                  className="w-full px-5 py-4 sm:px-6 sm:py-5 text-left flex items-start sm:items-center justify-between gap-4 cursor-pointer hover:bg-[#F8F5EE]/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#123524]"
                 >
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
+                  <div className="flex-1 min-w-0">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
                       {faq.category}
                     </span>
-                    <h2 className="font-display text-base sm:text-lg font-bold text-[#123524] mt-0.5">
+                    <h2 className="font-display text-base sm:text-lg font-bold text-[#123524] mt-1 leading-snug">
                       {faq.question}
                     </h2>
                   </div>
-                  <ChevronDown
-                    className={`w-5 h-5 text-[#123524] shrink-0 transition-transform ${
-                      isOpen ? 'rotate-180' : ''
+                  <span
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 transition-colors duration-200 ${
+                      isOpen ? 'bg-[#123524] text-[#F8F5EE]' : 'bg-[#F8F5EE] text-[#123524]'
                     }`}
-                  />
+                    aria-hidden="true"
+                  >
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </span>
                 </button>
-                {isOpen && (
-                  <div className="px-6 pb-5 pt-2 text-sm text-[#123524]/80 leading-relaxed border-t border-[#123524]/8">
-                    {faq.answer}
+
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  aria-hidden={!isOpen}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="px-5 pb-4 pt-3 sm:px-6 sm:pb-5 sm:pt-3.5 text-sm text-[#123524]/80 leading-relaxed border-t border-[#123524]/10">
+                      {faq.answer}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}

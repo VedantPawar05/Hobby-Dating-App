@@ -19,6 +19,7 @@ import BackButton from '../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import { Eye, AlertOctagon, UploadCloud } from 'lucide-react';
 import { formatDate } from '../../../utils/formatters.js';
+import { normalizeCityDisplay } from '../../../utils/city.js';
 
 const VISIBILITY_LABELS = {
   public: 'Public',
@@ -239,7 +240,7 @@ function ProfileContent() {
                     {profile.fullName}
                   </h1>
                   <p className="text-xs sm:text-sm text-[#123524]/70 mt-0.5">
-                    {profile.city || 'City not set'}
+                    {normalizeCityDisplay(profile.city) || 'City not set'}
                     {profile.locality ? `, ${profile.locality}` : ''}
                     {profile.gender ? ` · ${profile.gender}` : ''}
                     {profile.createdAt ? ` · Joined ${formatDate(profile.createdAt)}` : ''}

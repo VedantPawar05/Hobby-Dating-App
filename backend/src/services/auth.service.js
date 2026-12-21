@@ -115,7 +115,7 @@ export class AuthService {
 
     await NotificationService.safeCreate({
       recipient: newUser._id,
-      title: 'Welcome to Hobby Dating!',
+      title: 'Welcome to VibeMeet!',
       message:
         'Your account is ready. Complete your profile and explore upcoming activities near you.',
       type: NOTIFICATION_TYPES.ACCOUNT_WELCOME,

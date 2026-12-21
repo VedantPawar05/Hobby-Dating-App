@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext.js';
 import Modal from '../common/Modal.js';
 import { formatDateTime, formatPrice, getAvailableSlots } from '../../utils/formatters.js';
 import { getCategoryFallbackImage } from '../../constants/media.js';
+import { normalizeCityDisplay } from '../../utils/city.js';
 
 const CATEGORY_GRADIENTS = {
   Running: 'from-emerald-700 to-teal-900',
@@ -68,6 +69,16 @@ export function EventCard({
     setUseFallback(false);
     setFallbackFailed(false);
   }, [coverImage, category]);
+
+  useEffect(() => {
+    if (isAuthenticated && !isPreview) {
+      setLoginPromptOpen(false);
+    }
+  }, [isAuthenticated, isPreview]);
+
+  useEffect(() => {
+    setLoginPromptOpen(false);
+  }, [_id]);
 
   const availableSlots = getAvailableSlots(bookedCount, capacity);
   const fillPercent = capacity > 0 ? Math.min(100, Math.round((bookedCount / capacity) * 100)) : 0;
@@ -148,7 +159,11 @@ export function EventCard({
 
             {/* Top-right Price & Status Pills */}
             <div className="absolute top-3 right-3 flex items-center gap-1.5">
-              {isConfirmedBooking ? (
+              {isPreview ? (
+                <span className="px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
+                  Sample Preview
+                </span>
+              ) : isConfirmedBooking ? (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
                   <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                   {hasCheckedIn ? 'Checked In' : 'Joined'}
@@ -185,7 +200,11 @@ export function EventCard({
 
               <p className="text-xs text-[#123524]/75 inline-flex items-center gap-1.5 tabular-nums">
                 <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{formatDateTime(startDateTime)}</span>
+                <span>
+                  {isPreview
+                    ? event.scheduleLabel || 'Sample Weekend Format'
+                    : formatDateTime(startDateTime)}
+                </span>
               </p>
 
               {(location?.address || location?.city) && (
@@ -193,7 +212,7 @@ export function EventCard({
                   <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     {location?.address ? `${location.address}, ` : ''}
-                    {location?.city || ''}
+                    {normalizeCityDisplay(location?.city || '')}
                   </span>
                 </p>
               )}
@@ -201,42 +220,52 @@ export function EventCard({
 
             <div className="space-y-4">
               {/* Capacity Row & Progress Bar */}
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  {isSoldOut ? (
-                    <span className="font-bold text-[#991B1B]">Event Full</span>
-                  ) : isAlmostFull ? (
-                    <span className="font-bold text-[#B45309] tabular-nums">
-                      {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} left
-                    </span>
-                  ) : (
-                    <span className="font-semibold text-[#123524] tabular-nums">
-                      {bookedCount} of {capacity || '∞'} spots filled
-                    </span>
-                  )}
+              {isPreview ? (
+                <div className="flex items-center justify-between text-xs text-[#123524]/75">
+                  <span className="font-semibold text-[#123524]">
+                    Small-group format · Up to {capacity || 12} spots
+                  </span>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    {isSoldOut ? (
+                      <span className="font-bold text-[#991B1B]">Event Full</span>
+                    ) : isAlmostFull ? (
+                      <span className="font-bold text-[#B45309] tabular-nums">
+                        {availableSlots} {availableSlots === 1 ? 'spot' : 'spots'} left
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-[#123524] tabular-nums">
+                        {bookedCount} of {capacity || '∞'} spots filled
+                      </span>
+                    )}
 
-                  {isAlmostFull && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F7BA89]/45 text-[#123524] text-[11px] font-bold">
-                      Almost full
-                    </span>
-                  )}
+                    {isAlmostFull && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F7BA89]/45 text-[#123524] text-[11px] font-bold">
+                        Almost full
+                      </span>
+                    )}
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#F8F5EE] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        isAlmostFull || isSoldOut ? 'bg-[#F7BA89]' : 'bg-[#123524]'
+                      }`}
+                      style={{ width: `${fillPercent}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-[#F8F5EE] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${
-                      isAlmostFull || isSoldOut ? 'bg-[#F7BA89]' : 'bg-[#123524]'
-                    }`}
-                    style={{ width: `${fillPercent}%` }}
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Host Row */}
               <div className="pt-2 border-t border-[#123524]/10 flex items-center gap-2 text-xs text-[#123524]/75">
                 <span className="w-6 h-6 rounded-full bg-[#123524] text-[#B5F261] text-[10px] font-bold flex items-center justify-center shrink-0">
                   {organizerInitial}
                 </span>
-                <span className="truncate font-medium">Hosted by {organizerName}</span>
+                <span className="truncate font-medium">
+                  {isPreview ? `Example Host · ${organizerName}` : `Hosted by ${organizerName}`}
+                </span>
                 <ShieldCheck className="w-3.5 h-3.5 text-[#123524]/60 shrink-0" aria-hidden="true" />
               </div>
             </div>
@@ -378,8 +407,10 @@ export function GuestEventLoginModal({ isOpen, onClose, event }) {
           </span>
           <h4 className="font-display text-base font-bold text-[#123524]">{event.title}</h4>
           <p className="text-xs text-[#123524]/70">
-            {formatDateTime(event.startDateTime)}
-            {event.location?.city ? ` · ${event.location.city}` : ''}
+            {event.isPreview
+              ? event.scheduleLabel || 'Sample Weekend Format'
+              : formatDateTime(event.startDateTime)}
+            {event.location?.city ? ` · ${normalizeCityDisplay(event.location.city)}` : ''}
           </p>
         </div>
 

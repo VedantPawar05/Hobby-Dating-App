@@ -6,6 +6,7 @@ import {
   normalizeGender,
   normalizeConnectionPreference,
 } from '../constants/user.constants.js';
+import { normalizeCityName } from '../utils/city.js';
 
 export const strongPasswordSchema = z
   .string({ error: 'Password is required' })
@@ -72,7 +73,8 @@ export const registerSchema = z
       .string({ error: 'City is required' })
       .trim()
       .min(2, 'City must be at least 2 characters')
-      .max(100, 'City cannot exceed 100 characters'),
+      .max(100, 'City cannot exceed 100 characters')
+      .transform(normalizeCityName),
     locality: z
       .string()
       .trim()

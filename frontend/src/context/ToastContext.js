@@ -109,16 +109,14 @@ export function ToastProvider({ children }) {
               <div
                 key={toast.id}
                 role={isError ? 'alert' : 'status'}
-                className={`pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border transition-all duration-200 ${
-                  isError
+                className={`pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border transition-all duration-200 ${isError
                     ? 'bg-[#FEE2E2] text-[#991B1B] border-[#BA1A1A]/25'
                     : 'bg-[#123524] text-[#F8F5EE] border-[#B5F261]/50'
-                }`}
+                  }`}
               >
                 <span
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                    isError ? 'bg-[#BA1A1A]/15 text-[#991B1B]' : 'bg-[#B5F261] text-[#123524]'
-                  }`}
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isError ? 'bg-[#BA1A1A]/15 text-[#991B1B]' : 'bg-[#B5F261] text-[#123524]'
+                    }`}
                 >
                   {isError ? (
                     <AlertCircle className="w-4 h-4" aria-hidden="true" />
@@ -131,11 +129,10 @@ export function ToastProvider({ children }) {
                   type="button"
                   onClick={() => dismissToast(toast.id)}
                   aria-label="Dismiss notification"
-                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
-                    isError
+                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${isError
                       ? 'text-[#991B1B]/70 hover:text-[#991B1B] hover:bg-[#BA1A1A]/10'
                       : 'text-[#F8F5EE]/70 hover:text-[#F8F5EE] hover:bg-white/10'
-                  }`}
+                    }`}
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -155,7 +152,7 @@ export function useToast() {
       showToast: () => null,
       showSuccess: () => null,
       showError: () => null,
-      dismissToast: () => {},
+      dismissToast: () => { },
     };
   }
   return ctx;

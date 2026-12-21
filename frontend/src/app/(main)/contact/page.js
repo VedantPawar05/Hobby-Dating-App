@@ -98,6 +98,10 @@ export default function ContactPage() {
       });
 
       const created = res?.data?.callbackRequest;
+      if (!res?.success || !created) {
+        throw new Error(res?.message || 'Unable to submit request.');
+      }
+
       setSubmittedSummary({
         id: created?._id || null,
         name: created?.name || name,
@@ -108,7 +112,14 @@ export default function ContactPage() {
         confirmationText:
           res?.message || 'Callback request received! Our support team will reach out shortly.',
       });
-      setFormData((prev) => ({ ...prev, phone: '', topic: '', message: '', website: '' }));
+      setFormData((prev) => ({
+        ...prev,
+        phone: '',
+        preferredTime: 'anytime',
+        topic: '',
+        message: '',
+        website: '',
+      }));
     } catch (err) {
       setError(err?.errors?.[0]?.message || err?.message || 'Unable to submit request.');
     } finally {
@@ -200,8 +211,9 @@ export default function ContactPage() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="lg:col-span-7 bg-white rounded-3xl border border-[#123524]/12 p-6 sm:p-8 space-y-4"
+            className="lg:col-span-7 bg-white rounded-3xl border border-[#123524]/12 p-6 sm:p-8"
           >
+            <fieldset disabled={submitting} className="space-y-4 border-0 p-0 m-0 min-w-0">
             <h2 className="font-display text-xl font-bold text-[#123524]">Request a Callback</h2>
 
             <input
@@ -233,7 +245,7 @@ export default function ContactPage() {
                   required
                   value={formData.name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
-                  placeholder="Your name"
+                  placeholder="Enter your full name"
                   className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </label>
@@ -261,7 +273,7 @@ export default function ContactPage() {
                   maxLength={16}
                   value={formData.phone}
                   onChange={(e) => handleFieldChange('phone', e.target.value)}
-                  placeholder="9876543210"
+                  placeholder="e.g., 9876543210"
                   className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </label>
@@ -323,8 +335,9 @@ export default function ContactPage() {
             </label>
 
             <Button type="submit" variant="lime" size="lg" loading={submitting} className="w-full">
-              Submit Support Request
+              {submitting ? 'Submitting Request...' : 'Submit Support Request'}
             </Button>
+            </fieldset>
           </form>
         )}
 

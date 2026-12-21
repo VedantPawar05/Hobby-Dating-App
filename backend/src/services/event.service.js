@@ -5,6 +5,7 @@ import { EVENT_CATEGORIES, EVENT_STATUSES } from '../constants/event.constants.j
 import { BOOKING_STATUSES } from '../constants/booking.constants.js';
 import { USER_ROLES } from '../constants/user.constants.js';
 import { escapeRegex } from '../utils/regex.js';
+import { buildCitySearchRegex } from '../utils/city.js';
 import { syncCompletedEventsIfConnected } from './event-lifecycle.service.js';
 import { NotificationService } from './notification.service.js';
 import {
@@ -132,10 +133,12 @@ export class EventService {
     }
     if (search) {
       const pattern = new RegExp(escapeRegex(search.trim()), 'i');
+      const cityPattern = buildCitySearchRegex(search) || pattern;
       query.$or = [
         { title: pattern },
+        { description: pattern },
         { activityType: pattern },
-        { 'location.city': pattern },
+        { 'location.city': cityPattern },
       ];
     }
 
@@ -502,7 +505,10 @@ export class EventService {
     }
 
     if (city && city.trim()) {
-      query['location.city'] = new RegExp(escapeRegex(city.trim()), 'i');
+      const cityPattern = buildCitySearchRegex(city);
+      if (cityPattern) {
+        query['location.city'] = cityPattern;
+      }
     }
 
     if (activityType && activityType.trim()) {
@@ -511,11 +517,12 @@ export class EventService {
 
     if (search && search.trim()) {
       const pattern = new RegExp(escapeRegex(search.trim()), 'i');
+      const cityPattern = buildCitySearchRegex(search) || pattern;
       query.$or = [
         { title: pattern },
         { description: pattern },
         { activityType: pattern },
-        { 'location.city': pattern },
+        { 'location.city': cityPattern },
       ];
     }
 

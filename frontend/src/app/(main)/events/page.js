@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext.js';
@@ -9,6 +9,8 @@ import { paymentService } from '../../../services/payment.service.js';
 import EventCard from '../../../components/events/EventCard.js';
 import EventFilters from '../../../components/events/EventFilters.js';
 import { filterShowcaseEvents } from '../../../constants/showcaseEvents.js';
+import { EVENT_CATEGORIES } from '../../../constants/categories.js';
+import { normalizeCityDisplay, cityMatchesFilter, getCityMatchTerms } from '../../../utils/city.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -27,11 +29,24 @@ import {
 
 const SAVED_CITY_STORAGE_KEY = 'vibemeet_explore_city';
 
+function formatFilterDate(value) {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value).trim());
+  if (!match) return value;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 function EventsDiscoveryContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const urlCityParam = searchParams.get('city') || '';
+  const urlCityParam = normalizeCityDisplay(searchParams.get('city') || '');
   const nearMeRequested = searchParams.get('nearMe') === 'true';
   const [nearMeEnabled, setNearMeEnabled] = useState(nearMeRequested);
   const [nearMeStatus, setNearMeStatus] = useState('');
@@ -57,7 +72,7 @@ function EventsDiscoveryContent() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (!urlCityParam) {
-      const savedCity = (localStorage.getItem(SAVED_CITY_STORAGE_KEY) || '').trim();
+      const savedCity = normalizeCityDisplay(localStorage.getItem(SAVED_CITY_STORAGE_KEY) || '');
       if (savedCity) {
         setFilters((prev) => ({ ...prev, city: savedCity }));
       }
@@ -68,7 +83,7 @@ function EventsDiscoveryContent() {
   // Persist selected city whenever changed explicitly
   useEffect(() => {
     if (!cityHydrated || typeof window === 'undefined') return;
-    const trimmedCity = (filters.city || '').trim();
+    const trimmedCity = normalizeCityDisplay(filters.city || '');
     if (trimmedCity) {
       localStorage.setItem(SAVED_CITY_STORAGE_KEY, trimmedCity);
     } else {
@@ -90,13 +105,26 @@ function EventsDiscoveryContent() {
   const [actionBusyId, setActionBusyId] = useState(null);
   const [actionFeedback, setActionFeedback] = useState({ type: null, message: '' });
 
+  const mountedRef = useRef(true);
+  const eventsFetchSeqRef = useRef(0);
+  const bookingsFetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const loadBookings = useCallback(async () => {
+    const seq = ++bookingsFetchSeqRef.current;
     if (!isAuthenticated) {
       setMyBookings([]);
       return;
     }
     try {
       const res = await eventService.getMyBookings({ limit: 100 });
+      if (!mountedRef.current || seq !== bookingsFetchSeqRef.current) return;
       setMyBookings(res?.data?.bookings || []);
     } catch {
       // Keep event listing working even if booking summary lookup fails transiently
@@ -105,6 +133,7 @@ function EventsDiscoveryContent() {
 
   const fetchEvents = useCallback(
     async (currentPage = 1, currentFilters = filters, currentTab = activeTab) => {
+      const seq = ++eventsFetchSeqRef.current;
       if (currentTab === 'joined') {
         setLoading(false);
         return;
@@ -115,17 +144,20 @@ function EventsDiscoveryContent() {
 
       try {
         const isPastTab = currentTab === 'past';
-        const userCity = isAuthenticated && user?.city ? user.city.trim() : '';
+        const userCity = isAuthenticated && user?.city ? normalizeCityDisplay(user.city) : '';
+        const normalizedFilterCity = currentFilters.city
+          ? normalizeCityDisplay(currentFilters.city)
+          : '';
         const shouldFilterNearUser =
           nearMeEnabled &&
           Boolean(userCity) &&
-          !currentFilters.city &&
+          !normalizedFilterCity &&
           !isPastTab &&
           currentTab !== 'joined';
 
         const queryParams = {
           ...currentFilters,
-          ...(shouldFilterNearUser ? { city: userCity } : {}),
+          city: shouldFilterNearUser ? userCity : normalizedFilterCity,
           timeframe: isPastTab ? 'past' : 'upcoming',
           sortBy:
             isPastTab && currentFilters.sortBy === 'startDateTime'
@@ -138,10 +170,14 @@ function EventsDiscoveryContent() {
         };
 
         let res = await eventService.getEvents(queryParams);
+        if (!mountedRef.current || seq !== eventsFetchSeqRef.current) return;
+
         let fetchedEvents = res?.data?.events || [];
 
         if (shouldFilterNearUser && currentPage === 1 && fetchedEvents.length === 0) {
           res = await eventService.getEvents({ ...queryParams, city: '' });
+          if (!mountedRef.current || seq !== eventsFetchSeqRef.current) return;
+
           fetchedEvents = res?.data?.events || [];
           setNearMeStatus(
             fetchedEvents.length > 0
@@ -161,12 +197,15 @@ function EventsDiscoveryContent() {
           }
         }
       } catch (err) {
+        if (!mountedRef.current || seq !== eventsFetchSeqRef.current) return;
         setError(
           err?.message ||
-            'Failed to load activities. Please verify your connection or try again.'
+          'Failed to load activities. Please verify your connection or try again.'
         );
       } finally {
-        setLoading(false);
+        if (mountedRef.current && seq === eventsFetchSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [filters, activeTab, pagination.limit, isAuthenticated, user?.city, nearMeEnabled]
@@ -201,7 +240,7 @@ function EventsDiscoveryContent() {
   }, [myBookings]);
 
   const isGuestShowcaseMode =
-    !authLoading && !isAuthenticated && activeTab === 'upcoming' && events.length === 0;
+    !loading && !authLoading && !isAuthenticated && activeTab === 'upcoming' && events.length === 0;
 
   const displayedEvents = useMemo(() => {
     if (isGuestShowcaseMode) {
@@ -210,7 +249,8 @@ function EventsDiscoveryContent() {
 
     const now = new Date();
     const q = filters.search.trim().toLowerCase();
-    const cityQ = filters.city.trim().toLowerCase();
+    const cityQ = filters.city.trim();
+    const searchCityTerms = q ? getCityMatchTerms(q) : [];
 
     if (activeTab === 'available') {
       return events.filter((ev) => {
@@ -228,14 +268,15 @@ function EventsDiscoveryContent() {
           const notEnded = !ev.endDateTime || new Date(ev.endDateTime) >= now;
           if (!notEnded) return false;
           if (filters.category && ev.category !== filters.category) return false;
-          if (cityQ && !ev.location?.city?.toLowerCase().includes(cityQ)) return false;
-          if (
-            q &&
-            !`${ev.title || ''} ${ev.description || ''} ${ev.location?.city || ''}`
+          if (cityQ && !cityMatchesFilter(ev.location?.city, cityQ)) return false;
+          if (q) {
+            const matchedText = `${ev.title || ''} ${ev.description || ''} ${ev.location?.city || ''}`
               .toLowerCase()
-              .includes(q)
-          ) {
-            return false;
+              .includes(q);
+            const matchedCityAlias = searchCityTerms.some((term) =>
+              (ev.location?.city || '').toLowerCase().includes(term)
+            );
+            if (!matchedText && !matchedCityAlias) return false;
           }
           return true;
         })
@@ -279,7 +320,7 @@ function EventsDiscoveryContent() {
       chips.push({ key: 'category', label: `Category: ${filters.category}` });
     }
     if (filters.city?.trim()) {
-      chips.push({ key: 'city', label: `City: ${filters.city.trim()}` });
+      chips.push({ key: 'city', label: `City: ${normalizeCityDisplay(filters.city)}` });
     }
     if (filters.activityType?.trim()) {
       chips.push({ key: 'activityType', label: `Activity: ${filters.activityType.trim()}` });
@@ -291,10 +332,10 @@ function EventsDiscoveryContent() {
       });
     }
     if (filters.startDate) {
-      chips.push({ key: 'startDate', label: `From: ${filters.startDate}` });
+      chips.push({ key: 'startDate', label: `From: ${formatFilterDate(filters.startDate)}` });
     }
     if (filters.endDate) {
-      chips.push({ key: 'endDate', label: `To: ${filters.endDate}` });
+      chips.push({ key: 'endDate', label: `To: ${formatFilterDate(filters.endDate)}` });
     }
     return chips;
   }, [filters]);
@@ -388,34 +429,49 @@ function EventsDiscoveryContent() {
 
   const tabs = isAuthenticated
     ? [
-        { value: 'upcoming', label: 'Upcoming Events' },
-        { value: 'available', label: 'Available to Join' },
-        { value: 'joined', label: `Joined (${Array.from(bookingsByEventId.values()).length})` },
-        { value: 'past', label: 'Past Events' },
-      ]
+      { value: 'upcoming', label: 'Upcoming Events' },
+      { value: 'available', label: 'Available to Join' },
+      { value: 'joined', label: `Joined (${Array.from(bookingsByEventId.values()).length})` },
+      { value: 'past', label: 'Past Events' },
+    ]
     : [
-        { value: 'upcoming', label: 'Upcoming Events' },
-        { value: 'past', label: 'Past Events' },
-      ];
+      { value: 'upcoming', label: 'Upcoming Events' },
+      { value: 'past', label: 'Past Events' },
+    ];
 
-  const emptyCopy = {
-    upcoming: {
-      title: 'No upcoming meetups match right now',
-      description: 'Try clearing your filters or switching to Past Events to browse completed meetups.',
-    },
-    available: {
-      title: 'No open spots match your filters right now',
-      description: 'You may have already joined matching meetups or they are currently full.',
-    },
-    joined: {
-      title: 'You have not joined any upcoming events yet',
-      description: 'Explore Upcoming Events or Available to Join to reserve your next activity.',
-    },
-    past: {
-      title: 'No past meetups match your filters',
-      description: 'Try clearing your search or category filters.',
-    },
-  }[activeTab];
+  const hasActiveFilters = activeFilterChips.length > 0 || nearMeEnabled;
+  const displayUserCity = normalizeCityDisplay(user?.city || '');
+  const suggestedCategories = useMemo(
+    () =>
+      EVENT_CATEGORIES.filter((cat) => cat !== 'All' && cat !== filters.category).slice(0, 4),
+    [filters.category]
+  );
+
+  const emptyCopy = hasActiveFilters
+    ? {
+      title: 'No matching events found',
+      description: `No ${activeTab === 'past' ? 'past' : activeTab === 'joined' ? 'joined' : 'upcoming'
+        } activities matched your current search or filters. Clear active filters or try another category or location.`,
+    }
+    : {
+      upcoming: {
+        title: 'No upcoming meetups scheduled right now',
+        description:
+          'New local activities are published regularly. Browse past meetups or check back soon.',
+      },
+      available: {
+        title: 'No open spots available right now',
+        description: 'You may have already joined upcoming meetups or they are currently full.',
+      },
+      joined: {
+        title: 'You have not joined any upcoming events yet',
+        description: 'Explore Upcoming Events or Available to Join to reserve your next activity.',
+      },
+      past: {
+        title: 'No past meetups recorded yet',
+        description: 'Completed activities will appear here once events wrap up.',
+      },
+    }[activeTab];
 
   return (
     <div className="space-y-6 py-1 sm:py-3">
@@ -452,11 +508,10 @@ function EventsDiscoveryContent() {
                   setActiveTab(tab.value);
                   setPagination((prev) => ({ ...prev, page: 1 }));
                 }}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[#123524] text-[#F8F5EE]'
-                    : 'text-[#123524]/75 hover:text-[#123524] hover:bg-[#F8F5EE]'
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${active
+                  ? 'bg-[#123524] text-[#F8F5EE]'
+                  : 'text-[#123524]/75 hover:text-[#123524] hover:bg-[#F8F5EE]'
+                  }`}
               >
                 {tab.label}
               </button>
@@ -469,13 +524,12 @@ function EventsDiscoveryContent() {
       {actionFeedback.message && (
         <div
           role="status"
-          className={`p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-3 border ${
-            actionFeedback.type === 'success'
-              ? 'bg-[#C6E9D1] border-[#123524]/20 text-[#123524]'
-              : actionFeedback.type === 'warning'
+          className={`p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-3 border ${actionFeedback.type === 'success'
+            ? 'bg-[#C6E9D1] border-[#123524]/20 text-[#123524]'
+            : actionFeedback.type === 'warning'
               ? 'bg-[#FDE69A] border-[#123524]/20 text-[#123524]'
               : 'bg-[#FEE2E2] border-[#BA1A1A]/30 text-[#991B1B]'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {actionFeedback.type === 'success' ? (
@@ -511,7 +565,6 @@ function EventsDiscoveryContent() {
           aria-label="Active filters"
           className="flex flex-wrap items-center gap-2 px-1"
         >
-          <span className="text-xs font-semibold text-[#123524]/60 mr-0.5">Active:</span>
           {activeFilterChips.map((chip) => (
             <button
               key={chip.key}
@@ -529,21 +582,21 @@ function EventsDiscoveryContent() {
             onClick={handleResetFilters}
             className="inline-flex items-center px-3 py-1 rounded-full border border-[#123524]/20 bg-white text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] text-xs font-bold transition-colors cursor-pointer"
           >
-            Reset All
+            Clear All
           </button>
         </div>
       )}
 
       {/* Near You Location Banner for Logged-In Members */}
-      {isAuthenticated && user?.city && activeTab !== 'past' && (
+      {isAuthenticated && displayUserCity && activeTab !== 'past' && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#C6E9D1]/45 border border-[#123524]/15 text-xs sm:text-sm text-[#123524]">
           <div className="flex items-center gap-2 font-medium">
             <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {nearMeStatus ||
                 (nearMeEnabled
-                  ? `Showing events near ${user.city}`
-                  : `Want events near ${user.city}?`)}
+                  ? `Showing events near ${displayUserCity}`
+                  : `Want events near ${displayUserCity}?`)}
             </span>
           </div>
           <button
@@ -558,7 +611,7 @@ function EventsDiscoveryContent() {
             }}
             className="px-3.5 py-1.5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors cursor-pointer"
           >
-            {nearMeEnabled ? 'Show All Cities' : `Near ${user.city}`}
+            {nearMeEnabled ? 'Show All Cities' : `Near ${displayUserCity}`}
           </button>
         </div>
       )}
@@ -581,16 +634,99 @@ function EventsDiscoveryContent() {
           icon={Compass}
           title={emptyCopy.title}
           description={emptyCopy.description}
-          actionLabel={activeTab === 'upcoming' ? 'Browse Past Events' : 'Reset Filters'}
-          onAction={() => {
-            if (activeTab === 'upcoming') {
-              setActiveTab('past');
-              setPagination((prev) => ({ ...prev, page: 1 }));
-            } else {
-              handleResetFilters();
-              setActiveTab('upcoming');
-            }
-          }}
+          action={
+            <div className="flex flex-col items-center gap-4 w-full">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    variant="lime"
+                    size="md"
+                    onClick={handleResetFilters}
+                  >
+                    Clear All Filters
+                  </Button>
+                )}
+
+                {(filters.city?.trim() || nearMeEnabled) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={() => {
+                      setNearMeEnabled(false);
+                      setNearMeStatus('');
+                      if (typeof window !== 'undefined') {
+                        localStorage.removeItem(SAVED_CITY_STORAGE_KEY);
+                      }
+                      handleFilterChange('city', '');
+                    }}
+                  >
+                    Explore All Cities
+                  </Button>
+                )}
+
+                {activeTab === 'upcoming' ? (
+                  <Button
+                    type="button"
+                    variant={hasActiveFilters ? 'outline' : 'primary'}
+                    size="md"
+                    onClick={() => {
+                      setActiveTab('past');
+                      setPagination((prev) => ({ ...prev, page: 1 }));
+                    }}
+                  >
+                    Browse Past Events
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                      setActiveTab('upcoming');
+                      setPagination((prev) => ({ ...prev, page: 1 }));
+                    }}
+                  >
+                    Explore Upcoming Events
+                  </Button>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-[#123524]/10 w-full space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
+                  Try another category
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {suggestedCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setNearMeEnabled(false);
+                        setNearMeStatus('');
+                        setFilters((prev) => ({
+                          ...prev,
+                          search: '',
+                          city: '',
+                          activityType: '',
+                          startDate: '',
+                          endDate: '',
+                          priceType: 'all',
+                          category: cat,
+                        }));
+                        setActiveTab('upcoming');
+                        setPagination((prev) => ({ ...prev, page: 1 }));
+                      }}
+                      className="px-3 py-1 rounded-full bg-[#F8F5EE] border border-[#123524]/12 text-[#123524] hover:bg-[#C6E9D1] text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          }
         />
       ) : (
         <section className="space-y-6">
@@ -601,10 +737,10 @@ function EventsDiscoveryContent() {
                 {displayedEvents.length}
               </span>{' '}
               {isGuestShowcaseMode
-                ? 'featured community previews (sign in to view meetups near you)'
+                ? 'sample activity previews (sign in to view live meetups near you)'
                 : activeTab === 'joined' || activeTab === 'available'
-                ? `${activeTab === 'joined' ? 'joined' : 'available'} activities`
-                : `of ${pagination.total} ${activeTab === 'past' ? 'past' : 'published'} activities`}
+                  ? `${activeTab === 'joined' ? 'joined' : 'available'} activities`
+                  : `of ${pagination.total} ${activeTab === 'past' ? 'past' : 'published'} activities`}
             </p>
             {!isGuestShowcaseMode && activeTab !== 'joined' && activeTab !== 'available' && (
               <span className="tabular-nums font-medium">

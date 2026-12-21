@@ -22,6 +22,7 @@ import {
   formatPrice,
   getAvailableSlots,
 } from '../../../../utils/formatters.js';
+import { normalizeCityDisplay } from '../../../../utils/city.js';
 import {
   Calendar,
   MapPin,
@@ -387,10 +388,10 @@ export default function EventDetailsPage() {
                   <div>
                     <p className="text-xs text-[#123524]/60">Location</p>
                     <p className="text-sm font-bold text-[#123524]">
-                      {location?.address || location?.city || 'Venue confirmed after RSVP'}
+                      {location?.address || normalizeCityDisplay(location?.city) || 'Venue confirmed after RSVP'}
                     </p>
                     {location?.city && (
-                      <p className="text-xs text-[#123524]/65">{location.city}</p>
+                      <p className="text-xs text-[#123524]/65">{normalizeCityDisplay(location.city)}</p>
                     )}
                   </div>
                 </div>

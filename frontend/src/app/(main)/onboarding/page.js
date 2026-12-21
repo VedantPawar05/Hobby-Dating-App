@@ -16,6 +16,7 @@ import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../context/AuthContext.js';
 import { useToast } from '../../../context/ToastContext.js';
 import { userService } from '../../../services/user.service.js';
+import { normalizeCityDisplay } from '../../../utils/city.js';
 import BackButton from '../../../components/common/BackButton.js';
 import Button from '../../../components/common/Button.js';
 import LoadingState from '../../../components/common/LoadingState.js';
@@ -24,7 +25,7 @@ import ConnectionPreferenceSelector from '../../../components/profile/Connection
 
 const STEPS = [
   { id: 1, title: 'Your Neighborhood', icon: MapPin },
-  { id: 2, title: 'Favourite Hobbies', icon: Sparkles },
+  { id: 2, title: 'Favorite Hobbies', icon: Sparkles },
   { id: 3, title: 'Preferences & Vibe', icon: HeartHandshake },
 ];
 
@@ -78,7 +79,7 @@ function OnboardingContent() {
     setError('');
     setSuccess('');
 
-    const trimmedCity = formData.city.trim();
+    const trimmedCity = normalizeCityDisplay(formData.city);
     const trimmedLocality = formData.locality.trim();
     const cleanedInterests = Array.from(new Set(formData.interests || []));
 
@@ -113,7 +114,7 @@ function OnboardingContent() {
       const updatedProfile = res?.data?.profile;
       if (updatedProfile) {
         updateUser(updatedProfile);
-        refreshProfileCompletion();
+        await refreshProfileCompletion();
       }
       return updatedProfile || true;
     } catch (err) {
@@ -285,7 +286,7 @@ function OnboardingContent() {
                     setFormData((prev) => ({ ...prev, city: e.target.value }));
                     setError('');
                   }}
-                  placeholder="e.g. Mumbai, Pune, Bengaluru"
+                  placeholder="e.g., Bengaluru, Mumbai, Pune"
                   className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </label>
@@ -300,7 +301,7 @@ function OnboardingContent() {
                   maxLength={100}
                   value={formData.locality}
                   onChange={(e) => setFormData((prev) => ({ ...prev, locality: e.target.value }))}
-                  placeholder="e.g. Bandra West, Koregaon Park, Indiranagar"
+                  placeholder="e.g., Indiranagar, Bandra West, Koregaon Park"
                   className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
                 <span className="text-xs text-[#123524]/60">
@@ -317,7 +318,7 @@ function OnboardingContent() {
                 setFormData((prev) => ({ ...prev, interests: nextInterests }));
                 setError('');
               }}
-              label="Select your favourite hobbies & activities *"
+              label="Select your favorite hobbies & activities *"
               helperText="Choose at least 1 hobby you'd enjoy doing with new people."
             />
           )}
@@ -346,7 +347,7 @@ function OnboardingContent() {
                   maxLength={500}
                   value={formData.bio}
                   onChange={(e) => setFormData((prev) => ({ ...prev, bio: e.target.value }))}
-                  placeholder="Weekend trail runner, specialty coffee fan, always down for board games..."
+                  placeholder="e.g., Weekend park runner, filter coffee fan, always down for doubles badminton..."
                   className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </label>

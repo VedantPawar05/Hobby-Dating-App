@@ -57,6 +57,11 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('user');
 
+      const requestUrl = String(error.config?.url || '');
+      if (!/\/auth\/(login|register|forgot-password|reset-password|verify-email)/i.test(requestUrl)) {
+        window.dispatchEvent(new CustomEvent('vibemeet:unauthorized'));
+      }
+
       if (
         Array.isArray(errorResponse?.errors) &&
         errorResponse.errors.some((entry) => entry?.code === 'ADMIN_SESSION_EXPIRED')
