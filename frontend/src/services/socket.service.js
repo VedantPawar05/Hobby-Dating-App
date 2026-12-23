@@ -1,7 +1,7 @@
 import { io } from 'socket.io-client';
+import { resolveSocketUrl } from '../utils/apiConfig.js';
 
-const RAW_API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api').trim();
-const SOCKET_URL = RAW_API_URL.replace(/\/+$/, '').replace(/\/api$/i, '');
+const SOCKET_URL = resolveSocketUrl();
 
 let socketInstance = null;
 

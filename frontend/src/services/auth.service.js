@@ -32,8 +32,8 @@ export const authService = {
   /**
    * Fetches the current authenticated user's details.
    */
-  async getCurrentUser() {
-    return api.get('/auth/me');
+  async getCurrentUser(config = {}) {
+    return api.get('/auth/me', config);
   },
 
   /**

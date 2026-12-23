@@ -136,7 +136,7 @@ export default function ChangePasswordForm() {
           <div>
             <Button type="button" variant="primary" size="sm" onClick={handleSignInAgain}>
               <LogIn className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-              Sign In Again
+              Log In Again
             </Button>
           </div>
         </div>

@@ -7,6 +7,16 @@ import {
   normalizeConnectionPreference,
 } from '../constants/user.constants.js';
 import { normalizeCityName } from '../utils/city.js';
+import { isStrictEmail } from './support.validator.js';
+
+export const strictEmailSchema = z
+  .string({ error: 'Email is required' })
+  .trim()
+  .toLowerCase()
+  .email('Please provide a valid email address')
+  .refine(isStrictEmail, {
+    message: 'Please provide a valid email address',
+  });
 
 export const strongPasswordSchema = z
   .string({ error: 'Password is required' })
@@ -24,11 +34,7 @@ export const registerSchema = z
       .trim()
       .min(2, 'Full name must be at least 2 characters')
       .max(100, 'Full name cannot exceed 100 characters'),
-    email: z
-      .string({ error: 'Email is required' })
-      .trim()
-      .toLowerCase()
-      .email('Please provide a valid email address'),
+    email: strictEmailSchema,
     password: strongPasswordSchema,
     dateOfBirth: z
       .union([z.string(), z.date()], {
@@ -118,11 +124,7 @@ export const registerSchema = z
   .strict('Unpermitted fields provided for registration');
 
 export const loginSchema = z.object({
-  email: z
-    .string({ error: 'Email is required' })
-    .trim()
-    .toLowerCase()
-    .email('Please provide a valid email address'),
+  email: strictEmailSchema,
   password: z
     .string({ error: 'Password is required' })
     .min(1, 'Password cannot be empty'),
@@ -143,11 +145,7 @@ export const changePasswordSchema = z
 
 export const forgotPasswordSchema = z
   .object({
-    email: z
-      .string({ error: 'Email is required' })
-      .trim()
-      .toLowerCase()
-      .email('Please provide a valid email address'),
+    email: strictEmailSchema,
   })
   .strict('Unrecognized fields provided');
 
@@ -174,12 +172,7 @@ export const verifyEmailSchema = z
 
 export const resendVerificationSchema = z
   .object({
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .email('Please provide a valid email address')
-      .optional(),
+    email: strictEmailSchema.optional(),
   })
   .strict('Unrecognized fields provided');
 

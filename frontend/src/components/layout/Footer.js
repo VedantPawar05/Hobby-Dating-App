@@ -18,10 +18,13 @@ import { useAuth } from '../../context/AuthContext.js';
 import {
   SUPPORT_CONTACT,
   SUPPORT_TOPICS,
-  isValidIndianPhone,
   normalizeIndianPhone,
+  validateSupportCallbackField,
+  validateSupportCallbackForm,
 } from '../../constants/support.js';
+import { extractApiFieldErrors } from '../../utils/authValidation.js';
 import supportService from '../../services/support.service.js';
+import { warmUpBackend } from '../../services/api.js';
 
 const PREFERRED_TIME_LABELS = {
   anytime: 'Anytime (Business Hours)',
@@ -47,6 +50,7 @@ export function Footer() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submittedSummary, setSubmittedSummary] = useState(null);
 
   useEffect(() => {
@@ -62,6 +66,7 @@ export function Footer() {
   useEffect(() => {
     setCallbackOpen(false);
     setSubmitError('');
+    setFieldErrors({});
     setSubmittedSummary(null);
   }, [pathname]);
 
@@ -71,6 +76,7 @@ export function Footer() {
       if (event.key === 'Escape' && !submitting && !submittingRef.current) {
         setCallbackOpen(false);
         setSubmitError('');
+        setFieldErrors({});
         setSubmittedSummary(null);
       }
     };
@@ -85,20 +91,43 @@ export function Footer() {
 
   const handleOpenCallback = () => {
     setSubmitError('');
+    setFieldErrors({});
     setSubmittedSummary(null);
     setCallbackOpen(true);
+    warmUpBackend();
   };
 
   const handleCloseCallback = () => {
     if (submitting || submittingRef.current) return;
     setCallbackOpen(false);
     setSubmitError('');
+    setFieldErrors({});
     setSubmittedSummary(null);
   };
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (submitError) setSubmitError('');
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const nextMsg = validateSupportCallbackField(field, value);
+      if (nextMsg === prev[field]) return prev;
+      const next = { ...prev };
+      if (nextMsg) next[field] = nextMsg;
+      else delete next[field];
+      return next;
+    });
+  };
+
+  const handleFieldBlur = (field) => {
+    const msg = validateSupportCallbackField(field, formData[field]);
+    setFieldErrors((prev) => {
+      if (!msg && !prev[field]) return prev;
+      const next = { ...prev };
+      if (msg) next[field] = msg;
+      else delete next[field];
+      return next;
+    });
   };
 
   const handleCallbackSubmit = async (e) => {
@@ -112,24 +141,16 @@ export function Footer() {
     const trimmedPhone = formData.phone.trim();
     const trimmedMessage = formData.message.trim();
 
-    if (trimmedName.length < 2) {
-      setSubmitError('Please enter your full name (at least 2 characters).');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setSubmitError('Please enter a valid email address.');
-      return;
-    }
-    if (!isValidIndianPhone(trimmedPhone)) {
-      setSubmitError(
-        'Please enter a valid 10-digit Indian mobile number (starting with 6–9, e.g., 9876543210).'
-      );
-      return;
-    }
-    if (trimmedMessage.length < 15) {
-      setSubmitError(
-        'Please describe how we can help in at least 15 meaningful characters.'
-      );
+    const { errors, isValid } = validateSupportCallbackForm({
+      ...formData,
+      name: trimmedName,
+      email: trimmedEmail,
+      phone: trimmedPhone,
+      message: trimmedMessage,
+    });
+    setFieldErrors(errors);
+    if (!isValid) {
+      setSubmitError('Please review the highlighted fields below before submitting.');
       return;
     }
 
@@ -162,6 +183,7 @@ export function Footer() {
         confirmationText:
           res?.message || 'Callback request received! Our support team will reach out shortly.',
       });
+      setFieldErrors({});
       setFormData({
         name: user?.fullName || '',
         email: user?.email || '',
@@ -172,8 +194,11 @@ export function Footer() {
         website: '',
       });
     } catch (err) {
-      const firstValidation = err?.errors?.[0]?.message;
-      setSubmitError(firstValidation || err?.message || 'Unable to submit callback request.');
+      const parsed = extractApiFieldErrors(err, 'Unable to submit callback request.');
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
+      }
+      setSubmitError(parsed.bannerMessage);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -363,14 +388,17 @@ export function Footer() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="support-callback-title"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) handleCloseCallback();
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261A]/65 backdrop-blur-sm p-4"
         >
-          <div className="w-full max-w-md rounded-3xl border border-[#123524]/12 bg-white shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-white/15 flex items-center justify-between bg-[#123524] text-[#F8F5EE]">
+          <div className="w-full max-w-lg max-h-[92vh] rounded-3xl border border-[#123524]/12 bg-white shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-white/15 flex items-center justify-between bg-[#123524] text-[#F8F5EE] shrink-0">
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-[#B5F261]" aria-hidden="true" />
-                <h2 id="support-callback-title" className="font-display text-base font-bold">
-                  Request a Support Callback
+                <h2 id="support-callback-title" className="font-display text-lg font-bold">
+                  Request a Callback
                 </h2>
               </div>
               <button
@@ -385,15 +413,17 @@ export function Footer() {
             </div>
 
             {submittedSummary ? (
-              <div className="p-6 space-y-5">
+              <div className="p-6 sm:p-7 space-y-5 overflow-y-auto">
                 <div
                   role="status"
                   className="p-4 rounded-2xl bg-[#C6E9D1] text-[#123524] flex items-start gap-3"
                 >
                   <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-                  <div className="space-y-1 text-xs sm:text-sm">
-                    <p className="font-bold">Callback Request Submitted</p>
-                    <p className="text-[#123524]/85">{submittedSummary.confirmationText}</p>
+                  <div className="space-y-1 text-sm">
+                    <p className="font-bold">Support Request Confirmed</p>
+                    <p className="text-xs sm:text-sm text-[#123524]/85">
+                      {submittedSummary.confirmationText}
+                    </p>
                   </div>
                 </div>
 
@@ -448,12 +478,12 @@ export function Footer() {
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleCallbackSubmit} noValidate className="p-6">
+              <form onSubmit={handleCallbackSubmit} noValidate className="p-6 sm:p-7 overflow-y-auto">
                 <fieldset disabled={submitting} className="space-y-4 border-0 p-0 m-0 min-w-0">
-                  <p className="text-xs text-[#123524]/70">
-                  Leave your 10-digit Indian mobile number and preferred time, and our support team
-                  will call you back.
-                </p>
+                  <p className="text-xs sm:text-sm text-[#123524]/75">
+                    Questions about a booking, organizer pass, QR check-in, or account access? Leave
+                    your 10-digit Indian mobile number and preferred window.
+                  </p>
 
                 {/* Hidden spam honeypot field */}
                 <input
@@ -478,54 +508,90 @@ export function Footer() {
                 )}
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[#123524]">Your Name *</span>
+                  <span className="text-xs font-semibold text-[#123524]">Full Name *</span>
                   <input
                     type="text"
+                    autoComplete="name"
                     required
                     maxLength={100}
                     value={formData.name}
                     onChange={(e) => handleFieldChange('name', e.target.value)}
+                    onBlur={() => handleFieldBlur('name')}
+                    aria-invalid={Boolean(fieldErrors.name)}
                     placeholder="Enter your full name"
-                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                    className={`rounded-2xl border bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:ring-2 focus:outline-none ${
+                      fieldErrors.name
+                        ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                        : 'border-[#123524]/15 focus:border-[#123524] focus:ring-[#123524]'
+                    }`}
                   />
+                  {fieldErrors.name && (
+                    <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="flex flex-col gap-1.5">
                     <span className="text-xs font-semibold text-[#123524]">Email *</span>
                     <input
                       type="email"
+                      autoComplete="email"
                       required
                       maxLength={150}
                       value={formData.email}
                       onChange={(e) => handleFieldChange('email', e.target.value)}
+                      onBlur={() => handleFieldBlur('email')}
+                      aria-invalid={Boolean(fieldErrors.email)}
                       placeholder="you@example.com"
-                      className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                      className={`rounded-2xl border bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:ring-2 focus:outline-none ${
+                        fieldErrors.email
+                          ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                          : 'border-[#123524]/15 focus:border-[#123524] focus:ring-[#123524]'
+                      }`}
                     />
+                    {fieldErrors.email && (
+                      <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </label>
 
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#123524]">Mobile (10 digits) *</span>
+                    <span className="text-xs font-semibold text-[#123524]">
+                      Mobile Number (10 digits) *
+                    </span>
                     <input
                       type="tel"
+                      autoComplete="tel"
                       required
                       maxLength={16}
                       value={formData.phone}
                       onChange={(e) => handleFieldChange('phone', e.target.value)}
+                      onBlur={() => handleFieldBlur('phone')}
+                      aria-invalid={Boolean(fieldErrors.phone)}
                       placeholder="e.g., 9876543210"
-                      className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                      className={`rounded-2xl border bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:ring-2 focus:outline-none ${
+                        fieldErrors.phone
+                          ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                          : 'border-[#123524]/15 focus:border-[#123524] focus:ring-[#123524]'
+                      }`}
                     />
+                    {fieldErrors.phone && (
+                      <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                        {fieldErrors.phone}
+                      </p>
+                    )}
                   </label>
                 </div>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[#123524]">
-                    Preferred Time Window
-                  </span>
+                  <span className="text-xs font-semibold text-[#123524]">Preferred Window</span>
                   <select
                     value={formData.preferredTime}
                     onChange={(e) => handleFieldChange('preferredTime', e.target.value)}
-                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:outline-none"
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                   >
                     <option value="anytime">Anytime (Business Hours)</option>
                     <option value="morning">Morning (9 AM – 12 PM)</option>
@@ -575,24 +641,44 @@ export function Footer() {
                     maxLength={500}
                     value={formData.message}
                     onChange={(e) => handleFieldChange('message', e.target.value)}
+                    onBlur={() => handleFieldBlur('message')}
+                    aria-invalid={Boolean(fieldErrors.message)}
                     placeholder="Briefly describe your booking, payment, or account question..."
-                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:border-[#123524] focus:ring-2 focus:ring-[#123524]/15 focus:outline-none"
+                    className={`rounded-2xl border bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:ring-2 focus:outline-none ${
+                      fieldErrors.message
+                        ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]/20'
+                        : 'border-[#123524]/15 focus:border-[#123524] focus:ring-[#123524]/15'
+                    }`}
                   />
+                  {fieldErrors.message && (
+                    <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                      {fieldErrors.message}
+                    </p>
+                  )}
                 </label>
 
-                <div className="flex items-center justify-end gap-2.5 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={submitting}
+                <div className="flex items-center justify-between gap-3 pt-2">
+                  <Link
+                    href="/faqs"
                     onClick={handleCloseCallback}
+                    className="text-xs font-semibold text-[#123524]/75 hover:text-[#123524] underline underline-offset-4"
                   >
-                    Close
-                  </Button>
-                  <Button type="submit" variant="lime" size="sm" loading={submitting}>
-                    {submitting ? 'Sending Request...' : 'Send Request'}
-                  </Button>
+                    Browse FAQs
+                  </Link>
+                  <div className="flex items-center gap-2.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="md"
+                      disabled={submitting}
+                      onClick={handleCloseCallback}
+                    >
+                      Close
+                    </Button>
+                    <Button type="submit" variant="lime" size="md" loading={submitting}>
+                      {submitting ? 'Submitting Request...' : 'Submit Support Request'}
+                    </Button>
+                  </div>
                 </div>
                 </fieldset>
               </form>

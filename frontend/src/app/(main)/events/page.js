@@ -216,10 +216,10 @@ function EventsDiscoveryContent() {
   }, [loadBookings]);
 
   useEffect(() => {
-    if (!authLoading && cityHydrated) {
-      fetchEvents(pagination.page, filters, activeTab);
-    }
-  }, [authLoading, cityHydrated, fetchEvents, pagination.page, filters, activeTab]);
+    if (!cityHydrated) return;
+    if (nearMeEnabled && authLoading) return;
+    fetchEvents(pagination.page, filters, activeTab);
+  }, [authLoading, cityHydrated, nearMeEnabled, fetchEvents, pagination.page, filters, activeTab]);
 
   useEffect(() => {
     if (!isAuthenticated && (activeTab === 'joined' || activeTab === 'available')) {
@@ -737,7 +737,7 @@ function EventsDiscoveryContent() {
                 {displayedEvents.length}
               </span>{' '}
               {isGuestShowcaseMode
-                ? 'sample activity previews (sign in to view live meetups near you)'
+                ? 'activity format previews (log in to view live meetups near you)'
                 : activeTab === 'joined' || activeTab === 'available'
                   ? `${activeTab === 'joined' ? 'joined' : 'available'} activities`
                   : `of ${pagination.total} ${activeTab === 'past' ? 'past' : 'published'} activities`}

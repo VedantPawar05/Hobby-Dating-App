@@ -9,7 +9,7 @@ export const GUEST_SHOWCASE_EVENTS = [
     price: 0,
     priceLabel: 'Free',
     coverImage: '/images/categories/running.webp',
-    scheduleLabel: 'Sample Format · Sunday 7:00 AM',
+    scheduleLabel: 'Featured Format · Sunday 7:00 AM',
     location: {
       address: 'Cubbon Park Bandstand',
       city: 'Bengaluru',
@@ -17,7 +17,7 @@ export const GUEST_SHOWCASE_EVENTS = [
     capacity: 10,
     bookedCount: 0,
     organizer: {
-      fullName: 'Sample Local Host',
+      fullName: 'Community Run Club',
     },
     status: 'published',
   },
@@ -30,7 +30,7 @@ export const GUEST_SHOWCASE_EVENTS = [
     price: 450,
     priceLabel: '₹450',
     coverImage: '/images/categories/badminton.webp',
-    scheduleLabel: 'Sample Format · Friday 7:30 PM',
+    scheduleLabel: 'Featured Format · Friday 7:30 PM',
     location: {
       address: 'Khar Gymkhana Courts',
       city: 'Mumbai',
@@ -38,7 +38,7 @@ export const GUEST_SHOWCASE_EVENTS = [
     capacity: 10,
     bookedCount: 0,
     organizer: {
-      fullName: 'Sample Club Host',
+      fullName: 'Community Court Host',
     },
     status: 'published',
   },
@@ -50,7 +50,7 @@ export const GUEST_SHOWCASE_EVENTS = [
     price: 0,
     priceLabel: 'Free',
     coverImage: '/images/categories/hiking.webp',
-    scheduleLabel: 'Sample Format · Saturday 6:00 AM',
+    scheduleLabel: 'Featured Format · Saturday 6:00 AM',
     location: {
       address: 'Vetal Tekdi Trailhead',
       city: 'Pune',
@@ -58,7 +58,7 @@ export const GUEST_SHOWCASE_EVENTS = [
     capacity: 12,
     bookedCount: 0,
     organizer: {
-      fullName: 'Sample Trail Host',
+      fullName: 'Community Trail Host',
     },
     status: 'published',
   },

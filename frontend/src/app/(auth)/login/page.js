@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext.js';
+import { warmUpBackend } from '../../../services/api.js';
+import { validateEmail, extractApiFieldErrors } from '../../../utils/authValidation.js';
 import BackButton from '../../../components/common/BackButton.js';
 import VibeMeetLogo from '../../../components/common/VibeMeetLogo.js';
 import LoadingState from '../../../components/common/LoadingState.js';
@@ -13,6 +15,7 @@ function LoginForm() {
   const { user, login, verifyAdminTwoFactor, isAuthenticated } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const submittingRef = useRef(false);
   const explicitRedirect = searchParams.get('redirect');
   const isDeactivatedRedirect = searchParams.get('deactivated') === 'true';
   const isDeletedRedirect = searchParams.get('deleted') === 'true';
@@ -34,30 +37,45 @@ function LoginForm() {
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
   useEffect(() => {
+    warmUpBackend();
+  }, []);
+
+  useEffect(() => {
+    setErrorMessage('');
+    setFieldErrors({ email: '', password: '' });
+  }, [explicitRedirect, isDeactivatedRedirect, isDeletedRedirect, isSessionExpiredRedirect]);
+
+  useEffect(() => {
     if (isAuthenticated && user) {
       router.replace(explicitRedirect || getDefaultDestination(user));
     }
   }, [isAuthenticated, user, explicitRedirect, router]);
 
+  const clearAuthErrorState = () => {
+    setErrorMessage('');
+    setFieldErrors({ email: '', password: '' });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    if (loading || submittingRef.current) return;
 
     setErrorMessage('');
     const trimmedEmail = email.trim();
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
-    const pwOk = password.length > 0;
+    const emailError = validateEmail(trimmedEmail, 'Enter a valid email address.');
+    const passwordError = password.length > 0 ? '' : 'Password is required.';
 
-    if (!emailOk || !pwOk) {
+    if (emailError || passwordError) {
       setFieldErrors({
-        email: emailOk ? '' : 'Enter a valid email address.',
-        password: pwOk ? '' : 'Password is required.',
+        email: emailError,
+        password: passwordError,
       });
       setErrorMessage('Please check your email and password before signing in.');
       return;
     }
 
     setFieldErrors({ email: '', password: '' });
+    submittingRef.current = true;
     setLoading(true);
 
     try {
@@ -80,18 +98,24 @@ function LoginForm() {
           'This account is deactivated. Self-reactivation is not available—please contact VibeMeet support or an administrator to restore access.'
         );
       } else {
-        setErrorMessage(
-          msg || 'Invalid email or password. Please check your credentials and try again.'
+        const parsed = extractApiFieldErrors(
+          err,
+          'Invalid email or password. Please check your credentials and try again.'
         );
+        if (Object.keys(parsed.fieldErrors).length > 0) {
+          setFieldErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
+        }
+        setErrorMessage(parsed.bannerMessage);
       }
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
 
   const handleVerifyTwoFactor = async (e) => {
     e.preventDefault();
-    if (loading || !twoFactorChallenge?.challengeToken) return;
+    if (loading || submittingRef.current || !twoFactorChallenge?.challengeToken) return;
 
     const trimmedCode = twoFactorCode.trim();
     if (trimmedCode.length < 6) {
@@ -100,14 +124,20 @@ function LoginForm() {
     }
 
     setErrorMessage('');
+    submittingRef.current = true;
     setLoading(true);
     try {
       const data = await verifyAdminTwoFactor(twoFactorChallenge.challengeToken, trimmedCode);
       const destination = explicitRedirect || getDefaultDestination(data?.user || { role: 'admin' });
       router.replace(destination);
     } catch (err) {
-      setErrorMessage(err?.message || 'Invalid or expired two-factor verification code.');
+      const parsed = extractApiFieldErrors(
+        err,
+        'Invalid or expired two-factor verification code.'
+      );
+      setErrorMessage(parsed.bannerMessage);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -220,7 +250,10 @@ function LoginForm() {
                   autoFocus
                   placeholder="123456 or ABCD-EFGH"
                   value={twoFactorCode}
-                  onChange={(e) => setTwoFactorCode(e.target.value)}
+                  onChange={(e) => {
+                    setTwoFactorCode(e.target.value);
+                    if (errorMessage) setErrorMessage('');
+                  }}
                   className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm font-mono-num tracking-wider text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
                 />
               </div>
@@ -231,7 +264,7 @@ function LoginForm() {
                 className="w-full py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>{loading ? 'Verifying...' : 'Verify & Sign In'}</span>
+                <span>{loading ? 'Verifying...' : 'Verify & Log In'}</span>
               </button>
 
               <button
@@ -260,13 +293,20 @@ function LoginForm() {
                   id="login-email"
                   name="email"
                   type="email"
-                  autoComplete="email"
+                  autoComplete="username"
                   required
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }));
+                    const nextValue = e.target.value;
+                    setEmail(nextValue);
+                    if (errorMessage) setErrorMessage('');
+                    if (fieldErrors.email) {
+                      setFieldErrors((p) => ({
+                        ...p,
+                        email: validateEmail(nextValue, 'Enter a valid email address.'),
+                      }));
+                    }
                   }}
                   className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                     fieldErrors.email
@@ -291,6 +331,7 @@ function LoginForm() {
                   </label>
                   <Link
                     href="/forgot-password"
+                    onClick={clearAuthErrorState}
                     className="text-xs font-semibold text-[#123524] underline underline-offset-4 hover:text-[#1C4D35]"
                   >
                     Forgot password?
@@ -306,8 +347,15 @@ function LoginForm() {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
+                      const nextValue = e.target.value;
+                      setPassword(nextValue);
+                      if (errorMessage) setErrorMessage('');
+                      if (fieldErrors.password) {
+                        setFieldErrors((p) => ({
+                          ...p,
+                          password: nextValue.length > 0 ? '' : 'Password is required.',
+                        }));
+                      }
                     }}
                     className={`w-full px-4 py-3 pr-11 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${
                       fieldErrors.password
@@ -341,7 +389,7 @@ function LoginForm() {
                 className="w-full mt-2 py-3.5 px-6 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>{loading ? 'Signing In...' : 'Log In'}</span>
+                <span>{loading ? 'Logging In...' : 'Log In'}</span>
               </button>
             </form>
           )}
@@ -350,6 +398,7 @@ function LoginForm() {
             New to VibeMeet?{' '}
             <Link
               href="/register"
+              onClick={clearAuthErrorState}
               className="font-bold text-[#123524] underline underline-offset-4"
             >
               Join Free
@@ -363,7 +412,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<LoadingState message="Loading sign in..." />}>
+    <Suspense fallback={<LoadingState message="Loading log in..." />}>
       <LoginForm />
     </Suspense>
   );

@@ -382,5 +382,26 @@ describe('Authentication API (/api/auth)', () => {
       expect(sendSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('Strict email validation on auth endpoints', () => {
+    it('rejects incomplete email formats like tester@gmail on login, register, and forgot-password', async () => {
+      const loginRes = await request(app).post('/api/auth/login').send({
+        email: 'tester@gmail',
+        password: 'StrongPassword123',
+      });
+      expect(loginRes.status).toBe(400);
+      expect(loginRes.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'email' })])
+      );
+
+      const forgotRes = await request(app).post('/api/auth/forgot-password').send({
+        email: 'tester@gmail',
+      });
+      expect(forgotRes.status).toBe(400);
+      expect(forgotRes.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'email' })])
+      );
+    });
+  });
 });
 

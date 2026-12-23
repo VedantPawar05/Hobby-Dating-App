@@ -147,7 +147,7 @@ function VerifyEmailContent() {
       <div className="max-w-lg mx-auto space-y-6">
         <BackButton
           fallbackHref={isAuthenticated ? '/dashboard' : '/login'}
-          label={isAuthenticated ? 'Back to My Hub' : 'Back to Sign In'}
+          label={isAuthenticated ? 'Back to My Hub' : 'Back to Log In'}
         />
 
         <div className="bg-white rounded-[32px] border border-[#123524]/12 p-7 sm:p-10 space-y-6 shadow-sm">
@@ -325,7 +325,7 @@ function VerifyEmailContent() {
                   type="email"
                   autoComplete="email"
                   required={!isAuthenticated}
-                  placeholder="you@example.com"
+                  placeholder="Enter your account email"
                   value={resendEmail}
                   onChange={(e) => {
                     setResendEmail(e.target.value);

@@ -1,7 +1,18 @@
 import { EventService } from '../services/event.service.js';
 import { ApiResponse } from '../utils/api-response.js';
+import { SUPPORTED_CITIES } from '../utils/city.js';
 
 export class EventController {
+  /**
+   * Returns the authoritative list of supported event cities.
+   */
+  static async getSupportedCities(req, res) {
+    return ApiResponse.success(res, {
+      statusCode: 200,
+      message: 'Supported cities retrieved successfully',
+      data: { cities: SUPPORTED_CITIES },
+    });
+  }
   /**
    * Creates a new event.
    */

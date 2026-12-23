@@ -161,7 +161,7 @@ export function EventCard({
             <div className="absolute top-3 right-3 flex items-center gap-1.5">
               {isPreview ? (
                 <span className="px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
-                  Sample Preview
+                  Activity Preview
                 </span>
               ) : isConfirmedBooking ? (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
@@ -202,7 +202,7 @@ export function EventCard({
                 <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   {isPreview
-                    ? event.scheduleLabel || 'Sample Weekend Format'
+                    ? event.scheduleLabel || 'Featured Weekend Format'
                     : formatDateTime(startDateTime)}
                 </span>
               </p>
@@ -408,7 +408,7 @@ export function GuestEventLoginModal({ isOpen, onClose, event }) {
           <h4 className="font-display text-base font-bold text-[#123524]">{event.title}</h4>
           <p className="text-xs text-[#123524]/70">
             {event.isPreview
-              ? event.scheduleLabel || 'Sample Weekend Format'
+              ? event.scheduleLabel || 'Featured Weekend Format'
               : formatDateTime(event.startDateTime)}
             {event.location?.city ? ` · ${normalizeCityDisplay(event.location.city)}` : ''}
           </p>

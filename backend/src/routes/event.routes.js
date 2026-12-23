@@ -45,6 +45,9 @@ router.get(
   EventController.discoverEvents
 );
 
+// Public: Supported cities for event creation & filtering
+router.get('/cities', EventController.getSupportedCities);
+
 // Public / Owner-aware: Get event details
 router.get(
   '/:eventId',

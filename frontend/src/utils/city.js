@@ -1,15 +1,74 @@
 const CANONICAL_CITY_GROUPS = [
-  {
-    canonical: 'Bengaluru',
-    aliases: ['bengaluru', 'bangalore', 'blr'],
-  },
+  { canonical: 'Bengaluru', aliases: ['bengaluru', 'bangalore', 'blr'] },
+  { canonical: 'Mumbai', aliases: ['mumbai', 'bombay'] },
+  { canonical: 'Delhi', aliases: ['delhi', 'new delhi', 'delhi ncr'] },
+  { canonical: 'Pune', aliases: ['pune', 'poona'] },
+  { canonical: 'Hyderabad', aliases: ['hyderabad', 'hyd'] },
+  { canonical: 'Chennai', aliases: ['chennai', 'madras'] },
+  { canonical: 'Kolkata', aliases: ['kolkata', 'calcutta'] },
+  { canonical: 'Gurugram', aliases: ['gurugram', 'gurgaon'] },
+  { canonical: 'Noida', aliases: ['noida'] },
+  { canonical: 'Ahmedabad', aliases: ['ahmedabad'] },
+  { canonical: 'Jaipur', aliases: ['jaipur'] },
+  { canonical: 'Chandigarh', aliases: ['chandigarh'] },
+  { canonical: 'Kochi', aliases: ['kochi', 'cochin'] },
+  { canonical: 'Goa', aliases: ['goa', 'panaji'] },
+  { canonical: 'Surat', aliases: ['surat'] },
+  { canonical: 'Lucknow', aliases: ['lucknow'] },
+  { canonical: 'Indore', aliases: ['indore'] },
+  { canonical: 'Nagpur', aliases: ['nagpur'] },
+  { canonical: 'Coimbatore', aliases: ['coimbatore'] },
+  { canonical: 'Vadodara', aliases: ['vadodara', 'baroda'] },
+  { canonical: 'Visakhapatnam', aliases: ['visakhapatnam', 'vizag'] },
+  { canonical: 'Bhopal', aliases: ['bhopal'] },
+  { canonical: 'Thiruvananthapuram', aliases: ['thiruvananthapuram', 'trivandrum'] },
+  { canonical: 'Mysuru', aliases: ['mysuru', 'mysore'] },
+  { canonical: 'Nashik', aliases: ['nashik'] },
+  { canonical: 'Udaipur', aliases: ['udaipur'] },
+  { canonical: 'Seattle', aliases: ['seattle'] },
+  { canonical: 'Portland', aliases: ['portland'] },
+  { canonical: 'North Bend', aliases: ['north bend'] },
 ];
+
+export const SUPPORTED_CITIES = CANONICAL_CITY_GROUPS.map((group) => group.canonical);
 
 const ALIAS_TO_GROUP = new Map();
 for (const group of CANONICAL_CITY_GROUPS) {
   for (const alias of group.aliases) {
     ALIAS_TO_GROUP.set(alias, group);
   }
+}
+
+/**
+ * Resolves a raw city input to an authoritative supported city name, or null if invalid/unsupported.
+ */
+export function resolveSupportedCity(rawCity, allowedCities = SUPPORTED_CITIES) {
+  if (typeof rawCity !== 'string') return null;
+  const collapsed = rawCity.trim().replace(/\s+/g, ' ');
+  if (!collapsed) return null;
+
+  const lower = collapsed.toLowerCase();
+  const group = ALIAS_TO_GROUP.get(lower);
+  const candidate = group ? group.canonical : collapsed;
+
+  const list = Array.isArray(allowedCities) && allowedCities.length > 0 ? allowedCities : SUPPORTED_CITIES;
+  const matched = list.find((city) => city.toLowerCase() === candidate.toLowerCase());
+  return matched || null;
+}
+
+/**
+ * Filters supported cities by query text, including known city aliases (e.g. "bangalore" -> "Bengaluru").
+ */
+export function filterSupportedCities(query, allowedCities = SUPPORTED_CITIES) {
+  const list = Array.isArray(allowedCities) && allowedCities.length > 0 ? allowedCities : SUPPORTED_CITIES;
+  const needle = String(query || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!needle) return list;
+
+  return list.filter((city) => {
+    if (city.toLowerCase().includes(needle)) return true;
+    const group = CANONICAL_CITY_GROUPS.find((g) => g.canonical.toLowerCase() === city.toLowerCase());
+    return group ? group.aliases.some((alias) => alias.includes(needle)) : false;
+  });
 }
 
 function toTitleCase(value) {

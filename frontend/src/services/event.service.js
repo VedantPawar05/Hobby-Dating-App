@@ -12,6 +12,13 @@ function cleanParams(params = {}) {
 
 export const eventService = {
   /**
+   * Retrieves the authoritative list of supported event cities from the backend.
+   */
+  async getSupportedCities() {
+    return api.get('/events/cities');
+  },
+
+  /**
    * Retrieves public upcoming events with optional filters and pagination.
    */
   async getEvents(params = {}) {

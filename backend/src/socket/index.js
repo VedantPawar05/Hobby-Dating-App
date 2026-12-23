@@ -3,6 +3,7 @@ import { verifyToken } from '../utils/token.js';
 import { User } from '../models/user.model.js';
 import { env } from '../config/env.js';
 import { SOCKET_EVENTS } from '../constants/chat.constants.js';
+import { createCorsOriginValidator } from '../utils/cors.js';
 
 let io = null;
 
@@ -11,23 +12,9 @@ let io = null;
  * @param {import('http').Server} httpServer
  */
 export function initSocketServer(httpServer) {
-  const allowedOrigins = env.CLIENT_URL
-    .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
-
   io = new Server(httpServer, {
     cors: {
-      origin(origin, callback) {
-        if (!origin) return callback(null, true);
-        const normalizedOrigin = origin.replace(/\/+$/, '');
-        const isWildcardAllowed =
-          env.NODE_ENV !== 'production' && allowedOrigins.includes('*');
-        if (isWildcardAllowed || allowedOrigins.includes(normalizedOrigin)) {
-          return callback(null, true);
-        }
-        return callback(new Error(`Origin ${origin} is not allowed by CORS`));
-      },
+      origin: createCorsOriginValidator(),
       methods: ['GET', 'POST'],
       credentials: true,
     },

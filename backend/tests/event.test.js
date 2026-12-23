@@ -149,6 +149,206 @@ describe('Event Management & Discovery API (/api/events)', () => {
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
     });
+
+    it('rejects past start dates, earlier-today start times, equal/past end dates, and never persists invalid events', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(organizerUser);
+      const createSpy = vi.spyOn(Event, 'create');
+
+      // A. Past start date (e.g. Weekend Badminton Meetup on a past date)
+      const pastDayRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({
+          ...validEventPayload,
+          title: 'Weekend Badminton Meetup',
+          startDateTime: '2025-05-24T10:00:00+05:30',
+          endDateTime: '2025-05-24T12:00:00+05:30',
+        });
+      expect(pastDayRes.status).toBe(400);
+      expect(pastDayRes.body.errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: 'startDateTime',
+            message: 'Event start date and time must be in the future.',
+          }),
+        ])
+      );
+
+      // B. Start time earlier than current time today
+      const earlierToday = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const laterToday = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      const earlierTodayRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({
+          ...validEventPayload,
+          startDateTime: earlierToday,
+          endDateTime: laterToday,
+        });
+      expect(earlierTodayRes.status).toBe(400);
+      expect(earlierTodayRes.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'startDateTime' })])
+      );
+
+      // C. Future start date + past end date
+      const pastEndRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({
+          ...validEventPayload,
+          startDateTime: futureStart,
+          endDateTime: earlierToday,
+        });
+      expect(pastEndRes.status).toBe(400);
+      expect(pastEndRes.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'endDateTime' })])
+      );
+
+      // D. End date equal to start date/time
+      const equalEndRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({
+          ...validEventPayload,
+          startDateTime: futureStart,
+          endDateTime: futureStart,
+        });
+      expect(equalEndRes.status).toBe(400);
+      expect(equalEndRes.body.errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            field: 'endDateTime',
+            message: 'Event end date and time must be after the start date and time.',
+          }),
+        ])
+      );
+
+      expect(createSpy).not.toHaveBeenCalled();
+
+      // F. Valid future IST-offset start & end date is accepted
+      const futureIstStart = new Date(Date.now() + 48 * 60 * 60 * 1000)
+        .toISOString()
+        .replace('Z', '+05:30');
+      const futureIstEnd = new Date(Date.now() + 50 * 60 * 60 * 1000)
+        .toISOString()
+        .replace('Z', '+05:30');
+      createSpy.mockResolvedValueOnce(
+        new Event({
+          _id: new mongoose.Types.ObjectId(),
+          ...validEventPayload,
+          startDateTime: new Date(futureIstStart),
+          endDateTime: new Date(futureIstEnd),
+          organizer: organizerId,
+        })
+      );
+      const validIstRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({
+          ...validEventPayload,
+          startDateTime: futureIstStart,
+          endDateTime: futureIstEnd,
+        });
+      expect(validIstRes.status).toBe(201);
+    });
+
+    it('rejects updating an upcoming event to a past start date while preserving historical event reads', async () => {
+      vi.spyOn(User, 'findById').mockResolvedValue(organizerUser);
+
+      const existingEvent = new Event({
+        _id: new mongoose.Types.ObjectId(),
+        ...validEventPayload,
+        organizer: organizerId,
+        status: 'pending',
+      });
+      vi.spyOn(Event, 'findById').mockResolvedValue(existingEvent);
+
+      const updatePastRes = await request(app)
+        .patch(`/api/events/${existingEvent._id}`)
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({
+          startDateTime: new Date(Date.now() - 3600000).toISOString(),
+        });
+
+      expect(updatePastRes.status).toBe(400);
+      expect(updatePastRes.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'startDateTime' })])
+      );
+    });
+
+    it('validates event cities against the authoritative dataset on create, update, and /api/events/cities', async () => {
+      const citiesRes = await request(app).get('/api/events/cities');
+      expect(citiesRes.status).toBe(200);
+      expect(citiesRes.body.data.cities).toEqual(
+        expect.arrayContaining(['Bengaluru', 'Mumbai', 'Pune', 'Delhi'])
+      );
+
+      vi.spyOn(User, 'findById').mockResolvedValue(organizerUser);
+      const createSpy = vi.spyOn(Event, 'create');
+
+      // A, B, C: Reject arbitrary ("xyz", "girish"), empty, and whitespace-only cities
+      for (const invalidCity of ['xyz', 'girish', '', '   ']) {
+        const res = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${organizerToken}`)
+          .send({
+            ...validEventPayload,
+            location: {
+              ...validEventPayload.location,
+              city: invalidCity,
+            },
+          });
+        expect(res.status).toBe(400);
+        expect(res.body.errors).toEqual(
+          expect.arrayContaining([expect.objectContaining({ field: 'location.city' })])
+        );
+      }
+      expect(createSpy).not.toHaveBeenCalled();
+
+      // D, E: Accept supported cities and normalize whitespace/casing/aliases
+      for (const [inputCity, expectedCanonical] of [
+        ['Pune', 'Pune'],
+        ['pune', 'Pune'],
+        ['  pune  ', 'Pune'],
+        ['bangalore', 'Bengaluru'],
+        ['Mumbai', 'Mumbai'],
+      ]) {
+        createSpy.mockResolvedValueOnce(
+          new Event({
+            _id: new mongoose.Types.ObjectId(),
+            ...validEventPayload,
+            location: { ...validEventPayload.location, city: expectedCanonical },
+            organizer: organizerId,
+          })
+        );
+        const okRes = await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${organizerToken}`)
+          .send({
+            ...validEventPayload,
+            location: { ...validEventPayload.location, city: inputCity },
+          });
+        expect(okRes.status).toBe(201);
+        expect(okRes.body.data.event.location.city).toBe(expectedCanonical);
+      }
+
+      // F: Reject invalid city on PATCH /api/events/:eventId
+      const existingEvent = new Event({
+        _id: new mongoose.Types.ObjectId(),
+        ...validEventPayload,
+        organizer: organizerId,
+        status: 'pending',
+      });
+      vi.spyOn(Event, 'findById').mockResolvedValue(existingEvent);
+      const patchBadCity = await request(app)
+        .patch(`/api/events/${existingEvent._id}`)
+        .set('Authorization', `Bearer ${organizerToken}`)
+        .send({ location: { city: 'girish' } });
+      expect(patchBadCity.status).toBe(400);
+      expect(patchBadCity.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'location.city' })])
+      );
+    });
   });
 
   describe('Event Updates & Deletion (PATCH & DELETE /api/events/:eventId)', () => {

@@ -55,5 +55,25 @@ describe('Express Application & Core Endpoints', () => {
     expect(res.headers).toHaveProperty('x-content-type-options', 'nosniff');
     expect(res.headers).toHaveProperty('x-dns-prefetch-control', 'off');
   });
+
+  it('Permits configured Origin and x-idempotency-key preflight header while rejecting unknown origins', async () => {
+    const allowedPreflight = await request(app)
+      .options('/api/bookings/507f1f77bcf86cd799439011')
+      .set('Origin', 'http://localhost:3000')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type,authorization,x-idempotency-key');
+
+    expect(allowedPreflight.status).toBe(204);
+    expect(allowedPreflight.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    expect(allowedPreflight.headers['access-control-allow-headers']).toContain('x-idempotency-key');
+
+    const rejectedPreflight = await request(app)
+      .options('/api/auth/login')
+      .set('Origin', 'https://untrusted-site.example')
+      .set('Access-Control-Request-Method', 'POST');
+
+    expect(rejectedPreflight.status).toBe(403);
+    expect(rejectedPreflight.body.success).toBe(false);
+  });
 });
 

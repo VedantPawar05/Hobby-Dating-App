@@ -4,7 +4,7 @@ import {
   ALLOWED_EVENT_STATUSES,
   EVENT_STATUSES,
 } from '../constants/event.constants.js';
-import { normalizeCityName } from '../utils/city.js';
+import { normalizeCityName, resolveSupportedCity } from '../utils/city.js';
 
 export const createEventSchema = z
   .object({
@@ -37,9 +37,12 @@ export const createEventSchema = z
       city: z
         .string({ error: 'City is required' })
         .trim()
-        .min(2, 'City must be at least 2 characters')
+        .min(1, 'Please select a valid city.')
         .max(100, 'City cannot exceed 100 characters')
-        .transform(normalizeCityName),
+        .refine((val) => resolveSupportedCity(val) !== null, {
+          message: 'Please select a valid city.',
+        })
+        .transform((val) => resolveSupportedCity(val)),
       address: z
         .string({ error: 'Address is required' })
         .trim()
@@ -77,8 +80,12 @@ export const createEventSchema = z
       .optional()
       .default(EVENT_STATUSES.DRAFT),
   })
+  .refine((data) => data.startDateTime.getTime() > Date.now(), {
+    message: 'Event start date and time must be in the future.',
+    path: ['startDateTime'],
+  })
   .refine((data) => data.endDateTime > data.startDateTime, {
-    message: 'End date and time must be after start date and time',
+    message: 'Event end date and time must be after the start date and time.',
     path: ['endDateTime'],
   });
 
@@ -101,7 +108,16 @@ export const updateEventSchema = z
       .transform((val) => (val === '' ? null : val)),
     location: z
       .object({
-        city: z.string().trim().min(2).max(100).transform(normalizeCityName).optional(),
+        city: z
+          .string()
+          .trim()
+          .min(1, 'Please select a valid city.')
+          .max(100, 'City cannot exceed 100 characters')
+          .refine((val) => resolveSupportedCity(val) !== null, {
+            message: 'Please select a valid city.',
+          })
+          .transform((val) => resolveSupportedCity(val))
+          .optional(),
         address: z.string().trim().min(3).max(200).optional(),
         latitude: z.number().min(-90).max(90).optional().nullable(),
         longitude: z.number().min(-180).max(180).optional().nullable(),
@@ -133,13 +149,25 @@ export const updateEventSchema = z
   .strict('Unpermitted fields provided for event update')
   .refine(
     (data) => {
+      if (data.startDateTime) {
+        return data.startDateTime.getTime() > Date.now();
+      }
+      return true;
+    },
+    {
+      message: 'Event start date and time must be in the future.',
+      path: ['startDateTime'],
+    }
+  )
+  .refine(
+    (data) => {
       if (data.startDateTime && data.endDateTime) {
         return data.endDateTime > data.startDateTime;
       }
       return true;
     },
     {
-      message: 'End date and time must be after start date and time',
+      message: 'Event end date and time must be after the start date and time.',
       path: ['endDateTime'],
     }
   );

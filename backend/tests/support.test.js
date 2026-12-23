@@ -149,4 +149,30 @@ describe('Customer Support Callback API (/api/support/callbacks)', () => {
     expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ topic: 'Booking' }));
     expect(okRes.body.data.callbackRequest.topic).toBe('Booking');
   });
+
+  it('rejects incomplete emails like tester@gmail, dummy phone numbers, and non-Indian country codes', async () => {
+    const resIncompleteEmail = await request(app).post('/api/support/callbacks').send({
+      name: 'Riya Patel',
+      email: 'tester@gmail',
+      phone: '+91 9876543210',
+      message: 'Need assistance checking my booking QR ticket',
+    });
+    expect(resIncompleteEmail.status).toBe(400);
+    expect(resIncompleteEmail.body.errors).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: 'email' })])
+    );
+
+    for (const badPhone of ['9999999999', '9000000000', '9898989898', '+1 9876543210', '987654321']) {
+      const resBadPhone = await request(app).post('/api/support/callbacks').send({
+        name: 'Riya Patel',
+        email: 'riya@example.com',
+        phone: badPhone,
+        message: 'Need assistance checking my booking QR ticket',
+      });
+      expect(resBadPhone.status).toBe(400);
+      expect(resBadPhone.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'phone' })])
+      );
+    }
+  });
 });

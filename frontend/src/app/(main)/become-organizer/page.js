@@ -10,7 +10,9 @@ import { EVENT_CATEGORIES } from '../../../constants/categories.js';
 import BackButton from '../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import LoadingState from '../../../components/common/LoadingState.js';
+import ErrorState from '../../../components/common/ErrorState.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
+import { extractApiFieldErrors } from '../../../utils/authValidation.js';
 import { formatDateTime } from '../../../utils/formatters.js';
 import { normalizeCityDisplay } from '../../../utils/city.js';
 
@@ -33,10 +35,12 @@ function BecomeOrganizerContent() {
   const [applications, setApplications] = useState([]);
   const [latestApplication, setLatestApplication] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [showReapplyForm, setShowReapplyForm] = useState(true);
+  const [showReapplyForm, setShowReapplyForm] = useState(false);
+  const submittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
     organizationName: '',
@@ -60,7 +64,7 @@ function BecomeOrganizerContent() {
   const fetchApplications = useCallback(async () => {
     const seq = ++fetchSeqRef.current;
     setLoading(true);
-    setError('');
+    setLoadError('');
     try {
       const res = await organizerApplicationService.getMyApplications({ limit: 20 });
       if (!mountedRef.current || seq !== fetchSeqRef.current) return;
@@ -73,7 +77,7 @@ function BecomeOrganizerContent() {
       }
     } catch (err) {
       if (!mountedRef.current || seq !== fetchSeqRef.current) return;
-      setError(err.message || 'Could not load your organizer application status.');
+      setLoadError(err?.message || 'Could not load your host application status.');
     } finally {
       if (mountedRef.current && seq === fetchSeqRef.current) {
         setLoading(false);
@@ -104,13 +108,26 @@ function BecomeOrganizerContent() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || submittingRef.current) return;
+
+    submittingRef.current = true;
     setSubmitting(true);
     setError('');
     setSuccessMessage('');
 
     try {
-      await organizerApplicationService.submitApplication(formData);
-      setSuccessMessage('Your organizer application has been submitted and is pending admin review.');
+      await organizerApplicationService.submitApplication({
+        ...formData,
+        organizationName: formData.organizationName.trim(),
+        hostingCity: normalizeCityDisplay(formData.hostingCity),
+        experience: formData.experience.trim(),
+        reason: formData.reason.trim(),
+        contactEmail: formData.contactEmail.trim().toLowerCase(),
+        contactPhone: formData.contactPhone.trim(),
+        websiteOrSocial: formData.websiteOrSocial.trim(),
+      });
+      setSuccessMessage('Your host application has been submitted and is pending moderator review.');
+      setShowReapplyForm(false);
       setFormData((prev) => ({
         ...prev,
         organizationName: '',
@@ -121,18 +138,34 @@ function BecomeOrganizerContent() {
       }));
       await fetchApplications();
     } catch (err) {
-      const firstValidation = err?.errors?.[0]?.message;
-      setError(firstValidation || err.message || 'Failed to submit organizer application.');
+      const parsed = extractApiFieldErrors(err, 'Failed to submit host application.');
+      setError(parsed.bannerMessage);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const isAlreadyOrganizer = user?.role === 'organizer' || user?.role === 'admin';
   const hasPending = latestApplication?.status === 'pending';
+  const isRejected = latestApplication?.status === 'rejected';
+  const showApplicationForm = !isAlreadyOrganizer && !hasPending && (!isRejected || showReapplyForm);
 
   if (loading) {
-    return <LoadingState message="Loading organizer application status..." />;
+    return <LoadingState message="Loading host application status..." />;
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6 pb-12">
+        <BackButton fallbackHref="/dashboard" label="Back to My Hub" />
+        <ErrorState
+          title="Could not load host application status"
+          message={loadError}
+          onRetry={fetchApplications}
+        />
+      </div>
+    );
   }
 
   return (
@@ -237,6 +270,20 @@ function BecomeOrganizerContent() {
               </span>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              href="/notifications"
+              className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-semibold hover:bg-[#1C4D35] transition-colors"
+            >
+              View Alerts
+            </Link>
+            <Link
+              href="/events"
+              className="px-4 py-2 rounded-full border border-[#123524]/20 text-[#123524] text-xs font-semibold hover:bg-[#F8F5EE] transition-colors"
+            >
+              Explore Events Meanwhile
+            </Link>
+          </div>
         </section>
       ) : latestApplication?.status === 'rejected' ? (
         <section
@@ -272,7 +319,7 @@ function BecomeOrganizerContent() {
         </section>
       ) : null}
 
-      {!isAlreadyOrganizer && !hasPending && showReapplyForm && (
+      {showApplicationForm && (
         <section className="bg-white border border-[#123524]/12 rounded-3xl sm:rounded-[32px] p-5 sm:p-8 lg:p-10 space-y-6">
           <div className="p-4 rounded-2xl bg-[#F8F5EE] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -498,9 +545,9 @@ function BecomeOrganizerContent() {
         </div>
 
         {applications.length === 0 ? (
-          <p className="text-sm text-[#123524]/65">
-            You have not submitted any organizer applications yet.
-          </p>
+          <div className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 p-5 text-sm text-[#123524]/70">
+            No host applications submitted yet. Complete the form above when you are ready to apply.
+          </div>
         ) : (
           <div className="divide-y divide-[#123524]/10">
             {applications.map((app) => (

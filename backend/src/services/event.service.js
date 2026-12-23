@@ -5,7 +5,7 @@ import { EVENT_CATEGORIES, EVENT_STATUSES } from '../constants/event.constants.j
 import { BOOKING_STATUSES } from '../constants/booking.constants.js';
 import { USER_ROLES } from '../constants/user.constants.js';
 import { escapeRegex } from '../utils/regex.js';
-import { buildCitySearchRegex } from '../utils/city.js';
+import { buildCitySearchRegex, resolveSupportedCity } from '../utils/city.js';
 import { syncCompletedEventsIfConnected } from './event-lifecycle.service.js';
 import { NotificationService } from './notification.service.js';
 import {
@@ -14,6 +14,9 @@ import {
 } from '../constants/notification.constants.js';
 import { PaymentTransaction } from '../models/payment-transaction.model.js';
 import { BOOKING_PAYMENT_STATUSES, PAYMENT_STATUSES } from '../constants/payment.constants.js';
+
+let lastDiscoverLifecycleSyncAt = 0;
+const DISCOVER_SYNC_THROTTLE_MS = 30 * 1000;
 
 function createHttpError(message, statusCode) {
   const error = new Error(message);
@@ -94,8 +97,26 @@ export class EventService {
         ? requestedStatus
         : EVENT_STATUSES.DRAFT;
 
+    const start = eventData?.startDateTime ? new Date(eventData.startDateTime) : null;
+    const end = eventData?.endDateTime ? new Date(eventData.endDateTime) : null;
+    if (!start || isNaN(start.getTime()) || start.getTime() <= Date.now()) {
+      throw createHttpError('Event start date and time must be in the future.', 400);
+    }
+    if (!end || isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+      throw createHttpError('Event end date and time must be after the start date and time.', 400);
+    }
+
+    const resolvedCity = resolveSupportedCity(eventData?.location?.city);
+    if (!resolvedCity) {
+      throw createHttpError('Please select a valid city.', 400);
+    }
+
     const event = await Event.create({
       ...eventData,
+      location: {
+        ...eventData.location,
+        city: resolvedCity,
+      },
       status: safeStatus,
       organizer: organizerId,
       bookedCount: 0,
@@ -291,10 +312,21 @@ export class EventService {
       );
     }
 
+    if (
+      updateData?.startDateTime &&
+      updateData?.status !== EVENT_STATUSES.CANCELLED &&
+      new Date(updateData.startDateTime).getTime() <= Date.now()
+    ) {
+      throw createHttpError('Event start date and time must be in the future.', 400);
+    }
+
     const effectiveStart = updateData?.startDateTime || event.startDateTime;
     const effectiveEnd = updateData?.endDateTime || event.endDateTime;
     if (effectiveStart && effectiveEnd && new Date(effectiveEnd) <= new Date(effectiveStart)) {
-      throw createHttpError('End date and time must be after start date and time', 400);
+      throw createHttpError(
+        'Event end date and time must be after the start date and time.',
+        400
+      );
     }
 
     // Sanitize protected fields and merge nested location without clobbering sibling keys
@@ -304,6 +336,13 @@ export class EventService {
     delete sanitized._id;
 
     if (sanitized.location) {
+      if (sanitized.location.city !== undefined) {
+        const resolvedCity = resolveSupportedCity(sanitized.location.city);
+        if (!resolvedCity) {
+          throw createHttpError('Please select a valid city.', 400);
+        }
+        sanitized.location.city = resolvedCity;
+      }
       const existingLocation =
         typeof event.location?.toObject === 'function'
           ? event.location.toObject()
@@ -481,7 +520,12 @@ export class EventService {
     sortBy = 'startDateTime',
     sortOrder = 'asc',
   } = {}) {
-    await syncCompletedEventsIfConnected();
+    if (process.env.NODE_ENV === 'test') {
+      await syncCompletedEventsIfConnected();
+    } else if (Date.now() - lastDiscoverLifecycleSyncAt >= DISCOVER_SYNC_THROTTLE_MS) {
+      lastDiscoverLifecycleSyncAt = Date.now();
+      syncCompletedEventsIfConnected().catch(() => {});
+    }
 
     const now = new Date();
     const isPastTimeframe = timeframe === 'past';

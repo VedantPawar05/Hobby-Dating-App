@@ -8,6 +8,37 @@ import { calculateProfileCompletion } from '../utils/profileCompletion.js';
 
 const AuthContext = createContext(null);
 
+function readCachedUser() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && parsed._id ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(userData) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (userData && typeof userData === 'object') {
+      localStorage.setItem('user', JSON.stringify(userData));
+    } else {
+      localStorage.removeItem('user');
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function clearCachedSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profileCompletion, setProfileCompletionState] = useState(null);
@@ -38,27 +69,44 @@ export function AuthProvider({ children }) {
     return null;
   }, []);
 
-  // Initialize auth state on mount
+  // Initialize auth state on mount immediately from localStorage, then revalidate in background
   const checkAuth = useCallback(async () => {
-    try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      if (token) {
-        const response = await authService.getCurrentUser();
-        if (response?.data?.user) {
-          setUser(response.data.user);
-          setProfileCompletion(calculateProfileCompletion(response.data.user));
-        }
-      } else {
-        disconnectSocket();
-        setProfileCompletion(null);
-      }
-    } catch {
+    const rawToken = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const token =
+      rawToken && rawToken !== 'undefined' && rawToken !== 'null' ? rawToken.trim() : '';
+    if (!token) {
       disconnectSocket();
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-      }
+      clearCachedSession();
       setUser(null);
       setProfileCompletion(null);
+      setLoading(false);
+      return;
+    }
+
+    const cachedUser = readCachedUser();
+    if (cachedUser) {
+      setUser(cachedUser);
+      setProfileCompletion(calculateProfileCompletion(cachedUser));
+      setLoading(false);
+    }
+
+    try {
+      const response = await authService.getCurrentUser(
+        cachedUser ? {} : { _skipRetry: true, timeout: 12000 }
+      );
+      if (response?.data?.user) {
+        writeCachedUser(response.data.user);
+        setUser(response.data.user);
+        setProfileCompletion(calculateProfileCompletion(response.data.user));
+      }
+    } catch (err) {
+      disconnectSocket();
+      const status = err?.status;
+      if (status === 401 || status === 403) {
+        clearCachedSession();
+        setUser(null);
+        setProfileCompletion(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -72,6 +120,7 @@ export function AuthProvider({ children }) {
     if (typeof window === 'undefined') return undefined;
     const handleUnauthorized = () => {
       disconnectSocket();
+      clearCachedSession();
       setUser(null);
       setProfileCompletion(null);
       setLoading(false);
@@ -92,15 +141,19 @@ export function AuthProvider({ children }) {
         return response.data;
       }
       const { user: userData, token } = response.data;
+      if (!token || !userData) {
+        throw new Error('Unexpected authentication response from server. Please try again.');
+      }
       disconnectSocket();
-      if (typeof window !== 'undefined' && token) {
+      if (typeof window !== 'undefined') {
         localStorage.setItem('token', token);
+        writeCachedUser(userData);
       }
       setUser(userData);
       setProfileCompletion(calculateProfileCompletion(userData));
       return response.data;
     }
-    return null;
+    throw new Error('Unexpected authentication response from server. Please try again.');
   };
 
   /**
@@ -110,15 +163,19 @@ export function AuthProvider({ children }) {
     const response = await authService.verifyAdminTwoFactorLogin({ challengeToken, code });
     if (response?.data) {
       const { user: userData, token } = response.data;
+      if (!token || !userData) {
+        throw new Error('Unexpected authentication response from server. Please try again.');
+      }
       disconnectSocket();
-      if (typeof window !== 'undefined' && token) {
+      if (typeof window !== 'undefined') {
         localStorage.setItem('token', token);
+        writeCachedUser(userData);
       }
       setUser(userData);
       setProfileCompletion(calculateProfileCompletion(userData));
       return response.data;
     }
-    return null;
+    throw new Error('Unexpected authentication response from server. Please try again.');
   };
 
   /**
@@ -128,15 +185,19 @@ export function AuthProvider({ children }) {
     const response = await authService.register(userData);
     if (response?.data) {
       const { user: newUser, token } = response.data;
+      if (!token || !newUser) {
+        throw new Error('Unexpected registration response from server. Please try again.');
+      }
       disconnectSocket();
-      if (typeof window !== 'undefined' && token) {
+      if (typeof window !== 'undefined') {
         localStorage.setItem('token', token);
+        writeCachedUser(newUser);
       }
       setUser(newUser);
       setProfileCompletion(calculateProfileCompletion(newUser));
       return response.data;
     }
-    return null;
+    throw new Error('Unexpected registration response from server. Please try again.');
   };
 
   /**
@@ -150,9 +211,7 @@ export function AuthProvider({ children }) {
       // Continue client cleanup even if network request fails
     } finally {
       disconnectSocket();
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-      }
+      clearCachedSession();
       setUser(null);
       setProfileCompletion(null);
     }
@@ -163,6 +222,7 @@ export function AuthProvider({ children }) {
    */
   const updateUser = useCallback(
     (updatedUser) => {
+      writeCachedUser(updatedUser);
       setUser(updatedUser);
       setProfileCompletion(updatedUser ? calculateProfileCompletion(updatedUser) : null);
     },

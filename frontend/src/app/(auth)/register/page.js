@@ -11,7 +11,9 @@ import ProfilePhotoUpload, {
 } from '../../../components/profile/ProfilePhotoUpload.js';
 import HobbyTagSelector from '../../../components/profile/HobbyTagSelector.js';
 import ConnectionPreferenceSelector from '../../../components/profile/ConnectionPreferenceSelector.js';
+import DateOfBirthInput from '../../../components/common/DateOfBirthInput.js';
 import { userService } from '../../../services/user.service.js';
+import { warmUpBackend } from '../../../services/api.js';
 import {
   GENDER_OPTIONS,
   CONNECTION_PREFERENCE_OPTIONS,
@@ -21,6 +23,8 @@ import {
   PASSWORD_REQUIREMENTS,
   validatePassword,
   validateDateOfBirth,
+  validateEmail,
+  extractApiFieldErrors,
 } from '../../../utils/authValidation.js';
 import { normalizeCityDisplay } from '../../../utils/city.js';
 import { AlertCircle, CheckCircle2, Circle, Eye, EyeOff, Loader2, ShieldAlert } from 'lucide-react';
@@ -49,6 +53,14 @@ export default function RegisterPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
   const [underageBlocked, setUnderageBlocked] = useState(false);
+  const dobPartialRef = useRef(false);
+
+  useEffect(() => {
+    warmUpBackend();
+    setErrorMessage('');
+    setValidationErrors({});
+    setUnderageBlocked(false);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated && !submittingRef.current) {
@@ -96,6 +108,38 @@ export default function RegisterPage() {
     });
   };
 
+  const validateSingleField = (name, value) => {
+    switch (name) {
+      case 'fullName': {
+        const trimmed = String(value || '').trim();
+        if (!trimmed || trimmed.length < 2) return 'Full name must be at least 2 characters.';
+        if (trimmed.length > 100) return 'Full name cannot exceed 100 characters.';
+        return '';
+      }
+      case 'email':
+        return validateEmail(value, 'Please provide a valid email address.');
+      case 'city': {
+        const trimmed = String(value || '').trim();
+        if (!trimmed || trimmed.length < 2) return 'City must be at least 2 characters.';
+        if (trimmed.length > 100) return 'City cannot exceed 100 characters.';
+        return '';
+      }
+      case 'bio':
+        return String(value || '').trim().length > 500 ? 'Bio cannot exceed 500 characters.' : '';
+      case 'gender': {
+        if (!value) return '';
+        const validGenders = GENDER_OPTIONS.map((g) => g.value).filter(Boolean);
+        return validGenders.includes(value) ? '' : 'Please choose a valid gender option.';
+      }
+      case 'connectionPreference': {
+        const validPrefs = CONNECTION_PREFERENCE_OPTIONS.map((p) => p.value);
+        return validPrefs.includes(value) ? '' : 'Please choose Friendship, Dating, or Both.';
+      }
+      default:
+        return '';
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'dateOfBirth') {
@@ -108,7 +152,10 @@ export default function RegisterPage() {
     }
     setFormData((prev) => ({ ...prev, [name]: value }));
     setErrorMessage('');
-    clearFieldError(name);
+    setValidationErrors((prev) => {
+      if (!prev[name]) return prev;
+      return { ...prev, [name]: validateSingleField(name, value) };
+    });
   };
 
   const validate = () => {
@@ -117,48 +164,38 @@ export default function RegisterPage() {
     const trimmedCity = formData.city.trim();
     const trimmedEmail = formData.email.trim().toLowerCase();
 
-    if (!trimmedName || trimmedName.length < 2) {
-      errors.fullName = 'Full name must be at least 2 characters.';
-    } else if (trimmedName.length > 100) {
-      errors.fullName = 'Full name cannot exceed 100 characters.';
-    }
+    const fullNameError = validateSingleField('fullName', trimmedName);
+    if (fullNameError) errors.fullName = fullNameError;
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
-      errors.email = 'Please provide a valid email address.';
-    }
+    const emailError = validateSingleField('email', trimmedEmail);
+    if (emailError) errors.email = emailError;
 
     const passwordError = validatePassword(formData.password);
     if (passwordError) {
       errors.password = passwordError;
     }
 
-    const dobCheck = validateDateOfBirth(formData.dateOfBirth);
+    const dobCheck =
+      !formData.dateOfBirth && validationErrors.dateOfBirth
+        ? { error: validationErrors.dateOfBirth, isUnderage: underageBlocked }
+        : !formData.dateOfBirth && dobPartialRef.current
+        ? { error: 'Please enter your full date of birth (DD/MM/YYYY).', isUnderage: false }
+        : validateDateOfBirth(formData.dateOfBirth);
     if (dobCheck.error) {
       errors.dateOfBirth = dobCheck.error;
     }
 
-    if (!trimmedCity || trimmedCity.length < 2) {
-      errors.city = 'City must be at least 2 characters.';
-    } else if (trimmedCity.length > 100) {
-      errors.city = 'City cannot exceed 100 characters.';
-    }
+    const cityError = validateSingleField('city', trimmedCity);
+    if (cityError) errors.city = cityError;
 
-    if (formData.gender) {
-      const validGenders = GENDER_OPTIONS.map((g) => g.value).filter(Boolean);
-      if (!validGenders.includes(formData.gender)) {
-        errors.gender = 'Please choose a valid gender option.';
-      }
-    }
+    const genderError = validateSingleField('gender', formData.gender);
+    if (genderError) errors.gender = genderError;
 
-    const validPrefs = CONNECTION_PREFERENCE_OPTIONS.map((p) => p.value);
-    if (!validPrefs.includes(formData.connectionPreference)) {
-      errors.connectionPreference = 'Please choose Friendship, Dating, or Both.';
-    }
+    const prefError = validateSingleField('connectionPreference', formData.connectionPreference);
+    if (prefError) errors.connectionPreference = prefError;
 
-    if (formData.bio.trim().length > 500) {
-      errors.bio = 'Bio cannot exceed 500 characters.';
-    }
+    const bioError = validateSingleField('bio', formData.bio);
+    if (bioError) errors.bio = bioError;
 
     if (formData.interests.length > MAX_INTEREST_SELECTIONS) {
       errors.interests = `Cannot select more than ${MAX_INTEREST_SELECTIONS} interests.`;
@@ -219,28 +256,22 @@ export default function RegisterPage() {
 
       router.replace('/onboarding');
     } catch (err) {
-      if (err?.errors && Array.isArray(err.errors)) {
-        const fieldErrors = {};
-        let backendUnderage = false;
-        err.errors.forEach((item) => {
-          if (item?.field) {
-            fieldErrors[item.field] = item.message;
-            if (item.field === 'dateOfBirth' && /18|age/i.test(item.message || '')) {
-              backendUnderage = true;
-            }
-          }
-        });
-        if (backendUnderage) setUnderageBlocked(true);
-        setValidationErrors((prev) => ({ ...prev, ...fieldErrors }));
-        setErrorMessage('Please review the highlighted fields below before continuing.');
-      } else {
-        setErrorMessage(
-          err?.message || 'Registration failed. Please check your inputs and try again.'
-        );
-      }
-    } finally {
       submittingRef.current = false;
       setLoading(false);
+      const parsed = extractApiFieldErrors(
+        err,
+        'Registration failed. Please check your inputs and try again.'
+      );
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        if (
+          parsed.fieldErrors.dateOfBirth &&
+          /18|age/i.test(parsed.fieldErrors.dateOfBirth)
+        ) {
+          setUnderageBlocked(true);
+        }
+        setValidationErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
+      }
+      setErrorMessage(parsed.bannerMessage);
     }
   };
 
@@ -299,6 +330,7 @@ export default function RegisterPage() {
                   id="reg-name"
                   name="fullName"
                   type="text"
+                  autoComplete="section-signup name"
                   required
                   placeholder="e.g., Priya Nair"
                   value={formData.fullName}
@@ -322,6 +354,7 @@ export default function RegisterPage() {
                   id="reg-city"
                   name="city"
                   type="text"
+                  autoComplete="section-signup address-level2"
                   required
                   placeholder="e.g., Bengaluru, Mumbai, Pune"
                   value={formData.city}
@@ -348,6 +381,7 @@ export default function RegisterPage() {
                 id="reg-locality"
                 name="locality"
                 type="text"
+                autoComplete="section-signup address-level3"
                 maxLength={100}
                 placeholder="e.g., Bandra West, Koregaon Park, Indiranagar"
                 value={formData.locality}
@@ -363,7 +397,7 @@ export default function RegisterPage() {
                   id="reg-email"
                   name="email"
                   type="email"
-                  autoComplete="email"
+                  autoComplete="section-signup email"
                   required
                   placeholder="you@example.com"
                   value={formData.email}
@@ -390,9 +424,9 @@ export default function RegisterPage() {
                     id="reg-password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
+                    autoComplete="section-signup new-password"
                     required
-                    placeholder="Min 8 characters"
+                    placeholder="8+ chars (A-Z, a-z, 0-9)"
                     value={formData.password}
                     onChange={handleChange}
                     aria-describedby="reg-password-rules"
@@ -460,32 +494,24 @@ export default function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-[#123524]">
-                  Date of Birth * (18+)
-                </span>
-                <input
-                  id="reg-dob"
-                  name="dateOfBirth"
-                  type="date"
-                  required
-                  value={formData.dateOfBirth}
-                  onChange={handleChange}
-                  onBlur={(e) => {
-                    if (e.target.value) handleDateOfBirthChange(e.target.value);
-                  }}
-                  className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] focus:outline-none focus:ring-2 ${
-                    validationErrors.dateOfBirth
-                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
-                      : 'border-[#123524]/15 focus:ring-[#123524]'
-                  }`}
-                />
-                {validationErrors.dateOfBirth && (
-                  <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
-                    {validationErrors.dateOfBirth}
-                  </span>
-                )}
-              </label>
+              <DateOfBirthInput
+                id="reg-dob"
+                value={formData.dateOfBirth}
+                disabled={loading}
+                onChange={(isoDate) => {
+                  setFormData((prev) => ({ ...prev, dateOfBirth: isoDate }));
+                  if (errorMessage) setErrorMessage('');
+                }}
+                onValidationChange={({ error: dobErr, isUnderage, isPartial }) => {
+                  dobPartialRef.current = Boolean(isPartial);
+                  setUnderageBlocked(Boolean(isUnderage));
+                  setValidationErrors((prev) => {
+                    if ((prev.dateOfBirth || '') === (dobErr || '')) return prev;
+                    return { ...prev, dateOfBirth: dobErr || '' };
+                  });
+                }}
+                error={validationErrors.dateOfBirth}
+              />
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">Gender</span>
@@ -542,6 +568,7 @@ export default function RegisterPage() {
               <textarea
                 id="reg-bio"
                 name="bio"
+                autoComplete="off"
                 rows={3}
                 maxLength={500}
                 value={formData.bio}
@@ -584,6 +611,11 @@ export default function RegisterPage() {
             Already have an account?{' '}
             <Link
               href="/login"
+              onClick={() => {
+                setErrorMessage('');
+                setValidationErrors({});
+                setUnderageBlocked(false);
+              }}
               className="font-bold text-[#123524] underline underline-offset-4"
             >
               Log In

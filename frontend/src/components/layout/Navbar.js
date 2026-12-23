@@ -37,13 +37,7 @@ export function Navbar() {
     return null;
   }
 
-  const navLinks = loading
-    ? [
-        { href: '/', label: 'Home', icon: Home, exact: true },
-        { href: '/events', label: 'Explore Events', icon: Compass },
-        { href: '/about', label: 'About', icon: HelpCircle },
-      ]
-    : isAuthenticated
+  const navLinks = isAuthenticated
     ? [
         { href: '/events', label: 'Explore', icon: Compass },
         { href: '/dashboard', label: 'My Hub', icon: Sparkles },
@@ -102,12 +96,7 @@ export function Navbar() {
 
         {/* Desktop Right Account / Auth Controls */}
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          {loading ? (
-            <div className="flex items-center gap-2.5" aria-busy="true" aria-label="Loading account menu">
-              <div className="w-9 h-9 rounded-full bg-[#123524]/10 animate-pulse" />
-              <div className="w-20 h-9 rounded-full bg-[#123524]/10 animate-pulse" />
-            </div>
-          ) : isAuthenticated ? (
+          {isAuthenticated ? (
             <div className="flex items-center gap-2.5">
               <NotificationBell />
               <Link
@@ -159,9 +148,7 @@ export function Navbar() {
 
         {/* Mobile Quick Controls & Drawer Trigger */}
         <div className="flex lg:hidden items-center gap-2">
-          {loading ? (
-            <div className="w-9 h-9 rounded-full bg-[#123524]/10 animate-pulse" aria-hidden="true" />
-          ) : isAuthenticated ? (
+          {isAuthenticated ? (
             <>
               <NotificationBell />
               <Link
@@ -258,9 +245,7 @@ export function Navbar() {
           </div>
 
           <div className="pt-3 border-t border-[#123524]/10">
-            {loading ? (
-              <p className="text-xs text-[#123524]/60 px-2">Loading account...</p>
-            ) : isAuthenticated ? (
+            {isAuthenticated ? (
               <div className="flex items-center justify-between bg-white rounded-2xl p-3 border border-[#123524]/10">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <AvatarPhoto

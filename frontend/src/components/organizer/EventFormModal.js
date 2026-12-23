@@ -5,7 +5,8 @@ import { X, AlertCircle, ShieldAlert } from 'lucide-react';
 import { EVENT_CATEGORIES } from '../../constants/categories.js';
 import eventService from '../../services/event.service.js';
 import Button from '../common/Button.js';
-import { normalizeCityDisplay } from '../../utils/city.js';
+import { normalizeCityDisplay, SUPPORTED_CITIES, resolveSupportedCity } from '../../utils/city.js';
+import CityAutocomplete from '../common/CityAutocomplete.js';
 
 const CATEGORY_OPTIONS = EVENT_CATEGORIES.filter((c) => c !== 'All');
 
@@ -15,6 +16,36 @@ function toDateTimeLocal(value) {
   if (isNaN(date.getTime())) return '';
   const tzOffsetMs = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+}
+
+function validateEventDateFields(startDateTime, endDateTime, now = new Date()) {
+  const errors = { startDateTime: '', endDateTime: '' };
+  const startRaw = String(startDateTime || '').trim();
+  const endRaw = String(endDateTime || '').trim();
+
+  if (!startRaw) {
+    errors.startDateTime = 'Event start date and time is required.';
+  }
+  if (!endRaw) {
+    errors.endDateTime = 'Event end date and time is required.';
+  }
+
+  const start = startRaw ? new Date(startRaw) : null;
+  const end = endRaw ? new Date(endRaw) : null;
+
+  if (startRaw && (!start || isNaN(start.getTime()))) {
+    errors.startDateTime = 'Please enter a valid start date and time.';
+  } else if (start && start.getTime() <= now.getTime()) {
+    errors.startDateTime = 'Event start date and time must be in the future.';
+  }
+
+  if (endRaw && (!end || isNaN(end.getTime()))) {
+    errors.endDateTime = 'Please enter a valid end date and time.';
+  } else if (start && !isNaN(start.getTime()) && end && end.getTime() <= start.getTime()) {
+    errors.endDateTime = 'Event end date and time must be after the start date and time.';
+  }
+
+  return errors;
 }
 
 export function EventFormModal({
@@ -44,6 +75,29 @@ export function EventFormModal({
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [cityError, setCityError] = useState('');
+  const [supportedCities, setSupportedCities] = useState(SUPPORTED_CITIES);
+  const [dateErrors, setDateErrors] = useState({ startDateTime: '', endDateTime: '' });
+  const [minDateTime, setMinDateTime] = useState(() => toDateTimeLocal(new Date()));
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    eventService
+      .getSupportedCities()
+      .then((res) => {
+        const list = res?.data?.cities;
+        if (active && Array.isArray(list) && list.length > 0) {
+          setSupportedCities(list);
+        }
+      })
+      .catch(() => {
+        // Keep built-in SUPPORTED_CITIES fallback when offline or unauthenticated
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,29 +139,66 @@ export function EventFormModal({
       });
     }
     setError('');
+    setCityError('');
+    setDateErrors({ startDateTime: '', endDateTime: '' });
+    setMinDateTime(toDateTimeLocal(new Date()));
   }, [isOpen, initialEvent]);
 
   if (!isOpen) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const nextFormData = { ...formData, [name]: value };
+    setFormData(nextFormData);
     if (error) setError('');
+    if (name === 'startDateTime' || name === 'endDateTime') {
+      setDateErrors(
+        validateEventDateFields(nextFormData.startDateTime, nextFormData.endDateTime)
+      );
+    }
+  };
+
+  const handleCityChange = (nextCity) => {
+    setFormData((prev) => ({ ...prev, city: nextCity }));
+    if (error) setError('');
+    if (cityError) {
+      setCityError(resolveSupportedCity(nextCity, supportedCities) ? '' : 'Please select a valid city.');
+    }
+  };
+
+  const handleCityBlur = (currentValue) => {
+    const valid = resolveSupportedCity(currentValue, supportedCities);
+    setCityError(valid ? '' : 'Please select a valid city.');
   };
 
   const submitWithStatus = async (requestedStatus) => {
+    if (submitting) return;
     setError('');
+
+    const resolvedCity = resolveSupportedCity(formData.city, supportedCities);
+    if (!resolvedCity) {
+      setCityError('Please select a valid city.');
+      setError('Please select a valid city.');
+      return;
+    }
+    setCityError('');
+
+    const nextDateErrors = validateEventDateFields(
+      formData.startDateTime,
+      formData.endDateTime
+    );
+    setDateErrors(nextDateErrors);
+    if (nextDateErrors.startDateTime || nextDateErrors.endDateTime) {
+      setError(
+        nextDateErrors.startDateTime ||
+          nextDateErrors.endDateTime ||
+          'Please enter valid future start and end dates.'
+      );
+      return;
+    }
 
     const start = new Date(formData.startDateTime);
     const end = new Date(formData.endDateTime);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      setError('Please enter valid start and end dates.');
-      return;
-    }
-    if (end <= start) {
-      setError('End date and time must be after start date and time.');
-      return;
-    }
 
     const payload = {
       title: formData.title.trim(),
@@ -116,7 +207,7 @@ export function EventFormModal({
       activityType: formData.activityType.trim(),
       coverImage: formData.coverImage.trim() || null,
       location: {
-        city: normalizeCityDisplay(formData.city),
+        city: resolvedCity || normalizeCityDisplay(formData.city),
         address: formData.address.trim(),
       },
       startDateTime: start.toISOString(),
@@ -136,6 +227,20 @@ export function EventFormModal({
       }
       onClose();
     } catch (err) {
+      if (Array.isArray(err?.errors)) {
+        const nextDateErrs = { startDateTime: '', endDateTime: '' };
+        for (const item of err.errors) {
+          if (item?.field === 'startDateTime' || item?.field === 'endDateTime') {
+            nextDateErrs[item.field] = item.message;
+          }
+          if (item?.field === 'location.city' || item?.field === 'city') {
+            setCityError(item.message);
+          }
+        }
+        if (nextDateErrs.startDateTime || nextDateErrs.endDateTime) {
+          setDateErrors(nextDateErrs);
+        }
+      }
       const firstValidation = err?.errors?.[0]?.message;
       setError(firstValidation || err.message || 'Unable to save event.');
     } finally {
@@ -279,21 +384,15 @@ export function EventFormModal({
             />
           </label>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#123524]">City *</span>
-              <input
-                type="text"
-                name="city"
-                required
-                minLength={2}
-                maxLength={100}
-                value={formData.city}
-                onChange={handleChange}
-                placeholder="e.g., Bengaluru, Pune, Mumbai"
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
-              />
-            </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <CityAutocomplete
+              value={formData.city}
+              onChange={handleCityChange}
+              onBlur={handleCityBlur}
+              cities={supportedCities}
+              error={cityError}
+              disabled={submitting}
+            />
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[#123524]">Meeting Address *</span>
@@ -318,10 +417,21 @@ export function EventFormModal({
                 type="datetime-local"
                 name="startDateTime"
                 required
+                min={minDateTime}
                 value={formData.startDateTime}
                 onChange={handleChange}
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                aria-invalid={Boolean(dateErrors.startDateTime)}
+                className={`rounded-2xl border bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
+                  dateErrors.startDateTime
+                    ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                    : 'border-[#123524]/15 focus:ring-[#123524]'
+                }`}
               />
+              {dateErrors.startDateTime && (
+                <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                  {dateErrors.startDateTime}
+                </span>
+              )}
             </label>
 
             <label className="flex flex-col gap-1.5">
@@ -330,10 +440,21 @@ export function EventFormModal({
                 type="datetime-local"
                 name="endDateTime"
                 required
+                min={formData.startDateTime || minDateTime}
                 value={formData.endDateTime}
                 onChange={handleChange}
-                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                aria-invalid={Boolean(dateErrors.endDateTime)}
+                className={`rounded-2xl border bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
+                  dateErrors.endDateTime
+                    ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                    : 'border-[#123524]/15 focus:ring-[#123524]'
+                }`}
               />
+              {dateErrors.endDateTime && (
+                <span role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                  {dateErrors.endDateTime}
+                </span>
+              )}
             </label>
           </div>
 
@@ -376,7 +497,7 @@ export function EventFormModal({
               name="coverImage"
               value={formData.coverImage}
               onChange={handleChange}
-              placeholder="https://example.com/cover.jpg"
+              placeholder="https://... (optional event cover image URL)"
               className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </label>

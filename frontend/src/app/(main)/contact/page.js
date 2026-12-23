@@ -6,10 +6,13 @@ import { useAuth } from '../../../context/AuthContext.js';
 import {
   SUPPORT_CONTACT,
   SUPPORT_TOPICS,
-  isValidIndianPhone,
   normalizeIndianPhone,
+  validateSupportCallbackField,
+  validateSupportCallbackForm,
 } from '../../../constants/support.js';
+import { extractApiFieldErrors } from '../../../utils/authValidation.js';
 import supportService from '../../../services/support.service.js';
+import { warmUpBackend } from '../../../services/api.js';
 import BackButton from '../../../components/common/BackButton.js';
 import Button from '../../../components/common/Button.js';
 import { AlertCircle, CheckCircle2, Mail, Phone, ShieldCheck, PhoneCall } from 'lucide-react';
@@ -36,7 +39,12 @@ export default function ContactPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submittedSummary, setSubmittedSummary] = useState(null);
+
+  useEffect(() => {
+    warmUpBackend();
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -51,6 +59,26 @@ export default function ContactPage() {
   const handleFieldChange = (field, value) => {
     setFormData((p) => ({ ...p, [field]: value }));
     if (error) setError('');
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const nextMsg = validateSupportCallbackField(field, value);
+      if (nextMsg === prev[field]) return prev;
+      const next = { ...prev };
+      if (nextMsg) next[field] = nextMsg;
+      else delete next[field];
+      return next;
+    });
+  };
+
+  const handleFieldBlur = (field) => {
+    const msg = validateSupportCallbackField(field, formData[field]);
+    setFieldErrors((prev) => {
+      if (!msg && !prev[field]) return prev;
+      const next = { ...prev };
+      if (msg) next[field] = msg;
+      else delete next[field];
+      return next;
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -64,22 +92,16 @@ export default function ContactPage() {
     const phone = formData.phone.trim();
     const message = formData.message.trim();
 
-    if (name.length < 2) {
-      setError('Please enter your full name (at least 2 characters).');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (!isValidIndianPhone(phone)) {
-      setError(
-        'Please enter a valid 10-digit Indian mobile number (starting with 6–9, e.g., 9876543210).'
-      );
-      return;
-    }
-    if (message.length < 15) {
-      setError('Please share at least 15 meaningful characters about how we can help.');
+    const { errors, isValid } = validateSupportCallbackForm({
+      ...formData,
+      name,
+      email,
+      phone,
+      message,
+    });
+    setFieldErrors(errors);
+    if (!isValid) {
+      setError('Please review the highlighted fields below before submitting.');
       return;
     }
 
@@ -112,6 +134,7 @@ export default function ContactPage() {
         confirmationText:
           res?.message || 'Callback request received! Our support team will reach out shortly.',
       });
+      setFieldErrors({});
       setFormData((prev) => ({
         ...prev,
         phone: '',
@@ -121,7 +144,11 @@ export default function ContactPage() {
         website: '',
       }));
     } catch (err) {
-      setError(err?.errors?.[0]?.message || err?.message || 'Unable to submit request.');
+      const parsed = extractApiFieldErrors(err, 'Unable to submit request.');
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
+      }
+      setError(parsed.bannerMessage);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -242,23 +269,47 @@ export default function ContactPage() {
                 <span className="text-xs font-semibold text-[#123524]">Full Name *</span>
                 <input
                   type="text"
+                  autoComplete="name"
                   required
                   value={formData.name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
+                  onBlur={() => handleFieldBlur('name')}
+                  aria-invalid={Boolean(fieldErrors.name)}
                   placeholder="Enter your full name"
-                  className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                  className={`rounded-2xl bg-[#F8F5EE] border px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
+                    fieldErrors.name
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
+                  }`}
                 />
+                {fieldErrors.name && (
+                  <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">Email *</span>
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={formData.email}
                   onChange={(e) => handleFieldChange('email', e.target.value)}
+                  onBlur={() => handleFieldBlur('email')}
+                  aria-invalid={Boolean(fieldErrors.email)}
                   placeholder="you@example.com"
-                  className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                  className={`rounded-2xl bg-[#F8F5EE] border px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
+                    fieldErrors.email
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
+                  }`}
                 />
+                {fieldErrors.email && (
+                  <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </label>
             </div>
 
@@ -269,13 +320,25 @@ export default function ContactPage() {
                 </span>
                 <input
                   type="tel"
+                  autoComplete="tel"
                   required
                   maxLength={16}
                   value={formData.phone}
                   onChange={(e) => handleFieldChange('phone', e.target.value)}
+                  onBlur={() => handleFieldBlur('phone')}
+                  aria-invalid={Boolean(fieldErrors.phone)}
                   placeholder="e.g., 9876543210"
-                  className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                  className={`rounded-2xl bg-[#F8F5EE] border px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
+                    fieldErrors.phone
+                      ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                      : 'border-[#123524]/15 focus:ring-[#123524]'
+                  }`}
                 />
+                {fieldErrors.phone && (
+                  <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                    {fieldErrors.phone}
+                  </p>
+                )}
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">Preferred Window</span>
@@ -329,9 +392,20 @@ export default function ContactPage() {
                 maxLength={500}
                 value={formData.message}
                 onChange={(e) => handleFieldChange('message', e.target.value)}
+                onBlur={() => handleFieldBlur('message')}
+                aria-invalid={Boolean(fieldErrors.message)}
                 placeholder="Tell us what event, booking, or account issue you need assistance with..."
-                className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                className={`rounded-2xl bg-[#F8F5EE] border px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
+                  fieldErrors.message
+                    ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'
+                    : 'border-[#123524]/15 focus:ring-[#123524]'
+                }`}
               />
+              {fieldErrors.message && (
+                <p role="alert" className="text-xs font-medium text-[#BA1A1A]">
+                  {fieldErrors.message}
+                </p>
+              )}
             </label>
 
             <Button type="submit" variant="lime" size="lg" loading={submitting} className="w-full">
