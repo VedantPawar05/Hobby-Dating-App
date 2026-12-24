@@ -1,4 +1,5 @@
 import { EventService } from '../services/event.service.js';
+import { EventBookmarkService } from '../services/event-bookmark.service.js';
 import { ApiResponse } from '../utils/api-response.js';
 import { SUPPORTED_CITIES } from '../utils/city.js';
 
@@ -151,6 +152,57 @@ export class EventController {
         statusCode: 200,
         message: 'Attendee checked in successfully',
         data: { booking },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Lists bookmarked events for the authenticated user.
+   */
+  static async getSavedEvents(req, res, next) {
+    try {
+      const savedEvents = await EventBookmarkService.getSavedEvents(req.user._id);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Saved events retrieved successfully',
+        data: { savedEvents },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Bookmarks an event for the authenticated user.
+   */
+  static async bookmarkEvent(req, res, next) {
+    try {
+      const { bookmark, created } = await EventBookmarkService.addBookmark(
+        req.user._id,
+        req.params.eventId
+      );
+      return ApiResponse.success(res, {
+        statusCode: created ? 201 : 200,
+        message: created ? 'Event saved to your bookmarks' : 'Event is already bookmarked',
+        data: { bookmarked: true, bookmark },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Removes an event bookmark for the authenticated user.
+   */
+  static async unbookmarkEvent(req, res, next) {
+    try {
+      await EventBookmarkService.removeBookmark(req.user._id, req.params.eventId);
+      return ApiResponse.success(res, {
+        statusCode: 200,
+        message: 'Event removed from your bookmarks',
+        data: { bookmarked: false },
       });
     } catch (error) {
       next(error);

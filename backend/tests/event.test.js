@@ -740,6 +740,43 @@ describe('Event Management & Discovery API (/api/events)', () => {
       expect(res.body.data.events).toEqual([]);
     });
 
+    it('returns identical eligible upcoming events for logged-in and logged-out requests with and without city=Bengaluru', async () => {
+      const bengaluruEvent = {
+        _id: new mongoose.Types.ObjectId(),
+        title: 'Cubbon Park 5K Run',
+        category: 'Running',
+        location: { city: 'Bengaluru', address: 'Cubbon Park Bandstand' },
+        startDateTime: new Date(Date.now() + 86400000),
+        endDateTime: new Date(Date.now() + 90000000),
+        capacity: 25,
+        bookedCount: 4,
+        price: 0,
+        status: 'published',
+      };
+
+      vi.spyOn(Event, 'find').mockImplementation(() => mockEventQueryChain([bengaluruEvent]));
+      vi.spyOn(Event, 'countDocuments').mockResolvedValue(1);
+
+      const guestAllRes = await request(app).get('/api/events?timeframe=upcoming');
+      const authAllRes = await request(app)
+        .get('/api/events?timeframe=upcoming')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(guestAllRes.status).toBe(200);
+      expect(authAllRes.status).toBe(200);
+      expect(authAllRes.body.data.events).toEqual(guestAllRes.body.data.events);
+
+      const guestBlrRes = await request(app).get('/api/events?city=Bengaluru&timeframe=upcoming');
+      const authBlrRes = await request(app)
+        .get('/api/events?city=Bengaluru&timeframe=upcoming')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(guestBlrRes.status).toBe(200);
+      expect(authBlrRes.status).toBe(200);
+      expect(authBlrRes.body.data.events).toEqual(guestBlrRes.body.data.events);
+      expect(authBlrRes.body.data.events[0].location.city).toBe('Bengaluru');
+    });
+
     it('protects private organizer information in public discovery payload', async () => {
       const mockChain = mockEventQueryChain([sampleEvent]);
       vi.spyOn(Event, 'find').mockReturnValue(mockChain);

@@ -2,13 +2,14 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import { EVENT_CATEGORIES, SORT_OPTIONS, PRICE_OPTIONS } from '../../constants/categories.js';
 import { normalizeCityDisplay } from '../../utils/city.js';
 
 export function EventFilters({ filters, onFilterChange, onReset }) {
   const pathname = usePathname();
   const [localSearch, setLocalSearch] = useState(filters.search || '');
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const debounceTimerRef = useRef(null);
 
@@ -48,6 +49,13 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
     onFilterChange('search', '');
   };
 
+  const activeSecondaryCount = [
+    filters.activityType,
+    filters.priceType && filters.priceType !== 'all' ? filters.priceType : '',
+    filters.startDate,
+    filters.endDate,
+  ].filter(Boolean).length;
+
   const activeAdvancedCount = [
     filters.city,
     filters.activityType,
@@ -58,12 +66,12 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
 
   return (
     <>
-      {/* Desktop Rounded-3xl Search & Filter Card matching AI Studio ExploreEventsPage */}
+      {/* Desktop Rounded-3xl Search & Primary Filter Bar */}
       <section
         aria-label="Event filters"
         className="hidden md:flex bg-white rounded-3xl border border-[#123524]/12 p-4 sm:p-5 flex-col gap-3.5"
       >
-        <div className="grid grid-cols-12 gap-3">
+        <div className="grid grid-cols-12 gap-3 items-center">
           <div className="col-span-5 relative flex items-center">
             <Search
               className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
@@ -110,21 +118,6 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
 
           <div className="col-span-2">
             <select
-              value={filters.priceType || 'all'}
-              onChange={(e) => onFilterChange('priceType', e.target.value)}
-              aria-label="Price filter"
-              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
-            >
-              {PRICE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="col-span-2">
-            <select
               value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
               onChange={(e) => {
                 const [sortBy, sortOrder] = e.target.value.split('_');
@@ -141,59 +134,103 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               ))}
             </select>
           </div>
-        </div>
 
-        <div className="grid grid-cols-12 gap-3 items-end">
-          <label className="col-span-3 flex flex-col gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-              Activity Type
-            </span>
-            <input
-              type="text"
-              placeholder="e.g., 5K Run, Doubles..."
-              value={filters.activityType || ''}
-              onChange={(e) => onFilterChange('activityType', e.target.value)}
-              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
-            />
-          </label>
-
-          <label className="col-span-3 flex flex-col gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-              From Date
-            </span>
-            <input
-              type="date"
-              aria-label="From date"
-              value={filters.startDate || ''}
-              onChange={(e) => onFilterChange('startDate', e.target.value)}
-              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
-            />
-          </label>
-
-          <label className="col-span-3 flex flex-col gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-              To Date
-            </span>
-            <input
-              type="date"
-              aria-label="To date"
-              min={filters.startDate || undefined}
-              value={filters.endDate || ''}
-              onChange={(e) => onFilterChange('endDate', e.target.value)}
-              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
-            />
-          </label>
-
-          <div className="col-span-3 flex items-end justify-end">
+          <div className="col-span-2 flex justify-end">
             <button
               type="button"
-              onClick={onReset}
-              className="px-4 py-2 rounded-full border border-[#123524]/15 bg-[#F8F5EE] text-xs font-semibold text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors cursor-pointer"
+              onClick={() => setMoreFiltersOpen((prev) => !prev)}
+              aria-expanded={moreFiltersOpen}
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                moreFiltersOpen || activeSecondaryCount > 0
+                  ? 'bg-[#C6E9D1]/60 border-[#123524]/30 text-[#123524]'
+                  : 'bg-[#F8F5EE] border-[#123524]/12 text-[#123524] hover:bg-[#C6E9D1]/35'
+              }`}
             >
-              Reset Filters
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                More Filters{activeSecondaryCount > 0 ? ` (${activeSecondaryCount})` : ''}
+              </span>
+              {moreFiltersOpen ? (
+                <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
+
+        {/* Expandable Secondary Filters */}
+        {moreFiltersOpen && (
+          <div className="grid grid-cols-12 gap-3 items-end pt-3 border-t border-[#123524]/10">
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                Price
+              </span>
+              <select
+                value={filters.priceType || 'all'}
+                onChange={(e) => onFilterChange('priceType', e.target.value)}
+                aria-label="Price filter"
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              >
+                {PRICE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="col-span-4 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                Activity Type
+              </span>
+              <input
+                type="text"
+                placeholder="e.g., 5K Run, Doubles..."
+                value={filters.activityType || ''}
+                onChange={(e) => onFilterChange('activityType', e.target.value)}
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </label>
+
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                From Date
+              </span>
+              <input
+                type="date"
+                aria-label="From date"
+                value={filters.startDate || ''}
+                onChange={(e) => onFilterChange('startDate', e.target.value)}
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </label>
+
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                To Date
+              </span>
+              <input
+                type="date"
+                aria-label="To date"
+                min={filters.startDate || undefined}
+                value={filters.endDate || ''}
+                onChange={(e) => onFilterChange('endDate', e.target.value)}
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </label>
+
+            <div className="col-span-2 flex items-end justify-end">
+              <button
+                type="button"
+                onClick={onReset}
+                className="w-full px-3.5 py-2 rounded-full border border-[#123524]/15 bg-[#F8F5EE] text-xs font-semibold text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Reset Filters
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Category Pill Bar */}
         <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#123524]/10">

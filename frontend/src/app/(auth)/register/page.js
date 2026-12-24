@@ -399,7 +399,7 @@ export default function RegisterPage() {
                   type="email"
                   autoComplete="section-signup email"
                   required
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   value={formData.email}
                   onChange={handleChange}
                   className={`w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 ${

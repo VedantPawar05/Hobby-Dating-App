@@ -295,7 +295,7 @@ function LoginForm() {
                   type="email"
                   autoComplete="username"
                   required
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   value={email}
                   onChange={(e) => {
                     const nextValue = e.target.value;

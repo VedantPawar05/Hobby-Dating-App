@@ -21,6 +21,7 @@ import { escapeRegex } from '../utils/regex.js';
 import { syncCompletedEventsIfConnected } from './event-lifecycle.service.js';
 import { UserService } from './user.service.js';
 import { NotificationService } from './notification.service.js';
+import { WaitlistService } from './waitlist.service.js';
 import { PaymentService } from './payment.service.js';
 import { PaymentTransaction } from '../models/payment-transaction.model.js';
 import { BOOKING_PAYMENT_STATUSES, PAYMENT_STATUSES } from '../constants/payment.constants.js';
@@ -561,6 +562,11 @@ export class AdminService {
         link: `/events/${event._id}`,
         dedupeKey: `event_appr:${event._id}`,
       });
+      try {
+        await WaitlistService.notifySubscribersForEvent(event);
+      } catch {
+        // Non-critical waitlist fan-out must never block event approval
+      }
     } else if (targetStatus === EVENT_STATUSES.REJECTED) {
       await NotificationService.safeCreate({
         recipient: organizerId,

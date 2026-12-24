@@ -21,8 +21,9 @@ import {
   normalizeIndianPhone,
   validateSupportCallbackField,
   validateSupportCallbackForm,
+  buildSubmittedCallbackSummary,
+  parseSupportCallbackError,
 } from '../../constants/support.js';
-import { extractApiFieldErrors } from '../../utils/authValidation.js';
 import supportService from '../../services/support.service.js';
 import { warmUpBackend } from '../../services/api.js';
 
@@ -50,6 +51,7 @@ export function Footer() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [isDuplicateError, setIsDuplicateError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submittedSummary, setSubmittedSummary] = useState(null);
 
@@ -91,6 +93,7 @@ export function Footer() {
 
   const handleOpenCallback = () => {
     setSubmitError('');
+    setIsDuplicateError(false);
     setFieldErrors({});
     setSubmittedSummary(null);
     setCallbackOpen(true);
@@ -101,13 +104,17 @@ export function Footer() {
     if (submitting || submittingRef.current) return;
     setCallbackOpen(false);
     setSubmitError('');
+    setIsDuplicateError(false);
     setFieldErrors({});
     setSubmittedSummary(null);
   };
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (submitError) setSubmitError('');
+    if (submitError) {
+      setSubmitError('');
+      setIsDuplicateError(false);
+    }
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const nextMsg = validateSupportCallbackField(field, value);
@@ -170,19 +177,19 @@ export function Footer() {
 
       const created = res?.data?.callbackRequest;
       if (!res?.success || !created) {
-        throw new Error(res?.message || 'Unable to submit callback request.');
+        throw new Error(res?.message || 'Unable to submit support request right now. Please try again.');
       }
 
-      setSubmittedSummary({
-        id: created?._id || null,
-        name: created?.name || trimmedName,
-        email: created?.email || trimmedEmail,
-        phone: created?.phone || canonicalPhone,
-        preferredTime: created?.preferredTime || formData.preferredTime,
-        topic: created?.topic || formData.topic || '',
-        confirmationText:
-          res?.message || 'Callback request received! Our support team will reach out shortly.',
-      });
+      setIsDuplicateError(false);
+      setSubmittedSummary(
+        buildSubmittedCallbackSummary(res, {
+          name: trimmedName,
+          email: trimmedEmail,
+          phone: canonicalPhone,
+          preferredTime: formData.preferredTime,
+          topic: formData.topic,
+        })
+      );
       setFieldErrors({});
       setFormData({
         name: user?.fullName || '',
@@ -194,7 +201,8 @@ export function Footer() {
         website: '',
       });
     } catch (err) {
-      const parsed = extractApiFieldErrors(err, 'Unable to submit callback request.');
+      const parsed = parseSupportCallbackError(err);
+      setIsDuplicateError(parsed.isDuplicate);
       if (Object.keys(parsed.fieldErrors).length > 0) {
         setFieldErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
       }
@@ -500,7 +508,11 @@ export function Footer() {
                 {submitError && (
                   <div
                     role="alert"
-                    className="p-3.5 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-xs font-semibold flex items-start gap-2"
+                    className={`p-3.5 rounded-2xl text-xs font-semibold flex items-start gap-2 ${
+                      isDuplicateError
+                        ? 'bg-[#FDE69A] text-[#123524]'
+                        : 'bg-[#FEE2E2] text-[#991B1B]'
+                    }`}
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{submitError}</span>
@@ -544,7 +556,7 @@ export function Footer() {
                       onChange={(e) => handleFieldChange('email', e.target.value)}
                       onBlur={() => handleFieldBlur('email')}
                       aria-invalid={Boolean(fieldErrors.email)}
-                      placeholder="you@example.com"
+                      placeholder="Enter your email address"
                       className={`rounded-2xl border bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] focus:ring-2 focus:outline-none ${
                         fieldErrors.email
                           ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]/30'

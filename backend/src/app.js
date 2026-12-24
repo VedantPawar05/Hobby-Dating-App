@@ -26,7 +26,7 @@ app.use(
 const corsOptions = {
   origin: createCorsOriginValidator(),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-idempotency-key'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-idempotency-key', 'Cache-Control', 'Pragma'],
   credentials: true,
 };
 app.use(cors(corsOptions));

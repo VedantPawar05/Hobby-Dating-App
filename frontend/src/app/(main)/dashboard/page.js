@@ -17,6 +17,7 @@ import {
   calculateProfileCompletion,
 } from '../../../components/profile/ProfileCompletionCard.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
+import { useDeferredLoading } from '../../../hooks/useDeferredLoading.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
@@ -33,19 +34,30 @@ import {
   Bell,
   Clock,
   Sparkles,
+  Bookmark,
+  Trash2,
 } from 'lucide-react';
 import { formatDateTime, formatPrice } from '../../../utils/formatters.js';
-import { normalizeCityDisplay } from '../../../utils/city.js';
+import { normalizeCityDisplay, formatLocationLine } from '../../../utils/city.js';
+import {
+  normalizeGenderValue,
+  normalizeConnectionPreferenceValue,
+} from '../../../constants/categories.js';
+import { getHostApplicationMeta } from '../../../constants/hostApplication.js';
+import { getFriendlyErrorMessage } from '../../../utils/errors.js';
 
 function DashboardContent() {
   const { user, profileCompletion, setProfileCompletion, updateUser } = useAuth();
   const [bookings, setBookings] = useState([]);
+  const [savedEvents, setSavedEvents] = useState([]);
+  const [removingBookmarkId, setRemovingBookmarkId] = useState(null);
   const [matchCount, setMatchCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [myReports, setMyReports] = useState([]);
   const [organizerAppStatus, setOrganizerAppStatus] = useState(null);
   const [bookingTab, setBookingTab] = useState('upcoming');
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDeferredLoading(loading, 150);
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(null);
   const [feedback, setFeedback] = useState({ type: null, message: '' });
@@ -83,9 +95,10 @@ function DashboardContent() {
     setLoading(true);
     setError('');
     try {
-      const [bookingsRes, completionRes, profileRes, matchesRes, unreadRes, reportsRes, appRes] =
+      const [bookingsRes, savedRes, completionRes, profileRes, matchesRes, unreadRes, reportsRes, appRes] =
         await Promise.all([
           eventService.getMyBookings({ limit: 50 }),
+          eventService.getSavedEvents().catch(() => null),
           userService.getProfileCompletion().catch(() => null),
           userService.getProfile().catch(() => null),
           mixerService.getMyMatches({ limit: 1 }).catch(() => null),
@@ -97,6 +110,9 @@ function DashboardContent() {
       if (!mountedRef.current || seq !== hubFetchSeqRef.current) return;
 
       setBookings(bookingsRes?.data?.bookings || []);
+      if (Array.isArray(savedRes?.data?.savedEvents)) {
+        setSavedEvents(savedRes.data.savedEvents);
+      }
       if (profileRes?.data?.profile) {
         updateUser(profileRes.data.profile);
       }
@@ -120,7 +136,12 @@ function DashboardContent() {
       }
     } catch (err) {
       if (!mountedRef.current || seq !== hubFetchSeqRef.current) return;
-      setError(err?.message || 'Check your connection and try again.');
+      setError(
+        getFriendlyErrorMessage(
+          err,
+          'Unable to load your bookings and hub summary right now. Please check your connection and try again.'
+        )
+      );
     } finally {
       if (mountedRef.current && seq === hubFetchSeqRef.current) {
         setLoading(false);
@@ -131,6 +152,53 @@ function DashboardContent() {
   useEffect(() => {
     fetchHubData();
   }, [fetchHubData]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleSync = (e) => {
+      const { eventId, bookmarked } = e?.detail || {};
+      if (!eventId) return;
+      if (!bookmarked) {
+        setSavedEvents((prev) =>
+          prev.filter((item) => String(item.eventId) !== String(eventId))
+        );
+      } else {
+        eventService
+          .getSavedEvents()
+          .then((res) => {
+            if (mountedRef.current && Array.isArray(res?.data?.savedEvents)) {
+              setSavedEvents(res.data.savedEvents);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('vibemeet:bookmarks-changed', handleSync);
+    return () => window.removeEventListener('vibemeet:bookmarks-changed', handleSync);
+  }, []);
+
+  const handleRemoveBookmark = async (targetEventId, title) => {
+    if (!targetEventId || removingBookmarkId) return;
+    setRemovingBookmarkId(String(targetEventId));
+    setFeedback({ type: null, message: '' });
+    try {
+      await eventService.unbookmarkEvent(targetEventId);
+      setSavedEvents((prev) =>
+        prev.filter((item) => String(item.eventId) !== String(targetEventId))
+      );
+      setFeedback({
+        type: 'success',
+        message: title ? `Removed "${title}" from Saved Events.` : 'Removed from Saved Events.',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Unable to remove bookmark right now.',
+      });
+    } finally {
+      setRemovingBookmarkId(null);
+    }
+  };
 
   const handleOpenTicket = async (bookingId) => {
     setTicketModal({ open: true, loading: true, error: '', data: null });
@@ -192,10 +260,10 @@ function DashboardContent() {
     bookingTab === 'upcoming'
       ? upcomingBookings
       : bookingTab === 'pending'
-      ? pendingPaymentBookings
-      : bookingTab === 'past'
-      ? pastBookings
-      : cancelledBookings;
+        ? pendingPaymentBookings
+        : bookingTab === 'past'
+          ? pastBookings
+          : cancelledBookings;
 
   const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'Member';
   const effectiveCompletion = profileCompletion || calculateProfileCompletion(user);
@@ -222,9 +290,7 @@ function DashboardContent() {
               href="/become-organizer"
               className="px-4 py-2 rounded-full bg-white border border-[#123524]/15 text-xs font-semibold text-[#123524] hover:bg-[#123524] hover:text-[#F8F5EE] transition-colors"
             >
-              {organizerAppStatus?.status === 'pending'
-                ? 'Host App: Pending'
-                : 'Become an Organizer'}
+              {getHostApplicationMeta(organizerAppStatus?.status, user?.role).ctaLabel}
             </Link>
           )}
         </div>
@@ -248,10 +314,16 @@ function DashboardContent() {
               Hey {firstName}, ready to get out there?
             </h1>
             <p className="text-xs sm:text-sm text-[#F8F5EE]/75 mt-1">
-              {normalizeCityDisplay(user?.city) || 'Your City'}
-              {user?.locality ? `, ${user.locality}` : ''}
-              {user?.connectionPreference ? ` · ${user.connectionPreference}` : ''}
+              {formatLocationLine(user?.city, user?.locality) || 'City not set'}
+              {normalizeGenderValue(user?.gender)
+                ? ` · ${normalizeGenderValue(user?.gender)}`
+                : ''}
             </p>
+            {normalizeConnectionPreferenceValue(user?.connectionPreference) && (
+              <span className="inline-block mt-2 px-3 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
+                Open to: {normalizeConnectionPreferenceValue(user?.connectionPreference)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -278,11 +350,10 @@ function DashboardContent() {
             {effectiveCompletion?.isComplete
               ? 'Your profile is ready for upcoming 24h mixers.'
               : effectiveCompletion?.missingFields?.length
-              ? `Add ${
-                  PROFILE_COMPLETION_STEPS.find((s) => s.key === effectiveCompletion.missingFields[0])
-                    ?.label || effectiveCompletion.missingFields[0]
+                ? `Add ${PROFILE_COMPLETION_STEPS.find((s) => s.key === effectiveCompletion.missingFields[0])
+                  ?.label || effectiveCompletion.missingFields[0]
                 } to boost your profile`
-              : 'Keep your profile updated for natural connections'}
+                : 'Keep your profile updated for natural connections'}
           </p>
         </div>
       </section>
@@ -408,11 +479,10 @@ function DashboardContent() {
       {feedback.message && (
         <div
           role="status"
-          className={`p-4 rounded-2xl text-sm font-semibold flex items-center gap-2.5 ${
-            feedback.type === 'success'
-              ? 'bg-[#C6E9D1] text-[#123524]'
-              : 'bg-[#FEE2E2] text-[#991B1B]'
-          }`}
+          className={`p-4 rounded-2xl text-sm font-semibold flex items-center gap-2.5 ${feedback.type === 'success'
+            ? 'bg-[#C6E9D1] text-[#123524]'
+            : 'bg-[#FEE2E2] text-[#991B1B]'
+            }`}
         >
           {feedback.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -470,11 +540,10 @@ function DashboardContent() {
                 key={tab.id}
                 type="button"
                 onClick={() => setBookingTab(tab.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  bookingTab === tab.id
-                    ? 'bg-[#123524] text-[#F8F5EE]'
-                    : 'text-[#123524]/75 hover:text-[#123524]'
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${bookingTab === tab.id
+                  ? 'bg-[#123524] text-[#F8F5EE]'
+                  : 'text-[#123524]/75 hover:text-[#123524]'
+                  }`}
               >
                 {tab.label}
               </button>
@@ -482,11 +551,15 @@ function DashboardContent() {
           </div>
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
+        {loading && bookings.length === 0 ? (
+          showSkeleton ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          ) : (
+            <div className="min-h-[340px]" aria-hidden="true" />
+          )
         ) : error ? (
           <ErrorState
             title="Could not load your bookings"
@@ -498,19 +571,21 @@ function DashboardContent() {
             icon={Calendar}
             title={
               bookingTab === 'upcoming'
-                ? 'No upcoming booked events yet'
+                ? 'No upcoming bookings yet'
                 : bookingTab === 'pending'
-                ? 'No pending-payment reservations'
-                : bookingTab === 'past'
-                ? 'No past attended activities yet'
-                : 'No cancelled bookings'
+                  ? 'No payment-pending bookings'
+                  : bookingTab === 'past'
+                    ? 'No attended activities yet'
+                    : 'No cancelled bookings'
             }
             description={
               bookingTab === 'upcoming'
-                ? 'Reserve a spot at a local run, climb, or workshop to get your QR check-in pass.'
+                ? 'Reserve a spot at a local run, climb, or workshop to get your QR ticket.'
                 : bookingTab === 'pending'
-                ? 'Unpaid reservations awaiting payment verification will appear here.'
-                : 'Activities in this category will appear here.'
+                  ? 'Paid bookings awaiting payment confirmation will appear here.'
+                  : bookingTab === 'past'
+                    ? 'Completed activities you attended will appear here with mixer access and feedback.'
+                    : 'Bookings you cancel or unpaid holds that expire will appear here.'
             }
             action={
               bookingTab === 'upcoming' ? (
@@ -584,7 +659,7 @@ function DashboardContent() {
                   {isPendingPayment && (
                     <div className="p-3.5 rounded-2xl bg-[#FDE69A]/70 text-[#123524] text-xs space-y-0.5">
                       <p className="font-bold">
-                        Payment verification required — live gateway not configured.
+                        Payment verification pending — online checkout is not yet available.
                       </p>
                       <p>
                         {b.paymentExpiresAt
@@ -598,12 +673,12 @@ function DashboardContent() {
                   {b.status === 'cancelled' && b.paymentStatus && b.paymentStatus !== 'not_required' && (
                     <p className="text-xs text-[#123524]/70">
                       {b.refundStatus === 'refunded'
-                        ? `Simulated refund processed (${formatPrice(b.refundAmount)}).`
+                        ? `Refund recorded (${formatPrice(b.refundAmount)}).`
                         : b.paymentStatus === 'failed'
-                        ? 'Payment failed — reserved spot released.'
-                        : b.paymentStatus === 'cancelled'
-                        ? 'Payment cancelled or reservation expired — spot released.'
-                        : null}
+                          ? 'Payment failed — reserved spot released.'
+                          : b.paymentStatus === 'cancelled'
+                            ? 'Payment cancelled or reservation expired — spot released.'
+                            : null}
                     </p>
                   )}
 
@@ -652,8 +727,8 @@ function DashboardContent() {
                         {actionLoading === b._id
                           ? 'Cancelling...'
                           : isPendingPayment
-                          ? 'Cancel Hold'
-                          : 'Cancel'}
+                            ? 'Cancel Hold'
+                            : 'Cancel'}
                       </button>
                     ) : null}
                   </footer>
@@ -702,6 +777,122 @@ function DashboardContent() {
           </div>
         </section>
       )}
+
+      {/* Saved Events Section */}
+      <section id="hub-saved" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Bookmark className="w-5 h-5 text-[#123524]" aria-hidden="true" />
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#123524]">
+              Saved Events ({savedEvents.length})
+            </h2>
+          </div>
+          <Link
+            href="/events"
+            className="text-xs font-bold text-[#123524] hover:underline underline-offset-4"
+          >
+            Browse more activities →
+          </Link>
+        </div>
+
+        {loading && savedEvents.length === 0 ? (
+          showSkeleton ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          ) : (
+            <div className="min-h-[120px]" aria-hidden="true" />
+          )
+        ) : savedEvents.length === 0 ? (
+          <div className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-display text-sm font-bold text-[#123524]">No saved events yet</p>
+              <p className="text-xs text-[#123524]/70">
+                Tap Save on any Explore event card or event page to revisit it later.
+              </p>
+            </div>
+            <Link
+              href="/events"
+              className="px-4 py-2 rounded-full bg-[#F8F5EE] border border-[#123524]/15 text-xs font-bold text-[#123524] hover:bg-[#C6E9D1]/50 transition-colors"
+            >
+              Explore Events
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {savedEvents.map((item) => {
+              const ev = item.event;
+              const isAvailable = item.availabilityStatus === 'available' && ev;
+              const statusLabel =
+                item.availabilityStatus === 'removed'
+                  ? 'Event Removed'
+                  : item.availabilityStatus === 'expired'
+                    ? 'Past Event'
+                    : item.availabilityStatus === 'unavailable'
+                      ? 'Unavailable'
+                      : null;
+
+              return (
+                <article
+                  key={item._id}
+                  className="bg-white border border-[#123524]/12 rounded-3xl p-5 flex items-start justify-between gap-4"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {ev?.category && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#F8F5EE] text-[#123524] text-[11px] font-semibold">
+                          {ev.category}
+                        </span>
+                      )}
+                      {statusLabel && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] text-[11px] font-bold">
+                          {statusLabel}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#123524] truncate">
+                      {ev?.title || 'This event is no longer available'}
+                    </h3>
+                    {ev ? (
+                      <p className="text-xs text-[#123524]/70 tabular-nums">
+                        {formatDateTime(ev.startDateTime)}
+                        {ev.location?.city ? ` · ${normalizeCityDisplay(ev.location.city)}` : ''}
+                        {typeof ev.price === 'number' ? ` · ${formatPrice(ev.price)}` : ''}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[#123524]/60">
+                        The organizer removed this listing. You can safely remove this bookmark.
+                      </p>
+                    )}
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      {isAvailable && (
+                        <Link
+                          href={`/events/${ev._id}`}
+                          className="text-xs font-bold text-[#123524] underline underline-offset-4"
+                        >
+                          View Details
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        disabled={removingBookmarkId === String(item.eventId)}
+                        onClick={() => handleRemoveBookmark(item.eventId, ev?.title)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#991B1B] hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {removingBookmarkId === String(item.eventId) ? 'Removing...' : 'Remove'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* QR Ticket Modal */}
       {ticketModal.open && (
@@ -767,9 +958,8 @@ function DashboardContent() {
 
                   {ticketModal.data.qrCodeDataUrl && (
                     <div
-                      className={`w-52 h-52 p-3 rounded-3xl bg-[#F8F5EE] border border-[#123524]/12 flex items-center justify-center ${
-                        ticketModal.data.booking?.status === 'cancelled' ? 'opacity-40' : ''
-                      }`}
+                      className={`w-52 h-52 p-3 rounded-3xl bg-[#F8F5EE] border border-[#123524]/12 flex items-center justify-center ${ticketModal.data.booking?.status === 'cancelled' ? 'opacity-40' : ''
+                        }`}
                     >
                       <img
                         src={ticketModal.data.qrCodeDataUrl}

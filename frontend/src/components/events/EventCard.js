@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Bookmark,
   Calendar,
   CheckCircle2,
   Clock,
@@ -40,6 +41,9 @@ export function EventCard({
   onJoin = null,
   onLeave = null,
   actionBusy = false,
+  isBookmarked = false,
+  onToggleBookmark = null,
+  bookmarkBusy = false,
 }) {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -89,8 +93,11 @@ export function EventCard({
   const activeSrc = coverImage && !useFallback ? coverImage : fallbackSrc;
 
   const organizerId = organizer?._id || organizer;
-  const organizerName = organizer?.fullName || 'Verified Host';
-  const organizerInitial = organizerName.charAt(0).toUpperCase();
+  const organizerName =
+    typeof organizer === 'object' && typeof organizer?.fullName === 'string'
+      ? organizer.fullName.trim()
+      : '';
+  const organizerInitial = organizerName ? organizerName.charAt(0).toUpperCase() : '';
   const isOwner = Boolean(currentUserId && organizerId && String(organizerId) === String(currentUserId));
   const isConfirmedBooking = booking?.status === 'confirmed';
   const isPendingPayment = booking?.status === 'pending_payment';
@@ -153,46 +160,24 @@ export function EventCard({
             )}
 
             {/* Top-left Category Pill */}
-            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#F8F5EE]/95 text-[#123524] text-xs font-semibold">
+            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#F8F5EE]/95 text-[#123524] text-xs font-semibold shadow-sm">
               {category}
             </span>
 
-            {/* Top-right Price & Status Pills */}
-            <div className="absolute top-3 right-3 flex items-center gap-1.5">
-              {isPreview ? (
-                <span className="px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
-                  Activity Preview
-                </span>
-              ) : isConfirmedBooking ? (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C6E9D1] text-[#123524] text-xs font-bold">
-                  <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                  {hasCheckedIn ? 'Checked In' : 'Joined'}
-                </span>
-              ) : isPendingPayment ? (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
-                  <Clock className="w-3 h-3" aria-hidden="true" />
-                  Payment Hold
-                </span>
-              ) : hasEnded ? (
-                <span className="px-3 py-1 rounded-full bg-[#F8F5EE]/95 text-[#123524]/70 text-xs font-bold">
-                  Completed
-                </span>
-              ) : null}
-
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-bold tabular-nums ${
-                  Number(price) === 0
-                    ? 'bg-[#B5F261] text-[#123524]'
-                    : 'bg-white/95 text-[#123524]'
-                }`}
-              >
-                {displayPrice}
-              </span>
-            </div>
+            {/* Top-right Price Pill */}
+            <span
+              className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold tabular-nums shadow-sm ${
+                Number(price) === 0
+                  ? 'bg-[#B5F261] text-[#123524]'
+                  : 'bg-white/95 text-[#123524]'
+              }`}
+            >
+              {displayPrice}
+            </span>
           </div>
 
-          {/* Body Content matching AI Studio EventCard */}
-          <div className="p-5 flex-1 flex flex-col justify-between gap-3.5">
+          {/* Body Content */}
+          <div className="p-5 flex-1 flex flex-col justify-between gap-4">
             <div className="space-y-1.5">
               <h3 className="font-display text-lg font-bold text-[#123524] leading-snug line-clamp-2 group-hover:underline decoration-[#123524]/30 underline-offset-4">
                 {title}
@@ -218,8 +203,8 @@ export function EventCard({
               )}
             </div>
 
-            <div className="space-y-4">
-              {/* Capacity Row & Progress Bar */}
+            <div className="space-y-3">
+              {/* Availability & Status Row */}
               {isPreview ? (
                 <div className="flex items-center justify-between text-xs text-[#123524]/75">
                   <span className="font-semibold text-[#123524]">
@@ -228,7 +213,7 @@ export function EventCard({
                 </div>
               ) : (
                 <div>
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
                     {isSoldOut ? (
                       <span className="font-bold text-[#991B1B]">Event Full</span>
                     ) : isAlmostFull ? (
@@ -241,11 +226,21 @@ export function EventCard({
                       </span>
                     )}
 
-                    {isAlmostFull && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#F7BA89]/45 text-[#123524] text-[11px] font-bold">
-                        Almost full
+                    {isConfirmedBooking ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#123524]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#123524]" aria-hidden="true" />
+                        {hasCheckedIn ? 'Checked In' : 'Joined'}
                       </span>
-                    )}
+                    ) : isPendingPayment ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B45309]">
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        Payment Hold
+                      </span>
+                    ) : hasEnded ? (
+                      <span className="text-[11px] font-semibold text-[#123524]/60">
+                        Completed
+                      </span>
+                    ) : null}
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[#F8F5EE] overflow-hidden">
                     <div
@@ -258,16 +253,51 @@ export function EventCard({
                 </div>
               )}
 
-              {/* Host Row */}
-              <div className="pt-2 border-t border-[#123524]/10 flex items-center gap-2 text-xs text-[#123524]/75">
-                <span className="w-6 h-6 rounded-full bg-[#123524] text-[#B5F261] text-[10px] font-bold flex items-center justify-center shrink-0">
-                  {organizerInitial}
-                </span>
-                <span className="truncate font-medium">
-                  {isPreview ? `Example Host · ${organizerName}` : `Hosted by ${organizerName}`}
-                </span>
-                <ShieldCheck className="w-3.5 h-3.5 text-[#123524]/60 shrink-0" aria-hidden="true" />
-              </div>
+              {/* Host & Bookmark Footer Row */}
+              {(organizerName && !isPreview) || (onToggleBookmark && !isPreview) ? (
+                <div className="pt-2.5 border-t border-[#123524]/10 flex items-center justify-between gap-2 text-xs text-[#123524]/75">
+                  {organizerName && !isPreview ? (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-[#123524] text-[#B5F261] text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {organizerInitial}
+                      </span>
+                      <span className="truncate font-medium">Hosted by {organizerName}</span>
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#123524]/60 shrink-0" aria-hidden="true" />
+                    </div>
+                  ) : (
+                    <span />
+                  )}
+
+                  {onToggleBookmark && !isPreview && (
+                    <button
+                      type="button"
+                      disabled={bookmarkBusy}
+                      aria-pressed={isBookmarked}
+                      aria-label={isBookmarked ? 'Remove bookmark' : 'Save event'}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (!authLoading && !isAuthenticated) {
+                          setLoginPromptOpen(true);
+                          return;
+                        }
+                        onToggleBookmark(event, isBookmarked);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
+                        isBookmarked
+                          ? 'bg-[#B5F261]/55 border-[#123524]/30 text-[#123524]'
+                          : 'bg-[#F8F5EE] border-[#123524]/15 text-[#123524]/75 hover:bg-[#C6E9D1]/40 hover:text-[#123524]'
+                      }`}
+                    >
+                      <Bookmark
+                        className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>{isBookmarked ? 'Saved' : 'Save'}</span>
+                    </button>
+                  )}
+                </div>
+              ) : null}
             </div>
           </div>
         </Link>

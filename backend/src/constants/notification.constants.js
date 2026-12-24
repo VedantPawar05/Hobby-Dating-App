@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = {
   EVENT_REJECTED: 'event_rejected',
   EVENT_CANCELLED: 'event_cancelled',
   EVENT_UPDATED: 'event_updated',
+  WAITLIST_EVENT_MATCH: 'waitlist_event_match',
   MUTUAL_MATCH: 'mutual_match',
   NEW_MESSAGE: 'new_message',
   ADMIN_NEW_APPLICATION: 'admin_new_application',

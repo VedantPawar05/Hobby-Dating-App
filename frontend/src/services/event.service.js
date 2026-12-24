@@ -22,7 +22,13 @@ export const eventService = {
    * Retrieves public upcoming events with optional filters and pagination.
    */
   async getEvents(params = {}) {
-    return api.get('/events', { params: cleanParams(params) });
+    return api.get('/events', {
+      params: cleanParams(params),
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+      },
+    });
   },
 
   /**
@@ -103,6 +109,45 @@ export const eventService = {
    */
   async checkInAttendee(eventId, payload) {
     return api.post(`/events/${eventId}/check-in`, payload);
+  },
+
+  /**
+   * Retrieves the authenticated user's bookmarked/saved events.
+   */
+  async getSavedEvents() {
+    return api.get('/events/saved', {
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    });
+  },
+
+  /**
+   * Bookmarks an event for the authenticated user and broadcasts sync state.
+   */
+  async bookmarkEvent(eventId) {
+    const res = await api.post(`/events/${eventId}/bookmark`);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('vibemeet:bookmarks-changed', {
+          detail: { eventId: String(eventId), bookmarked: true },
+        })
+      );
+    }
+    return res;
+  },
+
+  /**
+   * Removes an event bookmark for the authenticated user and broadcasts sync state.
+   */
+  async unbookmarkEvent(eventId) {
+    const res = await api.delete(`/events/${eventId}/bookmark`);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('vibemeet:bookmarks-changed', {
+          detail: { eventId: String(eventId), bookmarked: false },
+        })
+      );
+    }
+    return res;
   },
 };
 

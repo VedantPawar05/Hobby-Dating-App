@@ -55,6 +55,27 @@ export const notificationService = {
   async deleteNotification(notificationId) {
     return api.delete(`/notifications/${notificationId}`);
   },
+
+  /**
+   * Retrieves the authenticated user's active city/activity waitlist subscriptions.
+   */
+  async getWaitlistSubscriptions() {
+    return api.get('/notifications/waitlist');
+  },
+
+  /**
+   * Subscribes the authenticated user to city/activity waitlist alerts.
+   */
+  async subscribeWaitlist(payload) {
+    return api.post('/notifications/waitlist', payload);
+  },
+
+  /**
+   * Unsubscribes from a waitlist alert by subscription ID.
+   */
+  async unsubscribeWaitlist(subscriptionId) {
+    return api.delete(`/notifications/waitlist/${subscriptionId}`);
+  },
 };
 
 export default notificationService;

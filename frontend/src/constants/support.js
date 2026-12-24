@@ -1,4 +1,4 @@
-import { isValidEmail, validateEmail } from '../utils/authValidation.js';
+import { isValidEmail, validateEmail, extractApiFieldErrors } from '../utils/authValidation.js';
 
 const rawSupportEmail = (process.env.NEXT_PUBLIC_SUPPORT_EMAIL || '').trim();
 const rawSupportPhone = (process.env.NEXT_PUBLIC_SUPPORT_PHONE || '').trim();
@@ -118,4 +118,47 @@ export function validateSupportCallbackForm(formData) {
     if (err) errors[field] = err;
   }
   return { errors, isValid: Object.keys(errors).length === 0 };
+}
+
+/**
+ * Builds a consistent confirmation summary for both /contact and the Footer callback modal.
+ */
+export function buildSubmittedCallbackSummary(res, fallback) {
+  const created = res?.data?.callbackRequest;
+  return {
+    id: created?._id || null,
+    name: created?.name || fallback.name,
+    email: created?.email || fallback.email,
+    phone: created?.phone || fallback.phone,
+    preferredTime: created?.preferredTime || fallback.preferredTime,
+    topic: created?.topic || fallback.topic || '',
+    confirmationText:
+      res?.message || 'Callback request received! Our support team will reach out shortly.',
+  };
+}
+
+/**
+ * Standardizes duplicate-request (429), validation (400), and server/network error feedback
+ * across Contact Customer Support and the callback request modal.
+ */
+export function parseSupportCallbackError(err) {
+  if (err?.status === 429) {
+    return {
+      isDuplicate: true,
+      fieldErrors: {},
+      bannerMessage:
+        err?.message ||
+        'A callback request for this email or phone was already submitted recently. Our team will reach out shortly.',
+    };
+  }
+
+  const parsed = extractApiFieldErrors(
+    err,
+    'Unable to submit support request right now. Please try again.'
+  );
+  return {
+    isDuplicate: false,
+    fieldErrors: parsed.fieldErrors,
+    bannerMessage: parsed.bannerMessage,
+  };
 }

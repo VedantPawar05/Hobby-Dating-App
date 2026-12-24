@@ -81,6 +81,8 @@ function NotificationsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(null);
+  const [waitlistSubs, setWaitlistSubs] = useState([]);
+  const [removingSubId, setRemovingSubId] = useState(null);
 
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
@@ -108,6 +110,28 @@ function NotificationsContent() {
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    notificationService
+      .getWaitlistSubscriptions()
+      .then((res) => {
+        setWaitlistSubs(res?.data?.subscriptions || []);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleUnsubscribeWaitlist = async (subId) => {
+    if (!subId || removingSubId) return;
+    setRemovingSubId(subId);
+    try {
+      await notificationService.unsubscribeWaitlist(subId);
+      setWaitlistSubs((prev) => prev.filter((s) => s._id !== subId));
+    } catch {
+      // Keep current list on transient error
+    } finally {
+      setRemovingSubId(null);
+    }
+  };
 
   const handleMarkAsRead = async (notificationId) => {
     try {
@@ -222,6 +246,46 @@ function NotificationsContent() {
           )}
         </button>
       </div>
+
+      {waitlistSubs.length > 0 && (
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-bold text-[#123524]">
+                Event Waitlist Alerts ({waitlistSubs.length})
+              </h2>
+              <p className="text-xs text-[#123524]/65">
+                You will be notified here when matching upcoming events are published.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {waitlistSubs.map((sub) => (
+              <div
+                key={sub._id}
+                className="flex items-center justify-between gap-2 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 px-4 py-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-bold text-[#123524] truncate">{sub.city}</p>
+                  <p className="text-[11px] text-[#123524]/65 truncate">
+                    {sub.categories?.length > 0
+                      ? sub.categories.join(', ')
+                      : 'All activity categories'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={removingSubId === sub._id}
+                  onClick={() => handleUnsubscribeWaitlist(sub._id)}
+                  className="px-3 py-1 rounded-full bg-white border border-[#123524]/15 text-[#991B1B] hover:bg-[#FEE2E2] text-[11px] font-semibold shrink-0 cursor-pointer"
+                >
+                  {removingSubId === sub._id ? 'Removing...' : 'Unsubscribe'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {loading ? (
         <LoadingState message="Loading your notifications..." />

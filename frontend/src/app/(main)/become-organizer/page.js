@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock, XCircle, AlertCircle, History } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, XCircle, AlertCircle, History } from 'lucide-react';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../context/AuthContext.js';
 import organizerApplicationService from '../../../services/organizer-application.service.js';
@@ -13,6 +13,11 @@ import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
 import { extractApiFieldErrors } from '../../../utils/authValidation.js';
+import {
+  HOST_APPLICATION_STATUS_META,
+  getHostApplicationMeta,
+  evaluateOrganizerApplicationChecklist,
+} from '../../../constants/hostApplication.js';
 import { formatDateTime } from '../../../utils/formatters.js';
 import { normalizeCityDisplay } from '../../../utils/city.js';
 
@@ -106,9 +111,20 @@ function BecomeOrganizerContent() {
     });
   };
 
+  const checklist = evaluateOrganizerApplicationChecklist(formData);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || submittingRef.current) return;
+
+    if (!checklist.allRequiredComplete) {
+      setError(
+        checklist.isWebsiteValid
+          ? 'Please complete all required checklist items before submitting your application.'
+          : 'Please enter a valid HTTP or HTTPS link for Website or Social Profile.'
+      );
+      return;
+    }
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -177,7 +193,7 @@ function BecomeOrganizerContent() {
           VibeMeet Host Program
         </span>
         <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#123524]">
-          Become an Event Organizer
+          Become an Organizer
         </h1>
         <p className="text-sm sm:text-base text-[#123524]/75">
           Host safe, activity-first meetups in your city. All organizer applications are reviewed by
@@ -210,7 +226,7 @@ function BecomeOrganizerContent() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              <span>Approved Organizer</span>
+              <span>{HOST_APPLICATION_STATUS_META.approved.badgeLabel}</span>
             </span>
             {latestApplication?.reviewedAt && (
               <span className="text-xs text-[#F8F5EE]/70">
@@ -219,7 +235,7 @@ function BecomeOrganizerContent() {
             )}
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
-            You Are Approved to Host!
+            {HOST_APPLICATION_STATUS_META.approved.heading}
           </h2>
           <p className="text-sm text-[#F8F5EE]/80">
             Your Organizer Studio is unlocked ({user?.role}). Newly created events enter admin
@@ -242,14 +258,14 @@ function BecomeOrganizerContent() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FDE69A] text-[#123524] text-xs font-bold">
               <Clock className="w-4 h-4" aria-hidden="true" />
-              <span>Pending Admin Review</span>
+              <span>{HOST_APPLICATION_STATUS_META.pending.compactLabel}</span>
             </span>
             <span className="text-xs text-[#123524]/60">
               Submitted {formatDateTime(latestApplication.createdAt)}
             </span>
           </div>
           <h2 className="font-display text-2xl font-extrabold text-[#123524]">
-            Application Under Review
+            {HOST_APPLICATION_STATUS_META.pending.heading}
           </h2>
           <p className="text-sm text-[#123524]/80">
             Our trust and safety team is reviewing your organizer application for{' '}
@@ -293,7 +309,7 @@ function BecomeOrganizerContent() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold">
               <XCircle className="w-4 h-4" aria-hidden="true" />
-              <span>Application Not Approved</span>
+              <span>{HOST_APPLICATION_STATUS_META.rejected.badgeLabel}</span>
             </span>
             {latestApplication.reviewedAt && (
               <span className="text-xs text-[#123524]/60">
@@ -301,7 +317,9 @@ function BecomeOrganizerContent() {
               </span>
             )}
           </div>
-          <h2 className="font-display text-2xl font-bold text-[#123524]">Additional Details Needed</h2>
+          <h2 className="font-display text-2xl font-bold text-[#123524]">
+            {HOST_APPLICATION_STATUS_META.rejected.heading}
+          </h2>
           <div className="p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm">
             <strong>Moderator Note:</strong>{' '}
             {latestApplication.rejectionReason ||
@@ -345,7 +363,66 @@ function BecomeOrganizerContent() {
             </span>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
+          {/* Live Application Review Checklist */}
+          <div className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/12 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-[#123524]">
+                Application Review Checklist
+              </h2>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                  checklist.allRequiredComplete
+                    ? 'bg-[#B5F261] text-[#123524]'
+                    : 'bg-white text-[#123524] border border-[#123524]/15'
+                }`}
+              >
+                {checklist.completedRequiredCount} of {checklist.totalRequiredCount} required
+                complete
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {checklist.requiredItems.map((item) => (
+                <div
+                  key={item.id}
+                  className={`flex items-center gap-2 text-xs font-medium ${
+                    item.completed ? 'text-[#123524]' : 'text-[#123524]/70'
+                  }`}
+                >
+                  {item.completed ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#123524] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-[#123524]/35 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-[#123524]/10 flex flex-wrap gap-x-5 gap-y-1.5">
+              {checklist.optionalItems.map((item) => (
+                <div
+                  key={item.id}
+                  className={`flex items-center gap-1.5 text-[11px] font-medium ${
+                    item.hasError
+                      ? 'text-[#BA1A1A]'
+                      : item.completed
+                        ? 'text-[#123524]'
+                        : 'text-[#123524]/60'
+                  }`}
+                >
+                  {item.completed ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <label className="flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-semibold text-[#123524]">
@@ -398,7 +475,7 @@ function BecomeOrganizerContent() {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, contactEmail: e.target.value }))
                 }
-                placeholder="you@example.com"
+                placeholder="Enter your email address"
                 className="w-full rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-3 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
               <span className="text-[11px] text-[#123524]/60">
@@ -525,8 +602,8 @@ function BecomeOrganizerContent() {
               </Link>
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 text-center"
+                disabled={submitting || !checklist.allRequiredComplete}
+                className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-sm font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center"
               >
                 {submitting ? 'Submitting...' : 'Submit Application'}
               </button>
@@ -557,7 +634,10 @@ function BecomeOrganizerContent() {
                     <span className="font-display text-sm font-bold text-[#123524] break-words">
                       {app.organizationName}
                     </span>
-                    <StatusBadge value={app.status} />
+                    <StatusBadge
+                      value={app.status}
+                      label={getHostApplicationMeta(app.status).badgeLabel}
+                    />
                   </div>
                   <span className="text-xs text-[#123524]/60 shrink-0">
                     {formatDateTime(app.createdAt)}

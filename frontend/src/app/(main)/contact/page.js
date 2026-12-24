@@ -9,8 +9,9 @@ import {
   normalizeIndianPhone,
   validateSupportCallbackField,
   validateSupportCallbackForm,
+  buildSubmittedCallbackSummary,
+  parseSupportCallbackError,
 } from '../../../constants/support.js';
-import { extractApiFieldErrors } from '../../../utils/authValidation.js';
 import supportService from '../../../services/support.service.js';
 import { warmUpBackend } from '../../../services/api.js';
 import BackButton from '../../../components/common/BackButton.js';
@@ -39,6 +40,7 @@ export default function ContactPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [isDuplicateError, setIsDuplicateError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submittedSummary, setSubmittedSummary] = useState(null);
 
@@ -58,7 +60,10 @@ export default function ContactPage() {
 
   const handleFieldChange = (field, value) => {
     setFormData((p) => ({ ...p, [field]: value }));
-    if (error) setError('');
+    if (error) {
+      setError('');
+      setIsDuplicateError(false);
+    }
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const nextMsg = validateSupportCallbackField(field, value);
@@ -86,6 +91,7 @@ export default function ContactPage() {
     if (submitting || submittingRef.current) return;
 
     setError('');
+    setIsDuplicateError(false);
 
     const name = formData.name.trim();
     const email = formData.email.trim();
@@ -121,19 +127,18 @@ export default function ContactPage() {
 
       const created = res?.data?.callbackRequest;
       if (!res?.success || !created) {
-        throw new Error(res?.message || 'Unable to submit request.');
+        throw new Error(res?.message || 'Unable to submit support request right now. Please try again.');
       }
 
-      setSubmittedSummary({
-        id: created?._id || null,
-        name: created?.name || name,
-        email: created?.email || email,
-        phone: created?.phone || canonicalPhone,
-        preferredTime: created?.preferredTime || formData.preferredTime,
-        topic: created?.topic || formData.topic || '',
-        confirmationText:
-          res?.message || 'Callback request received! Our support team will reach out shortly.',
-      });
+      setSubmittedSummary(
+        buildSubmittedCallbackSummary(res, {
+          name,
+          email,
+          phone: canonicalPhone,
+          preferredTime: formData.preferredTime,
+          topic: formData.topic,
+        })
+      );
       setFieldErrors({});
       setFormData((prev) => ({
         ...prev,
@@ -144,7 +149,8 @@ export default function ContactPage() {
         website: '',
       }));
     } catch (err) {
-      const parsed = extractApiFieldErrors(err, 'Unable to submit request.');
+      const parsed = parseSupportCallbackError(err);
+      setIsDuplicateError(parsed.isDuplicate);
       if (Object.keys(parsed.fieldErrors).length > 0) {
         setFieldErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
       }
@@ -257,7 +263,11 @@ export default function ContactPage() {
             {error && (
               <div
                 role="alert"
-                className="p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] text-sm font-semibold flex items-start gap-2"
+                className={`p-4 rounded-2xl text-sm font-semibold flex items-start gap-2 ${
+                  isDuplicateError
+                    ? 'bg-[#FDE69A] text-[#123524]'
+                    : 'bg-[#FEE2E2] text-[#991B1B]'
+                }`}
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
@@ -298,7 +308,7 @@ export default function ContactPage() {
                   onChange={(e) => handleFieldChange('email', e.target.value)}
                   onBlur={() => handleFieldBlur('email')}
                   aria-invalid={Boolean(fieldErrors.email)}
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   className={`rounded-2xl bg-[#F8F5EE] border px-4 py-3 text-sm text-[#123524] focus:outline-none focus:ring-2 ${
                     fieldErrors.email
                       ? 'border-[#BA1A1A] focus:ring-[#BA1A1A]/30'

@@ -19,7 +19,11 @@ import BackButton from '../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
 import { Eye, AlertOctagon, UploadCloud } from 'lucide-react';
 import { formatDate } from '../../../utils/formatters.js';
-import { normalizeCityDisplay } from '../../../utils/city.js';
+import { formatLocationLine } from '../../../utils/city.js';
+import {
+  normalizeGenderValue,
+  normalizeConnectionPreferenceValue,
+} from '../../../constants/categories.js';
 
 const VISIBILITY_LABELS = {
   public: 'Public',
@@ -240,14 +244,15 @@ function ProfileContent() {
                     {profile.fullName}
                   </h1>
                   <p className="text-xs sm:text-sm text-[#123524]/70 mt-0.5">
-                    {normalizeCityDisplay(profile.city) || 'City not set'}
-                    {profile.locality ? `, ${profile.locality}` : ''}
-                    {profile.gender ? ` · ${profile.gender}` : ''}
+                    {formatLocationLine(profile.city, profile.locality) || 'City not set'}
+                    {normalizeGenderValue(profile.gender)
+                      ? ` · ${normalizeGenderValue(profile.gender)}`
+                      : ''}
                     {profile.createdAt ? ` · Joined ${formatDate(profile.createdAt)}` : ''}
                   </p>
-                  {profile.connectionPreference && (
+                  {normalizeConnectionPreferenceValue(profile.connectionPreference) && (
                     <span className="inline-block mt-2 px-3 py-0.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold">
-                      Open to: {profile.connectionPreference}
+                      Open to: {normalizeConnectionPreferenceValue(profile.connectionPreference)}
                     </span>
                   )}
                 </div>

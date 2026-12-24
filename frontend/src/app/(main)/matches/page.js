@@ -16,7 +16,8 @@ import mixerService from '../../../services/mixer.service.js';
 import { userService } from '../../../services/user.service.js';
 import BackButton from '../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
-import LoadingState from '../../../components/common/LoadingState.js';
+import { MatchCardSkeleton } from '../../../components/common/LoadingState.js';
+import { useDeferredLoading } from '../../../hooks/useDeferredLoading.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import PaginationBar from '../../../components/admin/PaginationBar.js';
@@ -31,6 +32,7 @@ function MatchesContent() {
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDeferredLoading(loading, 150);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState({ type: null, message: '' });
   const [profileTarget, setProfileTarget] = useState(null);
@@ -126,14 +128,6 @@ function MatchesContent() {
     }
   };
 
-  if (loading) {
-    return <LoadingState message="Loading your mutual matches..." />;
-  }
-
-  if (error) {
-    return <ErrorState title="Could not load matches" message={error} onRetry={fetchMatches} />;
-  }
-
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-4">
       <div className="flex items-center justify-between gap-3">
@@ -183,7 +177,19 @@ function MatchesContent() {
         </div>
       )}
 
-      {matches.length === 0 ? (
+      {loading && matches.length === 0 ? (
+        showSkeleton ? (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <MatchCardSkeleton key={idx} />
+            ))}
+          </section>
+        ) : (
+          <div className="min-h-[320px]" aria-hidden="true" />
+        )
+      ) : error ? (
+        <ErrorState title="Could not load matches" message={error} onRetry={fetchMatches} />
+      ) : matches.length === 0 ? (
         <EmptyState
           icon={HeartHandshake}
           title="No mutual matches yet"

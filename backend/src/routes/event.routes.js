@@ -48,6 +48,9 @@ router.get(
 // Public: Supported cities for event creation & filtering
 router.get('/cities', EventController.getSupportedCities);
 
+// Authenticated: Saved / bookmarked events (must precede /:eventId)
+router.get('/saved', authenticate, EventController.getSavedEvents);
+
 // Public / Owner-aware: Get event details
 router.get(
   '/:eventId',
@@ -64,6 +67,20 @@ router.patch(
   validateObjectId('eventId'),
   validateRequest(updateEventSchema),
   EventController.updateEvent
+);
+
+// Authenticated: Bookmark / unbookmark an event
+router.post(
+  '/:eventId/bookmark',
+  authenticate,
+  validateObjectId('eventId'),
+  EventController.bookmarkEvent
+);
+router.delete(
+  '/:eventId/bookmark',
+  authenticate,
+  validateObjectId('eventId'),
+  EventController.unbookmarkEvent
 );
 
 // Organizer: Delete event

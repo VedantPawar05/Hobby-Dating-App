@@ -8,10 +8,11 @@ import { eventService } from '../../../services/event.service.js';
 import { paymentService } from '../../../services/payment.service.js';
 import EventCard from '../../../components/events/EventCard.js';
 import EventFilters from '../../../components/events/EventFilters.js';
-import { filterShowcaseEvents } from '../../../constants/showcaseEvents.js';
+import WaitlistNotifyModal from '../../../components/events/WaitlistNotifyModal.js';
 import { EVENT_CATEGORIES } from '../../../constants/categories.js';
 import { normalizeCityDisplay, cityMatchesFilter, getCityMatchTerms } from '../../../utils/city.js';
 import LoadingState, { CardSkeleton } from '../../../components/common/LoadingState.js';
+import { useDeferredLoading } from '../../../hooks/useDeferredLoading.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import Button from '../../../components/common/Button.js';
@@ -68,17 +69,17 @@ function EventsDiscoveryContent() {
     sortOrder: 'asc',
   });
 
-  // Restore saved city preference when returning to Explore Events without an explicit URL city
+  // Restore saved city preference when returning to Explore Events without an explicit URL city or nearMe intent
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!urlCityParam) {
+    if (!urlCityParam && !nearMeRequested) {
       const savedCity = normalizeCityDisplay(localStorage.getItem(SAVED_CITY_STORAGE_KEY) || '');
       if (savedCity) {
         setFilters((prev) => ({ ...prev, city: savedCity }));
       }
     }
     setCityHydrated(true);
-  }, [urlCityParam]);
+  }, [urlCityParam, nearMeRequested]);
 
   // Persist selected city whenever changed explicitly
   useEffect(() => {
@@ -101,9 +102,13 @@ function EventsDiscoveryContent() {
   });
 
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDeferredLoading(loading, 150);
   const [error, setError] = useState(null);
   const [actionBusyId, setActionBusyId] = useState(null);
+  const [bookmarkBusyId, setBookmarkBusyId] = useState(null);
+  const [bookmarkedIds, setBookmarkedIds] = useState(() => new Set());
   const [actionFeedback, setActionFeedback] = useState({ type: null, message: '' });
+  const [notifyModalOpen, setNotifyModalOpen] = useState(false);
 
   const mountedRef = useRef(true);
   const eventsFetchSeqRef = useRef(0);
@@ -211,9 +216,72 @@ function EventsDiscoveryContent() {
     [filters, activeTab, pagination.limit, isAuthenticated, user?.city, nearMeEnabled]
   );
 
+  const loadBookmarks = useCallback(async () => {
+    if (!isAuthenticated) {
+      setBookmarkedIds(new Set());
+      return;
+    }
+    try {
+      const res = await eventService.getSavedEvents();
+      if (!mountedRef.current) return;
+      const saved = res?.data?.savedEvents || [];
+      setBookmarkedIds(new Set(saved.map((item) => String(item.eventId))));
+    } catch {
+      // Keep event listing functional if saved-events lookup fails transiently
+    }
+  }, [isAuthenticated]);
+
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  useEffect(() => {
+    loadBookmarks();
+  }, [loadBookmarks]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleBookmarkSync = (event) => {
+      const { eventId, bookmarked } = event?.detail || {};
+      if (!eventId) return;
+      setBookmarkedIds((prev) => {
+        const next = new Set(prev);
+        if (bookmarked) next.add(String(eventId));
+        else next.delete(String(eventId));
+        return next;
+      });
+    };
+    window.addEventListener('vibemeet:bookmarks-changed', handleBookmarkSync);
+    return () => window.removeEventListener('vibemeet:bookmarks-changed', handleBookmarkSync);
+  }, []);
+
+  const handleToggleBookmark = async (ev, currentlyBookmarked) => {
+    if (!ev?._id || bookmarkBusyId) return;
+    setBookmarkBusyId(ev._id);
+    setActionFeedback({ type: null, message: '' });
+    try {
+      if (currentlyBookmarked) {
+        await eventService.unbookmarkEvent(ev._id);
+        setActionFeedback({
+          type: 'success',
+          message: `Removed "${ev.title}" from Saved Events.`,
+        });
+      } else {
+        await eventService.bookmarkEvent(ev._id);
+        setActionFeedback({
+          type: 'success',
+          message: `Saved "${ev.title}" to your Saved Events in My Hub.`,
+        });
+      }
+    } catch (err) {
+      setActionFeedback({
+        type: 'error',
+        message: err?.message || 'Unable to update bookmark right now.',
+      });
+    } finally {
+      setBookmarkBusyId(null);
+    }
+  };
 
   useEffect(() => {
     if (!cityHydrated) return;
@@ -239,14 +307,7 @@ function EventsDiscoveryContent() {
     return map;
   }, [myBookings]);
 
-  const isGuestShowcaseMode =
-    !loading && !authLoading && !isAuthenticated && activeTab === 'upcoming' && events.length === 0;
-
   const displayedEvents = useMemo(() => {
-    if (isGuestShowcaseMode) {
-      return filterShowcaseEvents(filters);
-    }
-
     const now = new Date();
     const q = filters.search.trim().toLowerCase();
     const cityQ = filters.city.trim();
@@ -284,7 +345,7 @@ function EventsDiscoveryContent() {
     }
 
     return events;
-  }, [isGuestShowcaseMode, activeTab, events, bookingsByEventId, myBookings, filters]);
+  }, [activeTab, events, bookingsByEventId, myBookings, filters]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -617,12 +678,16 @@ function EventsDiscoveryContent() {
       )}
 
       {/* Content State */}
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <CardSkeleton key={idx} />
-          ))}
-        </div>
+      {loading && events.length === 0 ? (
+        showSkeleton ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <CardSkeleton key={idx} />
+            ))}
+          </div>
+        ) : (
+          <div className="min-h-[380px]" aria-hidden="true" />
+        )
       ) : error ? (
         <ErrorState
           title="Unable to load activities"
@@ -645,6 +710,16 @@ function EventsDiscoveryContent() {
                     onClick={handleResetFilters}
                   >
                     Clear All Filters
+                  </Button>
+                )}
+                {(activeTab === 'upcoming' || activeTab === 'available') && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={() => setNotifyModalOpen(true)}
+                  >
+                    Notify Me
                   </Button>
                 )}
 
@@ -736,20 +811,22 @@ function EventsDiscoveryContent() {
               <span className="font-bold text-[#123524] tabular-nums">
                 {displayedEvents.length}
               </span>{' '}
-              {isGuestShowcaseMode
-                ? 'activity format previews (log in to view live meetups near you)'
-                : activeTab === 'joined' || activeTab === 'available'
-                  ? `${activeTab === 'joined' ? 'joined' : 'available'} activities`
-                  : `of ${pagination.total} ${activeTab === 'past' ? 'past' : 'published'} activities`}
+              {activeTab === 'joined' || activeTab === 'available'
+                ? `${activeTab === 'joined' ? 'joined' : 'available'} activities`
+                : `of ${pagination.total} ${activeTab === 'past' ? 'past' : 'published'} activities`}
             </p>
-            {!isGuestShowcaseMode && activeTab !== 'joined' && activeTab !== 'available' && (
+            {activeTab !== 'joined' && activeTab !== 'available' && (
               <span className="tabular-nums font-medium">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+          <div
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch transition-opacity duration-150 ${
+              loading ? 'opacity-60 pointer-events-none' : 'opacity-100'
+            }`}
+          >
             {displayedEvents.map((event) => (
               <EventCard
                 key={event._id}
@@ -760,6 +837,9 @@ function EventsDiscoveryContent() {
                 onJoin={isAuthenticated && activeTab !== 'past' ? handleJoinEvent : null}
                 onLeave={isAuthenticated && activeTab !== 'past' ? handleLeaveEvent : null}
                 actionBusy={actionBusyId === event._id}
+                isBookmarked={bookmarkedIds.has(String(event._id))}
+                onToggleBookmark={handleToggleBookmark}
+                bookmarkBusy={bookmarkBusyId === event._id}
               />
             ))}
           </div>
@@ -794,6 +874,12 @@ function EventsDiscoveryContent() {
           )}
         </section>
       )}
+      <WaitlistNotifyModal
+        isOpen={notifyModalOpen}
+        onClose={() => setNotifyModalOpen(false)}
+        initialCity={filters.city || (nearMeEnabled ? user?.city : '')}
+        initialCategory={filters.category || ''}
+      />
     </div>
   );
 }

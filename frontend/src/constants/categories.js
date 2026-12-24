@@ -37,14 +37,30 @@ export const GENDER_OPTIONS = [
 
 export function normalizeGenderValue(value) {
   if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
   const map = {
     male: 'Male',
     female: 'Female',
     other: 'Other',
     'prefer not to say': 'Prefer not to say',
     prefer_not_to_say: 'Prefer not to say',
+    'prefer-not-to-say': 'Prefer not to say',
   };
-  return map[value.trim().toLowerCase()] || value;
+  return map[trimmed.toLowerCase()] || trimmed;
+}
+
+export function normalizeConnectionPreferenceValue(value) {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  const map = {
+    friendship: 'Friendship',
+    friends: 'Friendship',
+    dating: 'Dating',
+    both: 'Both',
+  };
+  return map[trimmed.toLowerCase()] || trimmed;
 }
 
 // Exact backend CONNECTION_PREFERENCES enum values: 'Friendship', 'Dating', 'Both'

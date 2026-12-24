@@ -16,6 +16,7 @@ import Modal from '../../../../components/common/Modal.js';
 import ReportModal from '../../../../components/common/ReportModal.js';
 import PublicProfileModal from '../../../../components/profile/PublicProfileModal.js';
 import FeedbackPromptCard from '../../../../components/events/FeedbackPromptCard.js';
+import IcebreakerCard from '../../../../components/events/IcebreakerCard.js';
 import { getCategoryFallbackImage } from '../../../../constants/media.js';
 import {
   formatDateTime,
@@ -23,7 +24,9 @@ import {
   getAvailableSlots,
 } from '../../../../utils/formatters.js';
 import { normalizeCityDisplay } from '../../../../utils/city.js';
+import { getFriendlyErrorMessage } from '../../../../utils/errors.js';
 import {
+  Bookmark,
   Calendar,
   MapPin,
   Users,
@@ -50,7 +53,10 @@ export default function EventDetailsPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [errorStatus, setErrorStatus] = useState(null);
   const [feedback, setFeedback] = useState({ type: null, message: '' });
   const [reportTarget, setReportTarget] = useState(null);
   const [hostProfileOpen, setHostProfileOpen] = useState(false);
@@ -62,6 +68,7 @@ export default function EventDetailsPage() {
     if (!eventId) return;
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     setUseFallback(false);
     setFallbackFailed(false);
 
@@ -70,10 +77,19 @@ export default function EventDetailsPage() {
       if (res?.data?.event) {
         setEvent(res.data.event);
       } else {
-        setError('Activity not found.');
+        setErrorStatus(404);
+        setError('This activity may have been removed or is no longer available.');
       }
     } catch (err) {
-      setError(err.message || 'Unable to load event details.');
+      setErrorStatus(err?.status ?? null);
+      setError(
+        getFriendlyErrorMessage(
+          err,
+          err?.status === 404
+            ? 'This activity may have been removed or is no longer available.'
+            : 'Unable to load event details right now. Please try again.'
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -126,6 +142,64 @@ export default function EventDetailsPage() {
     checkUserBooking();
   }, [loadEvent, checkUserBooking]);
 
+  useEffect(() => {
+    if (!isAuthenticated || !eventId) {
+      setIsBookmarked(false);
+      return;
+    }
+    let active = true;
+    eventService
+      .getSavedEvents()
+      .then((res) => {
+        if (!active) return;
+        const saved = res?.data?.savedEvents || [];
+        setIsBookmarked(saved.some((item) => String(item.eventId) === String(eventId)));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, eventId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleSync = (e) => {
+      if (String(e?.detail?.eventId) === String(eventId)) {
+        setIsBookmarked(Boolean(e.detail.bookmarked));
+      }
+    };
+    window.addEventListener('vibemeet:bookmarks-changed', handleSync);
+    return () => window.removeEventListener('vibemeet:bookmarks-changed', handleSync);
+  }, [eventId]);
+
+  const handleToggleBookmark = async () => {
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=/events/${eventId}`);
+      return;
+    }
+    if (bookmarkBusy) return;
+    setBookmarkBusy(true);
+    setFeedback({ type: null, message: '' });
+    try {
+      if (isBookmarked) {
+        await eventService.unbookmarkEvent(eventId);
+        setIsBookmarked(false);
+        setFeedback({ type: 'success', message: 'Event removed from Saved Events.' });
+      } else {
+        await eventService.bookmarkEvent(eventId);
+        setIsBookmarked(true);
+        setFeedback({ type: 'success', message: 'Event saved to Saved Events in My Hub.' });
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Unable to update bookmark right now.',
+      });
+    } finally {
+      setBookmarkBusy(false);
+    }
+  };
+
   const handleBookEvent = async () => {
     if (!isAuthenticated) {
       router.push(`/login?redirect=/events/${eventId}`);
@@ -155,7 +229,7 @@ export default function EventDetailsPage() {
           setFeedback({
             type: 'warning',
             message:
-              'Spot temporarily held (Payment Pending). Online payment processing is not configured yet—this paid booking cannot be confirmed without verified payment.',
+              'Spot temporarily held (Payment Pending). Online payments are not yet enabled—this paid booking cannot be confirmed until payment verification is completed.',
           });
         } else {
           setPendingPayment(null);
@@ -222,21 +296,25 @@ export default function EventDetailsPage() {
   }
 
   if (error || !event) {
+    const isNotFound = errorStatus === 404 || (!error && !event);
     return (
-      <div className="py-16 space-y-6">
+      <div className="py-16">
         <ErrorState
-          title="Activity Not Found"
+          title={isNotFound ? 'Activity Not Found' : 'Could not load event details'}
           message={error || 'The requested event does not exist.'}
-          onRetry={loadEvent}
+          onRetry={() => {
+            loadEvent();
+            checkUserBooking();
+          }}
+          secondaryAction={
+            <Link href="/events">
+              <Button variant="outline" size="md">
+                <ArrowLeft className="w-4 h-4 mr-1.5" />
+                Back to Events
+              </Button>
+            </Link>
+          }
         />
-        <div className="text-center">
-          <Link href="/events">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
-              Back to Events
-            </Button>
-          </Link>
-        </div>
       </div>
     );
   }
@@ -296,13 +374,12 @@ export default function EventDetailsPage() {
       {feedback.message && (
         <div
           role="status"
-          className={`p-4 rounded-2xl border text-sm font-medium flex items-start gap-2.5 ${
-            feedback.type === 'success'
-              ? 'bg-[#C6E9D1] border-[#123524]/20 text-[#123524]'
-              : feedback.type === 'warning'
+          className={`p-4 rounded-2xl border text-sm font-medium flex items-start gap-2.5 ${feedback.type === 'success'
+            ? 'bg-[#C6E9D1] border-[#123524]/20 text-[#123524]'
+            : feedback.type === 'warning'
               ? 'bg-[#FDE69A] border-[#123524]/20 text-[#123524]'
               : 'bg-[#FEE2E2] border-[#BA1A1A]/30 text-[#991B1B]'
-          }`}
+            }`}
         >
           {feedback.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -356,10 +433,29 @@ export default function EventDetailsPage() {
             </div>
 
             <div className="p-6 sm:p-8 space-y-6">
-              <div>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#123524] leading-tight">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#123524] leading-tight flex-1 min-w-0">
                   {title}
                 </h1>
+                {event.status === 'published' && (
+                  <button
+                    type="button"
+                    disabled={bookmarkBusy}
+                    aria-pressed={isBookmarked}
+                    onClick={handleToggleBookmark}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-bold transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
+                      isBookmarked
+                        ? 'bg-[#B5F261] border-[#123524]/25 text-[#123524]'
+                        : 'bg-[#F8F5EE] border-[#123524]/15 text-[#123524] hover:bg-[#C6E9D1]/45'
+                    }`}
+                  >
+                    <Bookmark
+                      className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{bookmarkBusy ? 'Saving...' : isBookmarked ? 'Saved' : 'Save Event'}</span>
+                  </button>
+                )}
               </div>
 
               {/* Metadata Grid */}
@@ -459,7 +555,7 @@ export default function EventDetailsPage() {
                   </span>
                 </div>
                 <p className="text-xs text-[#123524]/75 mt-0.5">
-                  Click to view host profile &amp; community details
+                  View host profile and community details
                 </p>
               </div>
             </button>
@@ -485,6 +581,9 @@ export default function EventDetailsPage() {
               </button>
             )}
           </div>
+
+          {/* Optional Category Icebreaker */}
+          <IcebreakerCard category={category} title="Meetup Icebreaker" />
 
           {/* Feedback Card */}
           <div id="feedback">
@@ -623,8 +722,8 @@ export default function EventDetailsPage() {
                   {bookingLoading
                     ? 'Reserving...'
                     : Number(price) > 0
-                    ? `Reserve Spot (${formatPrice(price)})`
-                    : 'Book My Spot (Free)'}
+                      ? `Reserve Spot (${formatPrice(price)})`
+                      : 'Book My Spot (Free)'}
                 </button>
               )}
             </div>
@@ -690,10 +789,10 @@ export default function EventDetailsPage() {
           <div className="p-4 rounded-2xl bg-[#FDE69A] text-[#123524] flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-xs space-y-1">
-              <p className="font-bold">Live payment processing is not configured</p>
+              <p className="font-bold">Online payments are not yet enabled</p>
               <p className="leading-relaxed">
                 {paymentCapabilities?.limitationReason ||
-                  'Online payment processing is currently unavailable because no live payment gateway is connected. Your paid booking remains in Payment Pending status and is not confirmed or eligible for a QR ticket.'}
+                  'Paid checkouts cannot be completed online yet. Your spot remains in Payment Pending status and is not confirmed or eligible for a QR ticket.'}
               </p>
             </div>
           </div>

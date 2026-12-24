@@ -80,6 +80,18 @@ function toTitleCase(value) {
 }
 
 /**
+ * Formats city and optional locality consistently across My Hub, Profile, and modals.
+ */
+export function formatLocationLine(city, locality) {
+  const normalizedCity = normalizeCityDisplay(city || '');
+  const trimmedLocality = String(locality || '').trim();
+  if (normalizedCity && trimmedLocality) {
+    return `${normalizedCity}, ${trimmedLocality}`;
+  }
+  return normalizedCity || trimmedLocality || '';
+}
+
+/**
  * Normalizes city text for consistent display and storage across onboarding, profiles,
  * event cards, and filters (e.g. "bangalore", "Bangalore", "BENGALURU" -> "Bengaluru").
  */

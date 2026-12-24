@@ -31,6 +31,7 @@ import ReportModal from '../../../../../components/common/ReportModal.js';
 import ConfirmDialog from '../../../../../components/common/ConfirmDialog.js';
 import PublicProfileModal from '../../../../../components/profile/PublicProfileModal.js';
 import FeedbackPromptCard from '../../../../../components/events/FeedbackPromptCard.js';
+import IcebreakerCard from '../../../../../components/events/IcebreakerCard.js';
 import { getCategoryFallbackImage } from '../../../../../constants/media.js';
 import { formatDateTime } from '../../../../../utils/formatters.js';
 
@@ -376,6 +377,8 @@ function MixerContent() {
               people tap Privately Tag.
             </span>
           </div>
+
+          <IcebreakerCard category={eventInfo?.category} title="Mixer Icebreaker" />
 
           {attendees.length === 0 ? (
             <EmptyState

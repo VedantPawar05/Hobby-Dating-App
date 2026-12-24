@@ -18,6 +18,11 @@ import ConfirmDialog from '../common/ConfirmDialog.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { userService } from '../../services/user.service.js';
 import { formatDate } from '../../utils/formatters.js';
+import { formatLocationLine } from '../../utils/city.js';
+import {
+  normalizeGenderValue,
+  normalizeConnectionPreferenceValue,
+} from '../../constants/categories.js';
 
 export function PublicProfileModal({
   isOpen,
@@ -221,22 +226,25 @@ export function PublicProfileModal({
                     {profile.fullName}
                   </h4>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-light-on-surface-variant mt-0.5">
-                    {profile.city && (
+                    {formatLocationLine(profile.city, profile.locality) && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-emerald-primary shrink-0" aria-hidden="true" />
-                        <span>{profile.city}</span>
+                        <span>{formatLocationLine(profile.city, profile.locality)}</span>
                       </span>
                     )}
-                    {profile.connectionPreference && (
+                    {normalizeConnectionPreferenceValue(profile.connectionPreference) && (
                       <span className="inline-flex items-center gap-1">
                         <HeartHandshake className="w-3.5 h-3.5 text-coral-match shrink-0" aria-hidden="true" />
-                        <span>Looking for: {profile.connectionPreference}</span>
+                        <span>
+                          Open to:{' '}
+                          {normalizeConnectionPreferenceValue(profile.connectionPreference)}
+                        </span>
                       </span>
                     )}
                   </div>
-                  {profile.gender && (
+                  {normalizeGenderValue(profile.gender) && (
                     <p className="text-label-sm text-light-on-surface-variant mt-1">
-                      {profile.gender}
+                      {normalizeGenderValue(profile.gender)}
                     </p>
                   )}
                 </div>

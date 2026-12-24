@@ -145,7 +145,7 @@ function OrganizerStudioContent() {
             href="/become-organizer"
             className="px-5 py-2.5 rounded-full bg-[#B5F261] text-[#123524] hover:bg-[#C6F67F] text-xs font-bold"
           >
-            Apply to Become Organizer
+            Become an Organizer
           </Link>
           <Link
             href="/events"
