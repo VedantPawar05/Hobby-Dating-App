@@ -7,10 +7,16 @@ import {
   validateRequest,
 } from '../middlewares/validate.middleware.js';
 import { taggingRateLimiter } from '../middlewares/rate-limit.middleware.js';
+import { uploadProfilePhotoMiddleware } from '../middlewares/upload.middleware.js';
 import {
   mixerQuerySchema,
   createMixerTagSchema,
   matchesQuerySchema,
+  createConnectionRequestSchema,
+  respondConnectionRequestSchema,
+  createDiscussionMessageSchema,
+  discussionQuerySchema,
+  photoQuerySchema,
 } from '../validators/mixer.validator.js';
 
 const router = Router();
@@ -54,6 +60,73 @@ router.post(
   taggingRateLimiter,
   validateRequest(createMixerTagSchema),
   MixerController.createTag
+);
+
+// Explicit Connection Requests (consent-first)
+router.get(
+  '/:eventId/connections',
+  validateObjectId('eventId'),
+  MixerController.getConnectionRequests
+);
+
+router.post(
+  '/:eventId/connections',
+  validateObjectId('eventId'),
+  taggingRateLimiter,
+  validateRequest(createConnectionRequestSchema),
+  MixerController.sendConnectionRequest
+);
+
+router.patch(
+  '/connections/:requestId',
+  validateObjectId('requestId'),
+  validateRequest(respondConnectionRequestSchema),
+  MixerController.respondToConnectionRequest
+);
+
+// Event-Specific Group Discussions
+router.get(
+  '/:eventId/discussions',
+  validateObjectId('eventId'),
+  validateQuery(discussionQuerySchema),
+  MixerController.getDiscussionMessages
+);
+
+router.post(
+  '/:eventId/discussions',
+  validateObjectId('eventId'),
+  taggingRateLimiter,
+  validateRequest(createDiscussionMessageSchema),
+  MixerController.postDiscussionMessage
+);
+
+router.delete(
+  '/:eventId/discussions/:messageId',
+  validateObjectId('eventId'),
+  validateObjectId('messageId'),
+  MixerController.deleteDiscussionMessage
+);
+
+// Event Photo Sharing
+router.get(
+  '/:eventId/photos',
+  validateObjectId('eventId'),
+  validateQuery(photoQuerySchema),
+  MixerController.getEventPhotos
+);
+
+router.post(
+  '/:eventId/photos',
+  validateObjectId('eventId'),
+  uploadProfilePhotoMiddleware,
+  MixerController.uploadEventPhoto
+);
+
+router.delete(
+  '/:eventId/photos/:photoId',
+  validateObjectId('eventId'),
+  validateObjectId('photoId'),
+  MixerController.deleteEventPhoto
 );
 
 export default router;

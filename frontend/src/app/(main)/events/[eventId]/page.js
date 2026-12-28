@@ -528,6 +528,26 @@ export default function EventDetailsPage() {
                   {description}
                 </p>
               </div>
+
+              {/* Cancellation & Refund Policy */}
+              <div className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 p-4 sm:p-5 space-y-2">
+                <h3 className="font-display text-sm font-bold text-[#123524]">
+                  Cancellation &amp; Refund Policy
+                </h3>
+                <ul className="space-y-1.5 text-xs text-[#123524]/75 list-disc pl-4">
+                  <li>
+                    Cancel any time before the event starts to release your spot immediately.
+                  </li>
+                  <li>
+                    Cancellations are not permitted once the event has started or after QR check-in.
+                  </li>
+                  <li>
+                    {Number(price) > 0
+                      ? 'Paid reservations are held temporarily in Payment Pending status and only issue a QR ticket after verified payment.'
+                      : 'Free community passes confirm immediately with a unique QR ticket.'}
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
 
@@ -623,6 +643,32 @@ export default function EventDetailsPage() {
               </div>
             </div>
 
+            {/* Ticket Selection & Booking Summary */}
+            <div className="rounded-2xl bg-white/8 border border-white/12 p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#F8F5EE]/75">Ticket Type</span>
+                <span className="font-bold text-white">Standard Activity Pass</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#F8F5EE]/75">Quantity</span>
+                <span className="font-semibold text-[#B5F261] tabular-nums">1 pass (1 per account)</span>
+              </div>
+              <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <div className="flex items-center justify-between text-[#F8F5EE]/75">
+                  <span>Pass Subtotal</span>
+                  <span className="tabular-nums">{formatPrice(price)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[#F8F5EE]/75">
+                  <span>Platform Fee</span>
+                  <span className="tabular-nums">₹0</span>
+                </div>
+                <div className="flex items-center justify-between font-bold text-sm text-white pt-1">
+                  <span>Total</span>
+                  <span className="text-[#B5F261] tabular-nums">{formatPrice(price)}</span>
+                </div>
+              </div>
+            </div>
+
             {/* Action Area */}
             <div className="space-y-3">
               {isOwner ? (
@@ -659,11 +705,19 @@ export default function EventDetailsPage() {
                 </>
               ) : isConfirmedBooking ? (
                 <>
-                  <div className="rounded-2xl bg-[#C6E9D1] text-[#123524] px-4 py-3 text-xs font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      {existingBooking.checkedIn ? 'Checked In · Verified' : 'Spot Confirmed'}
-                    </span>
+                  <div className="rounded-2xl bg-[#C6E9D1] text-[#123524] px-4 py-3 text-xs space-y-1">
+                    <div className="font-bold flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {existingBooking.checkedIn ? 'Checked In · Verified' : 'Spot Confirmed'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#123524]/80 tabular-nums">
+                      Ref #{String(existingBooking._id || '').slice(-6).toUpperCase()} ·{' '}
+                      {Number(existingBooking.amountPaid || 0) > 0
+                        ? `Paid ${formatPrice(existingBooking.amountPaid)}`
+                        : 'Free Pass'}
+                    </p>
                   </div>
                   <Link
                     href="/dashboard"

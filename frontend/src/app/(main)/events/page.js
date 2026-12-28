@@ -63,6 +63,9 @@ function EventsDiscoveryContent() {
     city: urlCityParam,
     activityType: searchParams.get('activityType') || '',
     priceType: searchParams.get('priceType') || 'all',
+    minPrice: searchParams.get('minPrice') || '',
+    maxPrice: searchParams.get('maxPrice') || '',
+    availability: searchParams.get('availability') || 'all',
     startDate: searchParams.get('startDate') || '',
     endDate: searchParams.get('endDate') || '',
     sortBy: 'startDateTime',
@@ -163,6 +166,20 @@ function EventsDiscoveryContent() {
         const queryParams = {
           ...currentFilters,
           city: shouldFilterNearUser ? userCity : normalizedFilterCity,
+          availability:
+            currentTab === 'available'
+              ? 'available'
+              : currentFilters.availability && currentFilters.availability !== 'all'
+                ? currentFilters.availability
+                : undefined,
+          minPrice:
+            currentFilters.minPrice !== '' && !Number.isNaN(Number(currentFilters.minPrice))
+              ? Number(currentFilters.minPrice)
+              : undefined,
+          maxPrice:
+            currentFilters.maxPrice !== '' && !Number.isNaN(Number(currentFilters.maxPrice))
+              ? Number(currentFilters.maxPrice)
+              : undefined,
           timeframe: isPastTab ? 'past' : 'upcoming',
           sortBy:
             isPastTab && currentFilters.sortBy === 'startDateTime'
@@ -284,10 +301,9 @@ function EventsDiscoveryContent() {
   };
 
   useEffect(() => {
-    if (!cityHydrated) return;
-    if (nearMeEnabled && authLoading) return;
+    if (!cityHydrated || authLoading) return;
     fetchEvents(pagination.page, filters, activeTab);
-  }, [authLoading, cityHydrated, nearMeEnabled, fetchEvents, pagination.page, filters, activeTab]);
+  }, [authLoading, cityHydrated, fetchEvents, pagination.page, filters, activeTab]);
 
   useEffect(() => {
     if (!isAuthenticated && (activeTab === 'joined' || activeTab === 'available')) {
@@ -331,7 +347,7 @@ function EventsDiscoveryContent() {
           if (filters.category && ev.category !== filters.category) return false;
           if (cityQ && !cityMatchesFilter(ev.location?.city, cityQ)) return false;
           if (q) {
-            const matchedText = `${ev.title || ''} ${ev.description || ''} ${ev.location?.city || ''}`
+            const matchedText = `${ev.title || ''} ${ev.category || ''} ${ev.description || ''} ${ev.location?.city || ''}`
               .toLowerCase()
               .includes(q);
             const matchedCityAlias = searchCityTerms.some((term) =>
@@ -352,6 +368,11 @@ function EventsDiscoveryContent() {
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
+  const handleSortChange = (sortBy, sortOrder) => {
+    setFilters((prev) => ({ ...prev, sortBy, sortOrder }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
   const handleResetFilters = () => {
     setNearMeEnabled(false);
     setNearMeStatus('');
@@ -364,6 +385,9 @@ function EventsDiscoveryContent() {
       city: '',
       activityType: '',
       priceType: 'all',
+      minPrice: '',
+      maxPrice: '',
+      availability: 'all',
       startDate: '',
       endDate: '',
       sortBy: 'startDateTime',
@@ -392,6 +416,21 @@ function EventsDiscoveryContent() {
         label: `Price: ${filters.priceType === 'free' ? 'Free Only' : 'Paid Only'}`,
       });
     }
+    if (filters.minPrice !== '' && filters.minPrice !== undefined) {
+      chips.push({ key: 'minPrice', label: `Min: ₹${filters.minPrice}` });
+    }
+    if (filters.maxPrice !== '' && filters.maxPrice !== undefined) {
+      chips.push({ key: 'maxPrice', label: `Max: ₹${filters.maxPrice}` });
+    }
+    if (filters.availability && filters.availability !== 'all') {
+      chips.push({
+        key: 'availability',
+        label:
+          filters.availability === 'available'
+            ? 'Availability: Spots Available'
+            : 'Availability: Sold Out',
+      });
+    }
     if (filters.startDate) {
       chips.push({ key: 'startDate', label: `From: ${formatFilterDate(filters.startDate)}` });
     }
@@ -404,7 +443,7 @@ function EventsDiscoveryContent() {
   const handleRemoveChip = (chipKey) => {
     setFilters((prev) => ({
       ...prev,
-      [chipKey]: chipKey === 'priceType' ? 'all' : '',
+      [chipKey]: chipKey === 'priceType' || chipKey === 'availability' ? 'all' : '',
     }));
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
@@ -617,6 +656,7 @@ function EventsDiscoveryContent() {
       <EventFilters
         filters={filters}
         onFilterChange={handleFilterChange}
+        onSortChange={handleSortChange}
         onReset={handleResetFilters}
       />
 

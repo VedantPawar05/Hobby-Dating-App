@@ -190,8 +190,16 @@ export function NotificationBell() {
               notifications.map((notif) => (
                 <div
                   key={notif._id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleItemClick(notif)}
-                  className={`p-4 flex items-start gap-3 cursor-pointer transition-colors ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleItemClick(notif);
+                    }
+                  }}
+                  className={`p-4 flex items-start gap-3 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#123524] ${
                     notif.isRead
                       ? 'bg-white hover:bg-[#F8F5EE]/70 text-[#123524]/70'
                       : 'bg-[#C6E9D1]/35 hover:bg-[#C6E9D1]/55 text-[#123524]'

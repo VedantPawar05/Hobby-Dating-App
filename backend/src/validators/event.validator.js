@@ -202,6 +202,9 @@ export const eventQuerySchema = z
       .refine((val) => !val || !isNaN(Date.parse(val)), 'Invalid endDate')
       .optional(),
     priceType: z.enum(['all', 'free', 'paid']).optional(),
+    minPrice: z.coerce.number().min(0, 'minPrice cannot be negative').optional(),
+    maxPrice: z.coerce.number().min(0, 'maxPrice cannot be negative').optional(),
+    availability: z.enum(['all', 'available', 'full']).optional(),
     timeframe: z.enum(['upcoming', 'past']).optional().default('upcoming'),
     isFree: z
       .union([z.boolean(), z.enum(['true', 'false'])])
@@ -209,9 +212,23 @@ export const eventQuerySchema = z
       .optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
-    sortBy: z.enum(['startDateTime', 'endDateTime', 'createdAt', 'price', 'title']).default('startDateTime'),
+    sortBy: z
+      .enum(['startDateTime', 'endDateTime', 'createdAt', 'price', 'title', 'bookedCount'])
+      .default('startDateTime'),
     sortOrder: z.enum(['asc', 'desc']).default('asc'),
   })
+  .refine(
+    (data) => {
+      if (data.minPrice !== undefined && data.maxPrice !== undefined) {
+        return data.minPrice <= data.maxPrice;
+      }
+      return true;
+    },
+    {
+      message: 'minPrice must be less than or equal to maxPrice',
+      path: ['maxPrice'],
+    }
+  )
   .refine(
     (data) => {
       if (data.startDate && data.endDate) {

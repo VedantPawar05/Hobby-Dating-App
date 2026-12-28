@@ -22,6 +22,7 @@ import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
 import StatusBadge from '../../../components/admin/StatusBadge.js';
 import FeedbackPromptCard from '../../../components/events/FeedbackPromptCard.js';
+import EventCard from '../../../components/events/EventCard.js';
 import {
   Calendar,
   ArrowRight,
@@ -50,6 +51,8 @@ function DashboardContent() {
   const { user, profileCompletion, setProfileCompletion, updateUser } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [savedEvents, setSavedEvents] = useState([]);
+  const [recommendedEvents, setRecommendedEvents] = useState([]);
+  const [recentNotifications, setRecentNotifications] = useState([]);
   const [removingBookmarkId, setRemovingBookmarkId] = useState(null);
   const [matchCount, setMatchCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -95,24 +98,38 @@ function DashboardContent() {
     setLoading(true);
     setError('');
     try {
-      const [bookingsRes, savedRes, completionRes, profileRes, matchesRes, unreadRes, reportsRes, appRes] =
-        await Promise.all([
-          eventService.getMyBookings({ limit: 50 }),
-          eventService.getSavedEvents().catch(() => null),
-          userService.getProfileCompletion().catch(() => null),
-          userService.getProfile().catch(() => null),
-          mixerService.getMyMatches({ limit: 1 }).catch(() => null),
-          notificationService.getUnreadCount().catch(() => null),
-          reportService.getMyReports({ limit: 10 }).catch(() => null),
-          organizerApplicationService.getMyApplications({ limit: 1 }).catch(() => null),
-        ]);
+      const [
+        bookingsRes,
+        savedRes,
+        completionRes,
+        profileRes,
+        matchesRes,
+        unreadRes,
+        notificationsRes,
+        reportsRes,
+        appRes,
+        upcomingRes,
+      ] = await Promise.all([
+        eventService.getMyBookings({ limit: 50 }),
+        eventService.getSavedEvents().catch(() => null),
+        userService.getProfileCompletion().catch(() => null),
+        userService.getProfile().catch(() => null),
+        mixerService.getMyMatches({ limit: 1 }).catch(() => null),
+        notificationService.getUnreadCount().catch(() => null),
+        notificationService.getNotifications({ limit: 4 }).catch(() => null),
+        reportService.getMyReports({ limit: 10 }).catch(() => null),
+        organizerApplicationService.getMyApplications({ limit: 1 }).catch(() => null),
+        eventService.getEvents({ limit: 12, timeframe: 'upcoming' }).catch(() => null),
+      ]);
 
       if (!mountedRef.current || seq !== hubFetchSeqRef.current) return;
 
-      setBookings(bookingsRes?.data?.bookings || []);
+      const loadedBookings = bookingsRes?.data?.bookings || [];
+      setBookings(loadedBookings);
       if (Array.isArray(savedRes?.data?.savedEvents)) {
         setSavedEvents(savedRes.data.savedEvents);
       }
+      const activeProfile = profileRes?.data?.profile || user;
       if (profileRes?.data?.profile) {
         updateUser(profileRes.data.profile);
       }
@@ -128,12 +145,45 @@ function DashboardContent() {
       if (typeof unreadRes?.data?.unreadCount === 'number') {
         setUnreadCount(unreadRes.data.unreadCount);
       }
+      if (Array.isArray(notificationsRes?.data?.notifications)) {
+        setRecentNotifications(notificationsRes.data.notifications);
+      }
       if (reportsRes?.data?.reports) {
         setMyReports(reportsRes.data.reports);
       }
       if (appRes?.data?.latestApplication) {
         setOrganizerAppStatus(appRes.data.latestApplication);
       }
+
+      // Compute personalized recommendations from city + interests, excluding active bookings
+      const bookedEventIds = new Set(
+        loadedBookings
+          .filter((b) => b.status === 'confirmed' || b.status === 'pending_payment')
+          .map((b) => String(b.event?._id || b.event))
+      );
+      const userCity = normalizeCityDisplay(activeProfile?.city || '').toLowerCase();
+      const userInterests = Array.isArray(activeProfile?.interests)
+        ? activeProfile.interests.map((i) => String(i).toLowerCase())
+        : [];
+      const candidateEvents = (upcomingRes?.data?.events || []).filter(
+        (ev) => !bookedEventIds.has(String(ev._id))
+      );
+      const scored = candidateEvents
+        .map((ev) => {
+          let score = 0;
+          const evCity = normalizeCityDisplay(ev.location?.city || '').toLowerCase();
+          const evCat = String(ev.category || '').toLowerCase();
+          const evAct = String(ev.activityType || '').toLowerCase();
+          if (userCity && evCity === userCity) score += 3;
+          if (userInterests.some((int) => evCat.includes(int) || evAct.includes(int))) {
+            score += 2;
+          }
+          return { ev, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map((item) => item.ev);
+      setRecommendedEvents(scored);
     } catch (err) {
       if (!mountedRef.current || seq !== hubFetchSeqRef.current) return;
       setError(
@@ -633,7 +683,16 @@ function DashboardContent() {
                         {eventItem.location?.city ? ` · ${eventItem.location.city}` : ''}
                       </p>
                       <p className="text-xs font-bold text-[#123524] mt-1 tabular-nums">
-                        {formatPrice(eventItem.price)}
+                        {formatPrice(eventItem.price)} · 1 × Standard Pass
+                      </p>
+                      <p className="text-[11px] text-[#123524]/60 mt-0.5 tabular-nums">
+                        Ref #{String(b._id || '').slice(-6).toUpperCase()}
+                        {b.bookedAt ? ` · Booked ${formatDateTime(b.bookedAt)}` : ''}
+                        {b.paymentStatus === 'succeeded' && Number(b.amountPaid || 0) > 0
+                          ? ` · Paid ${formatPrice(b.amountPaid)}`
+                          : b.paymentStatus === 'not_required'
+                            ? ' · Free Entry'
+                            : ''}
                       </p>
                     </div>
 
@@ -890,6 +949,165 @@ function DashboardContent() {
                 </article>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      {/* Recommended For You Section */}
+      <section id="hub-recommended" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-[#123524]" aria-hidden="true" />
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#123524]">
+                Recommended For You
+              </h2>
+              <p className="text-xs text-[#123524]/65">
+                Matched to your city{user?.city ? ` (${normalizeCityDisplay(user.city)})` : ''} and
+                interests
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/events"
+            className="text-xs font-bold text-[#123524] hover:underline underline-offset-4"
+          >
+            Explore all events →
+          </Link>
+        </div>
+
+        {loading && recommendedEvents.length === 0 ? (
+          showSkeleton ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <CardSkeleton />
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          ) : (
+            <div className="min-h-[120px]" aria-hidden="true" />
+          )
+        ) : recommendedEvents.length === 0 ? (
+          <div className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-display text-sm font-bold text-[#123524]">
+                No new recommendations right now
+              </p>
+              <p className="text-xs text-[#123524]/70">
+                Update your city and interests in your profile or browse all upcoming events.
+              </p>
+            </div>
+            <Link
+              href="/profile?tab=edit"
+              className="px-4 py-2 rounded-full bg-[#F8F5EE] border border-[#123524]/15 text-xs font-bold text-[#123524] hover:bg-[#C6E9D1]/50 transition-colors"
+            >
+              Update Interests
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            {recommendedEvents.map((evt) => (
+              <EventCard
+                key={evt._id}
+                event={evt}
+                isBookmarked={savedEvents.some((s) => String(s.eventId) === String(evt._id))}
+                onToggleBookmark={async (targetEv, currentlySaved) => {
+                  if (currentlySaved) {
+                    await handleRemoveBookmark(targetEv._id, targetEv.title);
+                  } else {
+                    await eventService.bookmarkEvent(targetEv._id);
+                    fetchHubData();
+                  }
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Notifications Section */}
+      <section id="hub-notifications" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Bell className="w-5 h-5 text-[#123524]" aria-hidden="true" />
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#123524]">
+              Recent Notifications {unreadCount > 0 ? `(${unreadCount} unread)` : ''}
+            </h2>
+          </div>
+          <Link
+            href="/notifications"
+            className="text-xs font-bold text-[#123524] hover:underline underline-offset-4"
+          >
+            View all notifications →
+          </Link>
+        </div>
+
+        {recentNotifications.length === 0 ? (
+          <div className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-display text-sm font-bold text-[#123524]">All caught up</p>
+              <p className="text-xs text-[#123524]/70">
+                Booking confirmations, payment updates, reminders, and match alerts appear here.
+              </p>
+            </div>
+            <Link
+              href="/notifications"
+              className="px-4 py-2 rounded-full bg-[#F8F5EE] border border-[#123524]/15 text-xs font-bold text-[#123524] hover:bg-[#C6E9D1]/50 transition-colors"
+            >
+              Manage Alerts
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {recentNotifications.map((notif) => (
+              <article
+                key={notif._id}
+                className={`p-4 rounded-2xl border transition-colors flex items-start justify-between gap-3 ${
+                  notif.isRead
+                    ? 'bg-white border-[#123524]/12'
+                    : 'bg-[#C6E9D1]/30 border-[#123524]/25'
+                }`}
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    {!notif.isRead && (
+                      <span className="w-2 h-2 rounded-full bg-[#123524] shrink-0" />
+                    )}
+                    <p className="font-display text-sm font-bold text-[#123524] truncate">
+                      {notif.title}
+                    </p>
+                  </div>
+                  <p className="text-xs text-[#123524]/75 line-clamp-2">{notif.message}</p>
+                  <p className="text-[11px] text-[#123524]/55 tabular-nums">
+                    {formatDateTime(notif.createdAt)}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  {notif.link && (
+                    <Link
+                      href={notif.link}
+                      className="text-xs font-bold text-[#123524] hover:underline"
+                    >
+                      Open
+                    </Link>
+                  )}
+                  {!notif.isRead && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await notificationService.markAsRead(notif._id).catch(() => null);
+                        setRecentNotifications((prev) =>
+                          prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
+                        );
+                        setUnreadCount((c) => Math.max(0, c - 1));
+                      }}
+                      className="text-[11px] font-semibold text-[#123524]/70 hover:text-[#123524] cursor-pointer"
+                    >
+                      Mark read
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </section>

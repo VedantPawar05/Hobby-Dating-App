@@ -2,11 +2,18 @@ import { Event } from '../models/event.model.js';
 import { Booking } from '../models/booking.model.js';
 import { MixerTag } from '../models/mixer-tag.model.js';
 import { Match } from '../models/match.model.js';
+import { ConnectionRequest, CONNECTION_REQUEST_STATUSES } from '../models/connection-request.model.js';
+import { EventDiscussionMessage } from '../models/event-discussion-message.model.js';
+import { EventPhoto } from '../models/event-photo.model.js';
+import { User } from '../models/user.model.js';
 import { EVENT_STATUSES } from '../constants/event.constants.js';
 import { BOOKING_STATUSES } from '../constants/booking.constants.js';
+import { USER_ROLES } from '../constants/user.constants.js';
 import { NotificationService } from './notification.service.js';
-import { NOTIFICATION_TYPES } from '../constants/notification.constants.js';
+import { NOTIFICATION_TYPES, NOTIFICATION_ENTITY_TYPES } from '../constants/notification.constants.js';
 import { BlockService } from './block.service.js';
+import { StorageService } from './storage.service.js';
+import { getIO } from '../socket/index.js';
 
 export const MIXER_WINDOW_HOURS = 24;
 export const MIXER_WINDOW_MS = MIXER_WINDOW_HOURS * 60 * 60 * 1000;
@@ -447,6 +454,396 @@ export class MixerService {
     return {
       match: formatMatchForUser(matchDoc, userId),
     };
+  }
+
+  /**
+   * Lists incoming and outgoing connection requests for an eligible attendee on a specific event.
+   */
+  static async getConnectionRequests(eventId, userId) {
+    await validateAttendeeAccess(eventId, userId);
+    const blockedUserIds = await BlockService.getBlockedRelationshipUserIds(userId);
+    const blockedSet = new Set(blockedUserIds.map((id) => id.toString()));
+
+    const requests = await ConnectionRequest.find({
+      event: eventId,
+      $or: [{ fromUser: userId }, { toUser: userId }],
+    })
+      .sort({ createdAt: -1 })
+      .populate('fromUser', 'fullName city profilePicture bio interests isActive')
+      .populate('toUser', 'fullName city profilePicture bio interests isActive');
+
+    const visible = requests.filter((reqDoc) => {
+      const fromId = reqDoc.fromUser?._id?.toString() || reqDoc.fromUser?.toString();
+      const toId = reqDoc.toUser?._id?.toString() || reqDoc.toUser?.toString();
+      const otherId = fromId === userId.toString() ? toId : fromId;
+      return otherId && !blockedSet.has(otherId);
+    });
+
+    return {
+      incoming: visible.filter(
+        (r) => (r.toUser?._id?.toString() || r.toUser?.toString()) === userId.toString()
+      ),
+      outgoing: visible.filter(
+        (r) => (r.fromUser?._id?.toString() || r.fromUser?.toString()) === userId.toString()
+      ),
+    };
+  }
+
+  /**
+   * Sends an explicit connection request to another verified attendee of the same event.
+   */
+  static async sendConnectionRequest(eventId, fromUserId, { toUserId, note = '' }) {
+    if (fromUserId.toString() === toUserId.toString()) {
+      throw createHttpError('You cannot send a connection request to yourself', 400);
+    }
+
+    const { event } = await validateAttendeeAccess(eventId, fromUserId);
+    const windowInfo = getMixerWindow(event);
+    assertMixerWindowActive(windowInfo);
+
+    const isBlocked = await BlockService.isBlockedBetween(fromUserId, toUserId);
+    if (isBlocked) {
+      throw createHttpError('Cannot send a connection request to this user', 403);
+    }
+
+    await validateAttendeeAccess(eventId, toUserId);
+
+    const targetUser = await User.findById(toUserId).select('fullName isActive privacy');
+    if (!targetUser || !targetUser.isActive) {
+      throw createHttpError('Target attendee is unavailable', 404);
+    }
+    if (targetUser.privacy?.allowDiscovery === false) {
+      throw createHttpError('This attendee has disabled post-event discovery', 403);
+    }
+
+    const existing = await ConnectionRequest.findOne({
+      event: eventId,
+      $or: [
+        { fromUser: fromUserId, toUser: toUserId },
+        { fromUser: toUserId, toUser: fromUserId },
+      ],
+    });
+
+    if (existing) {
+      if (existing.status === CONNECTION_REQUEST_STATUSES.PENDING) {
+        throw createHttpError('A connection request is already pending between you', 409);
+      }
+      if (existing.status === CONNECTION_REQUEST_STATUSES.ACCEPTED) {
+        throw createHttpError('You are already connected with this attendee', 409);
+      }
+      if (
+        existing.fromUser.toString() === fromUserId.toString() &&
+        [CONNECTION_REQUEST_STATUSES.CANCELLED, CONNECTION_REQUEST_STATUSES.REJECTED].includes(
+          existing.status
+        )
+      ) {
+        existing.status = CONNECTION_REQUEST_STATUSES.PENDING;
+        existing.note = note;
+        existing.respondedAt = null;
+        await existing.save();
+        await existing.populate('toUser', 'fullName city profilePicture');
+        return { request: existing };
+      }
+    }
+
+    const requestDoc = await ConnectionRequest.create({
+      event: eventId,
+      fromUser: fromUserId,
+      toUser: toUserId,
+      status: CONNECTION_REQUEST_STATUSES.PENDING,
+      note,
+    });
+
+    const sender = await User.findById(fromUserId).select('fullName');
+    await NotificationService.safeCreate({
+      recipient: toUserId,
+      title: 'New Connection Request',
+      message: `${sender?.fullName || 'A fellow attendee'} from "${event.title}" would like to connect.`,
+      type: NOTIFICATION_TYPES.CONNECTION_REQUEST,
+      entityType: NOTIFICATION_ENTITY_TYPES.CONNECTION_REQUEST,
+      entityId: requestDoc._id,
+      link: `/events/${event._id}/mixer`,
+      dedupeKey: `conn_req:${requestDoc._id}`,
+    });
+
+    await requestDoc.populate('toUser', 'fullName city profilePicture');
+    return { request: requestDoc };
+  }
+
+  /**
+   * Accepts, rejects, or cancels an explicit connection request.
+   * Mutual Match is created ONLY when the recipient explicitly accepts.
+   */
+  static async respondToConnectionRequest(requestId, userId, { action }) {
+    const requestDoc = await ConnectionRequest.findById(requestId);
+    if (!requestDoc) {
+      throw createHttpError('Connection request not found', 404);
+    }
+
+    const isSender = requestDoc.fromUser.toString() === userId.toString();
+    const isRecipient = requestDoc.toUser.toString() === userId.toString();
+
+    if (action === 'cancel') {
+      if (!isSender) {
+        throw createHttpError('Forbidden: Only the sender can cancel this request', 403);
+      }
+      if (requestDoc.status !== CONNECTION_REQUEST_STATUSES.PENDING) {
+        throw createHttpError(`Cannot cancel a request that is already ${requestDoc.status}`, 400);
+      }
+      requestDoc.status = CONNECTION_REQUEST_STATUSES.CANCELLED;
+      requestDoc.respondedAt = new Date();
+      await requestDoc.save();
+      return { request: requestDoc, match: null };
+    }
+
+    if (!isRecipient) {
+      throw createHttpError('Forbidden: Only the recipient can accept or reject this request', 403);
+    }
+
+    if (requestDoc.status !== CONNECTION_REQUEST_STATUSES.PENDING) {
+      throw createHttpError(`This request has already been ${requestDoc.status}`, 400);
+    }
+
+    const isBlocked = await BlockService.isBlockedBetween(requestDoc.fromUser, requestDoc.toUser);
+    if (isBlocked) {
+      throw createHttpError('Interaction restricted due to user block settings', 403);
+    }
+
+    if (action === 'reject') {
+      requestDoc.status = CONNECTION_REQUEST_STATUSES.REJECTED;
+      requestDoc.respondedAt = new Date();
+      await requestDoc.save();
+      return { request: requestDoc, match: null };
+    }
+
+    requestDoc.status = CONNECTION_REQUEST_STATUSES.ACCEPTED;
+    requestDoc.respondedAt = new Date();
+    await requestDoc.save();
+
+    // Ensure canonical Match record exists so 1:1 chat unlocks cleanly
+    const pair = [requestDoc.fromUser.toString(), requestDoc.toUser.toString()].sort();
+    const usersKey = `${pair[0]}:${pair[1]}`;
+    let matchDoc = await Match.findOne({ event: requestDoc.event, usersKey });
+    if (!matchDoc) {
+      matchDoc = await Match.create({
+        event: requestDoc.event,
+        users: pair,
+        usersKey,
+        matchedAt: new Date(),
+      });
+    }
+
+    const accepter = await User.findById(userId).select('fullName');
+    await NotificationService.safeCreate({
+      recipient: requestDoc.fromUser,
+      title: 'Connection Accepted!',
+      message: `${accepter?.fullName || 'An attendee'} accepted your connection request. You can now chat!`,
+      type: NOTIFICATION_TYPES.CONNECTION_ACCEPTED,
+      entityType: NOTIFICATION_ENTITY_TYPES.MATCH,
+      entityId: matchDoc._id,
+      link: '/matches',
+      dedupeKey: `conn_acc:${requestDoc._id}`,
+    });
+
+    return { request: requestDoc, match: matchDoc };
+  }
+
+  /**
+   * Retrieves event-specific discussion messages for eligible checked-in attendees.
+   * Excludes messages from blocked users and redacts deleted message content.
+   */
+  static async getEventDiscussionMessages(eventId, userId, { page = 1, limit = 30 } = {}) {
+    await validateAttendeeAccess(eventId, userId);
+    const blockedUserIds = await BlockService.getBlockedRelationshipUserIds(userId);
+
+    const query = {
+      event: eventId,
+      ...(blockedUserIds.length > 0 ? { sender: { $nin: blockedUserIds } } : {}),
+    };
+
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(50, Math.max(1, Number(limit) || 30));
+    const skip = (safePage - 1) * safeLimit;
+
+    const [messages, total] = await Promise.all([
+      EventDiscussionMessage.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .populate('sender', 'fullName profilePicture city'),
+      EventDiscussionMessage.countDocuments(query),
+    ]);
+
+    const shaped = messages.reverse().map((m) => ({
+      _id: m._id,
+      event: m.event,
+      sender: m.sender,
+      content: m.isDeleted ? '[Message deleted]' : m.content,
+      isDeleted: Boolean(m.isDeleted),
+      createdAt: m.createdAt,
+    }));
+
+    return {
+      messages: shaped,
+      pagination: {
+        total,
+        page: safePage,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit) || 1,
+      },
+    };
+  }
+
+  /**
+   * Posts a message to the event discussion space and broadcasts via Socket.io.
+   */
+  static async postEventDiscussionMessage(eventId, userId, { content }) {
+    const { event } = await validateAttendeeAccess(eventId, userId);
+    const windowInfo = getMixerWindow(event);
+    assertMixerWindowActive(windowInfo);
+
+    const msg = await EventDiscussionMessage.create({
+      event: eventId,
+      sender: userId,
+      content,
+    });
+    await msg.populate('sender', 'fullName profilePicture city');
+
+    const payload = {
+      _id: msg._id,
+      event: msg.event,
+      sender: msg.sender,
+      content: msg.content,
+      isDeleted: false,
+      createdAt: msg.createdAt,
+    };
+
+    const io = getIO();
+    if (io) {
+      io.to(`event_discussion:${eventId}`).emit('EVENT_DISCUSSION_MESSAGE', payload);
+    }
+
+    return { message: payload };
+  }
+
+  /**
+   * Soft-deletes a discussion message (sender or admin only) and broadcasts removal.
+   */
+  static async deleteEventDiscussionMessage(eventId, messageId, actorUser) {
+    const actorId = actorUser?._id?.toString();
+    const isAdmin = actorUser?.role === USER_ROLES.ADMIN;
+    if (!isAdmin) {
+      await validateAttendeeAccess(eventId, actorId);
+    }
+
+    const msg = await EventDiscussionMessage.findOne({ _id: messageId, event: eventId });
+    if (!msg) {
+      throw createHttpError('Discussion message not found', 404);
+    }
+
+    if (msg.sender.toString() !== actorId && !isAdmin) {
+      throw createHttpError('Forbidden: You can only delete your own messages', 403);
+    }
+
+    msg.isDeleted = true;
+    msg.deletedAt = new Date();
+    msg.deletedBy = actorId;
+    await msg.save();
+
+    const io = getIO();
+    if (io) {
+      io.to(`event_discussion:${eventId}`).emit('EVENT_DISCUSSION_DELETED', {
+        eventId,
+        messageId: msg._id,
+      });
+    }
+
+    return { deleted: true, messageId: msg._id };
+  }
+
+  /**
+   * Lists event photos for eligible checked-in attendees, respecting blocks and removals.
+   */
+  static async getEventPhotos(eventId, userId, { page = 1, limit = 24 } = {}) {
+    await validateAttendeeAccess(eventId, userId);
+    const blockedUserIds = await BlockService.getBlockedRelationshipUserIds(userId);
+
+    const query = {
+      event: eventId,
+      isRemoved: false,
+      ...(blockedUserIds.length > 0 ? { uploadedBy: { $nin: blockedUserIds } } : {}),
+    };
+
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(50, Math.max(1, Number(limit) || 24));
+    const skip = (safePage - 1) * safeLimit;
+
+    const [photos, total] = await Promise.all([
+      EventPhoto.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .populate('uploadedBy', 'fullName profilePicture city'),
+      EventPhoto.countDocuments(query),
+    ]);
+
+    return {
+      photos,
+      pagination: {
+        total,
+        page: safePage,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit) || 1,
+      },
+    };
+  }
+
+  /**
+   * Validates and uploads an event photo by an eligible checked-in attendee.
+   */
+  static async uploadEventPhoto(eventId, userId, file, { caption = '' } = {}) {
+    const { event } = await validateAttendeeAccess(eventId, userId);
+    const windowInfo = getMixerWindow(event);
+    assertMixerWindowActive(windowInfo);
+
+    const uploaded = await StorageService.uploadEventPhoto(file, eventId, userId);
+    const photo = await EventPhoto.create({
+      event: eventId,
+      uploadedBy: userId,
+      imageUrl: uploaded.url,
+      publicId: uploaded.publicId,
+      caption,
+    });
+    await photo.populate('uploadedBy', 'fullName profilePicture city');
+
+    return { photo };
+  }
+
+  /**
+   * Removes an event photo (uploader or admin only).
+   */
+  static async deleteEventPhoto(eventId, photoId, actorUser) {
+    const actorId = actorUser?._id?.toString();
+    const isAdmin = actorUser?.role === USER_ROLES.ADMIN;
+    if (!isAdmin) {
+      await validateAttendeeAccess(eventId, actorId);
+    }
+
+    const photo = await EventPhoto.findOne({ _id: photoId, event: eventId, isRemoved: false });
+    if (!photo) {
+      throw createHttpError('Event photo not found', 404);
+    }
+
+    if (photo.uploadedBy.toString() !== actorId && !isAdmin) {
+      throw createHttpError('Forbidden: You can only remove your own photos', 403);
+    }
+
+    photo.isRemoved = true;
+    photo.removedAt = new Date();
+    photo.removedBy = actorId;
+    await photo.save();
+
+    return { deleted: true, photoId: photo._id };
   }
 }
 

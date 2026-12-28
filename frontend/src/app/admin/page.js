@@ -18,7 +18,7 @@ import adminService from '../../services/admin.service.js';
 import LoadingState from '../../components/common/LoadingState.js';
 import ErrorState from '../../components/common/ErrorState.js';
 import StatusBadge from '../../components/admin/StatusBadge.js';
-import { formatDateTime } from '../../utils/formatters.js';
+import { formatDateTime, formatPrice } from '../../utils/formatters.js';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
@@ -196,6 +196,44 @@ export default function AdminDashboardPage() {
             </Link>
           );
         })}
+      </div>
+
+      {/* Platform Booking & Revenue Summary */}
+      <div className="bg-white rounded-3xl border border-[#123524]/12 p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+            Booking Lifecycle
+          </p>
+          <p className="font-display text-xl font-extrabold text-[#123524] tabular-nums">
+            {stats?.bookings?.confirmed ?? 0} Confirmed
+          </p>
+          <p className="text-xs text-[#123524]/70 tabular-nums">
+            {stats?.bookings?.pending ?? 0} pending payment · {stats?.bookings?.cancelled ?? 0}{' '}
+            cancelled
+          </p>
+        </div>
+
+        <div className="space-y-1 md:border-l md:border-[#123524]/10 md:pl-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+            Gross Payment Volume
+          </p>
+          <p className="font-display text-xl font-extrabold text-[#123524] tabular-nums">
+            {stats?.revenue?.gross ? formatPrice(stats.revenue.gross) : '₹0'}
+          </p>
+          <p className="text-xs text-[#123524]/70 tabular-nums">
+            Refunded: {stats?.revenue?.refunded ? formatPrice(stats.revenue.refunded) : '₹0'}
+          </p>
+        </div>
+
+        <div className="space-y-1 md:border-l md:border-[#123524]/10 md:pl-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+            Net Platform Volume
+          </p>
+          <p className="font-display text-xl font-extrabold text-[#123524] tabular-nums">
+            {stats?.revenue?.net ? formatPrice(stats.revenue.net) : '₹0'}
+          </p>
+          <p className="text-xs text-[#123524]/70">Derived from verified booking payments</p>
+        </div>
       </div>
 
       {/* Moderation Queues */}

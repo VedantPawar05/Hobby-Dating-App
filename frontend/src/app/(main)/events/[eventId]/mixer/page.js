@@ -16,10 +16,16 @@ import {
   MessageSquare,
   MapPin,
   X,
+  UserPlus,
+  Image as ImageIcon,
+  Send,
+  Trash2,
+  Flag,
 } from 'lucide-react';
 import ProtectedRoute from '../../../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../../../context/AuthContext.js';
 import mixerService from '../../../../../services/mixer.service.js';
+import { getSocket } from '../../../../../services/socket.service.js';
 import { userService } from '../../../../../services/user.service.js';
 import BackButton from '../../../../../components/common/BackButton.js';
 import AvatarPhoto from '../../../../../components/common/AvatarPhoto.js';
@@ -55,6 +61,22 @@ function MixerContent() {
   const [blockedIds, setBlockedIds] = useState([]);
   const [useFallback, setUseFallback] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
+  const [communityTab, setCommunityTab] = useState('attendees');
+
+  // Connection Requests state
+  const [incomingRequests, setIncomingRequests] = useState([]);
+  const [outgoingRequests, setOutgoingRequests] = useState([]);
+  const [connBusyId, setConnBusyId] = useState(null);
+
+  // Group Discussion state
+  const [discussionMessages, setDiscussionMessages] = useState([]);
+  const [discussionInput, setDiscussionInput] = useState('');
+  const [discussionBusy, setDiscussionBusy] = useState(false);
+
+  // Event Photos state
+  const [eventPhotos, setEventPhotos] = useState([]);
+  const [photoCaption, setPhotoCaption] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const loadMixer = useCallback(async () => {
     setLoading(true);
@@ -77,12 +99,21 @@ function MixerContent() {
       setBlockedIds(loadedBlockedIds);
 
       if (availData?.mixer?.isActive) {
-        const listRes = await mixerService.getMixerAttendees(eventId, { page: 1, limit: 24 });
+        const [listRes, connRes, discRes, photoRes] = await Promise.all([
+          mixerService.getMixerAttendees(eventId, { page: 1, limit: 24 }),
+          mixerService.getConnectionRequests(eventId).catch(() => null),
+          mixerService.getDiscussionMessages(eventId, { page: 1, limit: 30 }).catch(() => null),
+          mixerService.getEventPhotos(eventId, { page: 1, limit: 24 }).catch(() => null),
+        ]);
         const rawAttendees = listRes?.data?.attendees || [];
         setAttendees(rawAttendees.filter((a) => !loadedBlockedIds.includes(a._id)));
         if (listRes?.data?.mixer) {
           setMixerInfo(listRes.data.mixer);
         }
+        setIncomingRequests(connRes?.data?.incoming || []);
+        setOutgoingRequests(connRes?.data?.outgoing || []);
+        setDiscussionMessages(discRes?.data?.messages || []);
+        setEventPhotos(photoRes?.data?.photos || []);
       } else {
         setAttendees([]);
       }
@@ -96,6 +127,169 @@ function MixerContent() {
   useEffect(() => {
     loadMixer();
   }, [loadMixer]);
+
+  useEffect(() => {
+    if (!mixerInfo?.isActive || !eventId) return undefined;
+    const socket = getSocket();
+    if (!socket) return undefined;
+
+    socket.emit('JOIN_EVENT_DISCUSSION', { eventId });
+
+    const onNewMessage = (msg) => {
+      if (!msg || String(msg.event) !== String(eventId)) return;
+      setDiscussionMessages((prev) =>
+        prev.some((m) => String(m._id) === String(msg._id)) ? prev : [...prev, msg]
+      );
+    };
+
+    const onDeletedMessage = (payload) => {
+      if (!payload || String(payload.eventId) !== String(eventId)) return;
+      setDiscussionMessages((prev) =>
+        prev.map((m) =>
+          String(m._id) === String(payload.messageId)
+            ? { ...m, isDeleted: true, content: '[Message deleted]' }
+            : m
+        )
+      );
+    };
+
+    socket.on('EVENT_DISCUSSION_MESSAGE', onNewMessage);
+    socket.on('EVENT_DISCUSSION_DELETED', onDeletedMessage);
+
+    return () => {
+      socket.emit('LEAVE_EVENT_DISCUSSION', { eventId });
+      socket.off('EVENT_DISCUSSION_MESSAGE', onNewMessage);
+      socket.off('EVENT_DISCUSSION_DELETED', onDeletedMessage);
+    };
+  }, [mixerInfo?.isActive, eventId]);
+
+  const handleSendConnectionRequest = async (toUserId) => {
+    if (!toUserId || connBusyId) return;
+    setConnBusyId(toUserId);
+    setFeedback({ type: '', message: '' });
+    try {
+      const res = await mixerService.sendConnectionRequest(eventId, toUserId);
+      if (res?.data?.request) {
+        setOutgoingRequests((prev) => [
+          res.data.request,
+          ...prev.filter((r) => String(r._id) !== String(res.data.request._id)),
+        ]);
+      }
+      setFeedback({ type: 'success', message: 'Connection request sent!' });
+    } catch (err) {
+      setFeedback({ type: 'error', message: err?.message || 'Unable to send connection request.' });
+    } finally {
+      setConnBusyId(null);
+    }
+  };
+
+  const handleRespondConnectionRequest = async (requestId, action) => {
+    if (!requestId || connBusyId) return;
+    setConnBusyId(requestId);
+    setFeedback({ type: '', message: '' });
+    try {
+      const res = await mixerService.respondToConnectionRequest(requestId, action);
+      const updated = res?.data?.request;
+      setIncomingRequests((prev) =>
+        prev.map((r) => (String(r._id) === String(requestId) ? { ...r, status: updated?.status || action } : r))
+      );
+      setOutgoingRequests((prev) =>
+        prev.map((r) => (String(r._id) === String(requestId) ? { ...r, status: updated?.status || action } : r))
+      );
+      if (action === 'accept' && res?.data?.match) {
+        const matchesRes = await mixerService.getMyMatches({ eventId, limit: 24 }).catch(() => null);
+        if (matchesRes?.data?.matches) {
+          setEventMatches(matchesRes.data.matches);
+        }
+        setFeedback({ type: 'success', message: 'Connection accepted! 1:1 chat is now unlocked.' });
+      } else {
+        setFeedback({ type: 'success', message: `Connection request ${action}ed.` });
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', message: err?.message || 'Unable to update connection request.' });
+    } finally {
+      setConnBusyId(null);
+    }
+  };
+
+  const handlePostDiscussion = async (e) => {
+    e.preventDefault();
+    const content = discussionInput.trim();
+    if (!content || discussionBusy) return;
+    setDiscussionBusy(true);
+    setFeedback({ type: '', message: '' });
+    try {
+      const res = await mixerService.postDiscussionMessage(eventId, content);
+      setDiscussionInput('');
+      if (res?.data?.message) {
+        setDiscussionMessages((prev) =>
+          prev.some((m) => String(m._id) === String(res.data.message._id))
+            ? prev
+            : [...prev, res.data.message]
+        );
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', message: err?.message || 'Unable to post message.' });
+    } finally {
+      setDiscussionBusy(false);
+    }
+  };
+
+  const handleDeleteDiscussion = async (messageId) => {
+    try {
+      await mixerService.deleteDiscussionMessage(eventId, messageId);
+      setDiscussionMessages((prev) =>
+        prev.map((m) =>
+          String(m._id) === String(messageId)
+            ? { ...m, isDeleted: true, content: '[Message deleted]' }
+            : m
+        )
+      );
+    } catch (err) {
+      setFeedback({ type: 'error', message: err?.message || 'Unable to delete message.' });
+    }
+  };
+
+  const handleUploadPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFeedback({ type: 'error', message: 'Only JPEG, PNG, and WebP images are allowed.' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ type: 'error', message: 'Photo must be 5 MB or smaller.' });
+      return;
+    }
+    setPhotoBusy(true);
+    setFeedback({ type: '', message: '' });
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      if (photoCaption.trim()) fd.append('caption', photoCaption.trim());
+      const res = await mixerService.uploadEventPhoto(eventId, fd);
+      setPhotoCaption('');
+      if (res?.data?.photo) {
+        setEventPhotos((prev) => [res.data.photo, ...prev]);
+      }
+      setFeedback({ type: 'success', message: 'Event photo shared with verified attendees!' });
+    } catch (err) {
+      setFeedback({ type: 'error', message: err?.message || 'Unable to upload event photo.' });
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const handleDeletePhoto = async (photoId) => {
+    try {
+      await mixerService.deleteEventPhoto(eventId, photoId);
+      setEventPhotos((prev) => prev.filter((p) => String(p._id) !== String(photoId)));
+      setFeedback({ type: 'success', message: 'Photo removed.' });
+    } catch (err) {
+      setFeedback({ type: 'error', message: err?.message || 'Unable to remove photo.' });
+    }
+  };
 
   const handleWindowExpired = useCallback(() => {
     setMixerInfo((prev) =>
@@ -369,40 +563,360 @@ function MixerContent() {
       )}
 
       {mixerInfo?.isActive && (
-        <section className="space-y-4">
-          <div className="flex items-start sm:items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#C6E9D1]/65 text-[#123524] text-xs font-semibold">
-            <Lock className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-            <span>
-              Only QR-checked-in attendees appear here. One-way tags remain private unless both
-              people tap Privately Tag.
-            </span>
+        <section className="space-y-5">
+          {/* Community Sub-Navigation */}
+          <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-full border border-[#123524]/12 w-fit">
+            {[
+              { id: 'attendees', label: 'Attendees & Connections', count: attendees.length },
+              { id: 'discussion', label: 'Group Discussion', count: discussionMessages.length },
+              { id: 'photos', label: 'Event Photos', count: eventPhotos.length },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setCommunityTab(tab.id)}
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  communityTab === tab.id
+                    ? 'bg-[#123524] text-[#F8F5EE]'
+                    : 'text-[#123524]/75 hover:text-[#123524] hover:bg-[#F8F5EE]'
+                }`}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            ))}
           </div>
 
-          <IcebreakerCard category={eventInfo?.category} title="Mixer Icebreaker" />
+          {communityTab === 'attendees' && (
+            <div className="space-y-5">
+              <div className="flex items-start sm:items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#C6E9D1]/65 text-[#123524] text-xs font-semibold">
+                <Lock className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+                <span>
+                  Only QR-checked-in attendees appear here. One-way tags remain private unless
+                  both people tap Privately Tag, and connection requests require explicit acceptance.
+                </span>
+              </div>
 
-          {attendees.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title="No Eligible Attendees Yet"
-              description="No other discoverable checked-in attendees are available in this mixer right now."
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
-              {attendees.map((attendee) => (
-                <AttendeeCard
-                  key={attendee._id}
-                  attendee={attendee}
-                  tagging={taggingId === attendee._id}
-                  disabled={Boolean(taggingId) || !mixerInfo?.isActive}
-                  onTag={handleTagAttendee}
-                  onReport={(target) => setReportTarget(target)}
-                  onBlock={(target) => setBlockTarget(target)}
-                  onViewProfile={(target) =>
-                    target?._id &&
-                    setProfileTarget({ userId: target._id, initialUser: target })
-                  }
+              <IcebreakerCard category={eventInfo?.category} title="Mixer Icebreaker" />
+
+              {/* Explicit Connection Requests Panel */}
+              {(incomingRequests.some((r) => r.status === 'pending') ||
+                outgoingRequests.some((r) => r.status === 'pending')) && (
+                <div className="bg-white border border-[#123524]/12 rounded-3xl p-5 space-y-4">
+                  <h2 className="font-display text-base font-bold text-[#123524] flex items-center gap-2">
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>Connection Requests</span>
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {incomingRequests
+                      .filter((r) => r.status === 'pending')
+                      .map((reqDoc) => (
+                        <div
+                          key={reqDoc._id}
+                          className="p-3.5 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-sm font-bold text-[#123524] truncate">
+                              {reqDoc.fromUser?.fullName || 'Attendee'}
+                            </p>
+                            <p className="text-xs text-[#123524]/65">Wants to connect with you</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={connBusyId === reqDoc._id}
+                              onClick={() => handleRespondConnectionRequest(reqDoc._id, 'accept')}
+                              className="px-3 py-1.5 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold hover:bg-[#C6F67F] cursor-pointer"
+                            >
+                              Accept
+                            </button>
+                            <button
+                              type="button"
+                              disabled={connBusyId === reqDoc._id}
+                              onClick={() => handleRespondConnectionRequest(reqDoc._id, 'reject')}
+                              className="px-3 py-1.5 rounded-full bg-white border border-[#123524]/15 text-[#123524] text-xs font-semibold cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                    {outgoingRequests
+                      .filter((r) => r.status === 'pending')
+                      .map((reqDoc) => (
+                        <div
+                          key={reqDoc._id}
+                          className="p-3.5 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-sm font-bold text-[#123524] truncate">
+                              {reqDoc.toUser?.fullName || 'Attendee'}
+                            </p>
+                            <p className="text-xs text-[#123524]/65">Request pending</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={connBusyId === reqDoc._id}
+                            onClick={() => handleRespondConnectionRequest(reqDoc._id, 'cancel')}
+                            className="px-3 py-1.5 rounded-full bg-white border border-[#123524]/15 text-[#991B1B] text-xs font-semibold cursor-pointer shrink-0"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {attendees.length === 0 ? (
+                <EmptyState
+                  icon={Users}
+                  title="No Eligible Attendees Yet"
+                  description="No other discoverable checked-in attendees are available in this mixer right now."
                 />
-              ))}
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+                  {attendees.map((attendee) => {
+                    const hasPendingOutgoing = outgoingRequests.some(
+                      (r) =>
+                        String(r.toUser?._id || r.toUser) === String(attendee._id) &&
+                        r.status === 'pending'
+                    );
+                    const isAlreadyMatched = eventMatches.some(
+                      (m) => String(m.matchedUser?._id) === String(attendee._id)
+                    );
+                    return (
+                      <div key={attendee._id} className="flex flex-col gap-2">
+                        <AttendeeCard
+                          attendee={attendee}
+                          tagging={taggingId === attendee._id}
+                          disabled={Boolean(taggingId) || !mixerInfo?.isActive}
+                          onTag={handleTagAttendee}
+                          onReport={(target) => setReportTarget(target)}
+                          onBlock={(target) => setBlockTarget(target)}
+                          onViewProfile={(target) =>
+                            target?._id &&
+                            setProfileTarget({ userId: target._id, initialUser: target })
+                          }
+                        />
+                        {!isAlreadyMatched && !hasPendingOutgoing && (
+                          <button
+                            type="button"
+                            disabled={connBusyId === attendee._id}
+                            onClick={() => handleSendConnectionRequest(attendee._id)}
+                            className="w-full py-2 px-4 rounded-full bg-white border border-[#123524]/15 hover:border-[#123524] text-xs font-semibold text-[#123524] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {connBusyId === attendee._id
+                                ? 'Sending...'
+                                : 'Send Connection Request'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {communityTab === 'discussion' && (
+            <div className="bg-white border border-[#123524]/12 rounded-3xl p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#123524]/10">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#123524]">
+                    Event Group Discussion
+                  </h2>
+                  <p className="text-xs text-[#123524]/65">
+                    Share highlights or follow-up notes with verified attendees.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                {discussionMessages.length === 0 ? (
+                  <p className="text-sm text-[#123524]/60 py-6 text-center">
+                    No discussion messages yet. Start the conversation below!
+                  </p>
+                ) : (
+                  discussionMessages.map((msg) => {
+                    const isMine = String(msg.sender?._id || msg.sender) === String(user?._id);
+                    return (
+                      <div
+                        key={msg._id}
+                        className="p-3.5 rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-display text-xs font-bold text-[#123524]">
+                              {msg.sender?.fullName || 'Attendee'}
+                            </span>
+                            <span className="text-[11px] text-[#123524]/55 tabular-nums">
+                              {formatDateTime(msg.createdAt)}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-sm ${
+                              msg.isDeleted ? 'italic text-[#123524]/50' : 'text-[#123524]/85'
+                            }`}
+                          >
+                            {msg.isDeleted ? '[Message deleted]' : msg.content}
+                          </p>
+                        </div>
+                        {!msg.isDeleted && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isMine ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteDiscussion(msg._id)}
+                                aria-label="Delete message"
+                                className="p-1.5 rounded-full text-[#991B1B]/75 hover:bg-[#FEE2E2] cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReportTarget({
+                                    targetType: 'message',
+                                    targetId: msg._id,
+                                    targetLabel: msg.sender?.fullName || 'Discussion Message',
+                                  })
+                                }
+                                aria-label="Report message"
+                                className="p-1.5 rounded-full text-[#123524]/60 hover:bg-white cursor-pointer"
+                              >
+                                <Flag className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form onSubmit={handlePostDiscussion} className="flex items-center gap-2 pt-2">
+                <input
+                  type="text"
+                  value={discussionInput}
+                  onChange={(e) => setDiscussionInput(e.target.value)}
+                  maxLength={1000}
+                  placeholder="Write a message to attendees..."
+                  className="flex-1 rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                />
+                <button
+                  type="submit"
+                  disabled={discussionBusy || !discussionInput.trim()}
+                  className="px-5 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#1C4D35] disabled:opacity-50 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{discussionBusy ? 'Posting...' : 'Post'}</span>
+                </button>
+              </form>
+            </div>
+          )}
+
+          {communityTab === 'photos' && (
+            <div className="bg-white border border-[#123524]/12 rounded-3xl p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#123524]/10">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#123524]">
+                    Event Photo Sharing
+                  </h2>
+                  <p className="text-xs text-[#123524]/65">
+                    Share JPEG, PNG, or WebP photos (max 5 MB) from this meetup. Only share photos
+                    with attendee consent.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={photoCaption}
+                    onChange={(e) => setPhotoCaption(e.target.value)}
+                    maxLength={240}
+                    placeholder="Optional caption..."
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2 text-xs text-[#123524]"
+                  />
+                  <label className="px-4 py-2 rounded-full bg-[#B5F261] text-[#123524] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#C6F67F] cursor-pointer">
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>{photoBusy ? 'Uploading...' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={photoBusy}
+                      onChange={handleUploadPhoto}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {eventPhotos.length === 0 ? (
+                <p className="text-sm text-[#123524]/60 py-8 text-center">
+                  No event photos shared yet.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {eventPhotos.map((photo) => {
+                    const isMine =
+                      String(photo.uploadedBy?._id || photo.uploadedBy) === String(user?._id);
+                    return (
+                      <article
+                        key={photo._id}
+                        className="rounded-2xl border border-[#123524]/12 overflow-hidden bg-[#F8F5EE] flex flex-col"
+                      >
+                        <img
+                          src={photo.imageUrl}
+                          alt={photo.caption || 'Shared meetup photo'}
+                          className="w-full h-48 object-cover"
+                        />
+                        <div className="p-3.5 flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-display text-xs font-bold text-[#123524] truncate">
+                              {photo.uploadedBy?.fullName || 'Attendee'}
+                            </p>
+                            {photo.caption && (
+                              <p className="text-xs text-[#123524]/75 mt-0.5 line-clamp-2">
+                                {photo.caption}
+                              </p>
+                            )}
+                          </div>
+                          {isMine ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePhoto(photo._id)}
+                              aria-label="Remove photo"
+                              className="p-1.5 rounded-full text-[#991B1B]/75 hover:bg-[#FEE2E2] cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReportTarget({
+                                  targetType: 'photo',
+                                  targetId: photo._id,
+                                  targetLabel: photo.uploadedBy?.fullName || 'Event Photo',
+                                })
+                              }
+                              aria-label="Report photo"
+                              className="p-1.5 rounded-full text-[#123524]/60 hover:bg-white cursor-pointer shrink-0"
+                            >
+                              <Flag className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </section>

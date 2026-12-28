@@ -193,6 +193,18 @@ export class EventService {
       cancelled: 0,
       completed: 0,
       totalBooked: 0,
+      bookings: {
+        confirmed: 0,
+        pending: 0,
+        cancelled: 0,
+        checkedIn: 0,
+      },
+      earnings: {
+        grossRevenue: 0,
+        platformFees: 0,
+        totalRefunded: 0,
+        netEarnings: 0,
+      },
     };
 
     for (const row of aggregateStats || []) {
@@ -201,6 +213,68 @@ export class EventService {
       }
       stats.total += row.count || 0;
       stats.totalBooked += row.bookedSum || 0;
+    }
+
+    if (canExecuteDbOperation(Event, 'find') && canExecuteDbOperation(Booking, 'aggregate')) {
+      const orgEventIds = await Event.find({ organizer: organizerId }).distinct('_id');
+      if (orgEventIds.length > 0) {
+        const bookingAgg = await Booking.aggregate([
+          { $match: { event: { $in: orgEventIds } } },
+          {
+            $group: {
+              _id: null,
+              confirmed: {
+                $sum: { $cond: [{ $eq: ['$status', BOOKING_STATUSES.CONFIRMED] }, 1, 0] },
+              },
+              pending: {
+                $sum: { $cond: [{ $eq: ['$status', BOOKING_STATUSES.PENDING_PAYMENT] }, 1, 0] },
+              },
+              cancelled: {
+                $sum: { $cond: [{ $eq: ['$status', BOOKING_STATUSES.CANCELLED] }, 1, 0] },
+              },
+              checkedIn: {
+                $sum: { $cond: [{ $eq: ['$checkedIn', true] }, 1, 0] },
+              },
+              grossRevenue: {
+                $sum: {
+                  $cond: [
+                    { $eq: ['$paymentStatus', BOOKING_PAYMENT_STATUSES.SUCCEEDED] },
+                    { $ifNull: ['$amountPaid', 0] },
+                    0,
+                  ],
+                },
+              },
+              totalRefunded: {
+                $sum: {
+                  $cond: [
+                    { $eq: ['$refundStatus', 'refunded'] },
+                    { $ifNull: ['$refundAmount', 0] },
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        ]);
+
+        const summary = bookingAgg[0];
+        if (summary) {
+          stats.bookings = {
+            confirmed: summary.confirmed || 0,
+            pending: summary.pending || 0,
+            cancelled: summary.cancelled || 0,
+            checkedIn: summary.checkedIn || 0,
+          };
+          const gross = summary.grossRevenue || 0;
+          const refunded = summary.totalRefunded || 0;
+          stats.earnings = {
+            grossRevenue: gross,
+            platformFees: 0,
+            totalRefunded: refunded,
+            netEarnings: Math.max(0, gross - refunded),
+          };
+        }
+      }
     }
 
     return {
@@ -513,6 +587,9 @@ export class EventService {
     startDate,
     endDate,
     priceType,
+    minPrice,
+    maxPrice,
+    availability,
     isFree,
     timeframe = 'upcoming',
     page = 1,
@@ -564,17 +641,36 @@ export class EventService {
       const cityPattern = buildCitySearchRegex(search) || pattern;
       query.$or = [
         { title: pattern },
+        { category: pattern },
         { description: pattern },
         { activityType: pattern },
         { 'location.city': cityPattern },
       ];
     }
 
-    // Price filtering: free (price == 0) or paid (price > 0)
+    // Price filtering: free (price == 0), paid (price > 0), and optional minPrice/maxPrice bounds
     if (priceType === 'free' || isFree === true) {
       query.price = 0;
-    } else if (priceType === 'paid' || isFree === false) {
-      query.price = { $gt: 0 };
+    } else {
+      const priceFilter = {};
+      if (priceType === 'paid' || isFree === false) {
+        priceFilter.$gt = 0;
+      }
+      if (minPrice !== undefined && !Number.isNaN(Number(minPrice))) {
+        priceFilter.$gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined && !Number.isNaN(Number(maxPrice))) {
+        priceFilter.$lte = Number(maxPrice);
+      }
+      if (Object.keys(priceFilter).length > 0) {
+        query.price = priceFilter;
+      }
+    }
+
+    if (availability === 'available') {
+      query.$expr = { $lt: ['$bookedCount', '$capacity'] };
+    } else if (availability === 'full') {
+      query.$expr = { $gte: ['$bookedCount', '$capacity'] };
     }
 
     // Single specific day filter

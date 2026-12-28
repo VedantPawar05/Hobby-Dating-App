@@ -4,6 +4,7 @@ import { Event } from '../models/event.model.js';
 import { Booking } from '../models/booking.model.js';
 import { Report } from '../models/report.model.js';
 import { Message } from '../models/message.model.js';
+import { EventPhoto } from '../models/event-photo.model.js';
 import { ModerationLog } from '../models/moderation-log.model.js';
 import { OrganizerApplication } from '../models/organizer-application.model.js';
 import { disconnectUserSockets } from '../socket/index.js';
@@ -174,10 +175,56 @@ export class AdminService {
         .populate('admin', 'fullName email role'),
     ]);
 
-    // Safely resolve pending organizer applications alongside core stats when DB/mock is active
+    // Safely resolve pending organizer applications and booking revenue stats when DB/mock is active
     const pendingOrganizerApplications = canExecuteDbOperation(OrganizerApplication, 'countDocuments')
       ? await OrganizerApplication.countDocuments({ status: ORGANIZER_APPLICATION_STATUSES.PENDING })
       : 0;
+
+    let pendingBookings = 0;
+    let cancelledBookings = 0;
+    let grossRevenue = 0;
+    let refundedRevenue = 0;
+
+    if (canExecuteDbOperation(Booking, 'aggregate')) {
+      const bookingAgg = await Booking.aggregate([
+        {
+          $group: {
+            _id: null,
+            pending: {
+              $sum: { $cond: [{ $eq: ['$status', BOOKING_STATUSES.PENDING_PAYMENT] }, 1, 0] },
+            },
+            cancelled: {
+              $sum: { $cond: [{ $eq: ['$status', BOOKING_STATUSES.CANCELLED] }, 1, 0] },
+            },
+            gross: {
+              $sum: {
+                $cond: [
+                  { $eq: ['$paymentStatus', BOOKING_PAYMENT_STATUSES.SUCCEEDED] },
+                  { $ifNull: ['$amountPaid', 0] },
+                  0,
+                ],
+              },
+            },
+            refunded: {
+              $sum: {
+                $cond: [
+                  { $eq: ['$refundStatus', 'refunded'] },
+                  { $ifNull: ['$refundAmount', 0] },
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]);
+      const row = bookingAgg[0];
+      if (row) {
+        pendingBookings = row.pending || 0;
+        cancelledBookings = row.cancelled || 0;
+        grossRevenue = row.gross || 0;
+        refundedRevenue = row.refunded || 0;
+      }
+    }
 
     return {
       users: {
@@ -200,6 +247,13 @@ export class AdminService {
       bookings: {
         total: totalBookings,
         confirmed: confirmedBookings,
+        pending: pendingBookings,
+        cancelled: cancelledBookings,
+      },
+      revenue: {
+        gross: grossRevenue,
+        refunded: refundedRevenue,
+        net: Math.max(0, grossRevenue - refundedRevenue),
       },
       reports: {
         total: totalReports,
@@ -625,8 +679,11 @@ export class AdminService {
     const messageTargetIds = items
       .filter((r) => r.targetType === REPORT_TARGET_TYPES.MESSAGE)
       .map((r) => r.targetId);
+    const photoTargetIds = items
+      .filter((r) => r.targetType === REPORT_TARGET_TYPES.PHOTO)
+      .map((r) => r.targetId);
 
-    const [targetUsers, targetEvents, targetMessages] = await Promise.all([
+    const [targetUsers, targetEvents, targetMessages, targetPhotos] = await Promise.all([
       userTargetIds.length > 0
         ? User.find({ _id: { $in: userTargetIds } }).select('fullName email role isActive')
         : [],
@@ -636,11 +693,15 @@ export class AdminService {
       messageTargetIds.length > 0 && canExecuteDbOperation(Message, 'find')
         ? Message.find({ _id: { $in: messageTargetIds } }).select('sender conversation content createdAt')
         : [],
+      photoTargetIds.length > 0 && canExecuteDbOperation(EventPhoto, 'find')
+        ? EventPhoto.find({ _id: { $in: photoTargetIds } }).select('event uploadedBy imageUrl caption isRemoved createdAt')
+        : [],
     ]);
 
     const userMap = new Map(targetUsers.map((u) => [u._id.toString(), u]));
     const eventMap = new Map(targetEvents.map((e) => [e._id.toString(), e]));
     const messageMap = new Map(targetMessages.map((m) => [m._id.toString(), m]));
+    const photoMap = new Map(targetPhotos.map((p) => [p._id.toString(), p]));
 
     const enrichedReports = items.map((item) => {
       const plain = typeof item.toObject === 'function' ? item.toObject() : { ...item };
@@ -649,6 +710,8 @@ export class AdminService {
         plain.targetSummary = userMap.get(targetKey) || null;
       } else if (plain.targetType === REPORT_TARGET_TYPES.MESSAGE) {
         plain.targetSummary = messageMap.get(targetKey) || null;
+      } else if (plain.targetType === REPORT_TARGET_TYPES.PHOTO) {
+        plain.targetSummary = photoMap.get(targetKey) || null;
       } else {
         plain.targetSummary = eventMap.get(targetKey) || null;
       }

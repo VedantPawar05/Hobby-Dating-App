@@ -37,6 +37,7 @@ function OrganizerEventManageContent() {
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [page, setPage] = useState(1);
   const [attendeeSearch, setAttendeeSearch] = useState('');
+  const [checkInFilter, setCheckInFilter] = useState('all');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -250,6 +251,8 @@ function OrganizerEventManageContent() {
   const canCheckIn = ['published', 'completed'].includes(event.status);
 
   const filteredAttendees = attendees.filter((row) => {
+    if (checkInFilter === 'checked_in' && !row.checkedIn) return false;
+    if (checkInFilter === 'pending' && row.checkedIn) return false;
     const q = attendeeSearch.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -418,18 +421,41 @@ function OrganizerEventManageContent() {
             </h2>
           </div>
 
-          <div className="relative flex items-center w-full sm:w-80">
-            <Search
-              className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={attendeeSearch}
-              onChange={(e) => setAttendeeSearch(e.target.value)}
-              placeholder="Search attendee name, email, or city..."
-              className="w-full rounded-2xl border border-[#123524]/15 bg-white pl-10 pr-4 py-2.5 text-xs text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
-            />
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex items-center gap-1 bg-white border border-[#123524]/15 rounded-full p-1">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'checked_in', label: 'Checked In' },
+                { id: 'pending', label: 'Pending' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setCheckInFilter(opt.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    checkInFilter === opt.id
+                      ? 'bg-[#123524] text-[#F8F5EE]'
+                      : 'text-[#123524]/70 hover:text-[#123524]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative flex items-center w-full sm:w-72">
+              <Search
+                className="w-4 h-4 text-[#123524]/45 absolute left-3.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={attendeeSearch}
+                onChange={(e) => setAttendeeSearch(e.target.value)}
+                placeholder="Search attendee name, email, or city..."
+                className="w-full rounded-2xl border border-[#123524]/15 bg-white pl-10 pr-4 py-2.5 text-xs text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </div>
           </div>
         </div>
 

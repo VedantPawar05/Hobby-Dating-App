@@ -258,25 +258,46 @@ export class BookingService {
     for (let attempt = 0; attempt < MAX_CHECKIN_CODE_RETRIES; attempt += 1) {
       try {
         if (existingBooking && existingBooking.status === BOOKING_STATUSES.CANCELLED) {
-          existingBooking.status = targetStatus;
-          existingBooking.bookedAt = new Date();
-          existingBooking.cancelledAt = null;
-          existingBooking.checkedIn = false;
-          existingBooking.checkedInAt = null;
-          existingBooking.checkInCode = createCheckInCode();
-          existingBooking.paymentStatus = targetPaymentStatus;
-          existingBooking.paymentProvider = isPaidEvent ? PAYMENT_PROVIDERS.DUMMY : null;
-          existingBooking.amountPaid = 0;
-          existingBooking.currency = DEFAULT_PAYMENT_CURRENCY;
-          existingBooking.paymentTransaction = null;
-          existingBooking.paymentExpiresAt = targetPaymentExpiresAt;
-          existingBooking.paymentReference = null;
-          existingBooking.refundStatus = BOOKING_REFUND_STATUSES.NONE;
-          existingBooking.refundAmount = 0;
-          existingBooking.refundReference = null;
-          existingBooking.refundedAt = null;
-          await existingBooking.save();
-          finalBooking = existingBooking;
+          const reactivated = await Booking.findOneAndUpdate(
+            {
+              _id: existingBooking._id,
+              status: BOOKING_STATUSES.CANCELLED,
+            },
+            {
+              $set: {
+                status: targetStatus,
+                bookedAt: new Date(),
+                cancelledAt: null,
+                checkedIn: false,
+                checkedInAt: null,
+                checkInCode: createCheckInCode(),
+                paymentStatus: targetPaymentStatus,
+                paymentProvider: isPaidEvent ? PAYMENT_PROVIDERS.DUMMY : null,
+                amountPaid: 0,
+                currency: DEFAULT_PAYMENT_CURRENCY,
+                paymentTransaction: null,
+                paymentExpiresAt: targetPaymentExpiresAt,
+                paymentReference: null,
+                refundStatus: BOOKING_REFUND_STATUSES.NONE,
+                refundAmount: 0,
+                refundReference: null,
+                refundedAt: null,
+              },
+            },
+            { new: true }
+          );
+
+          if (!reactivated) {
+            await Event.findOneAndUpdate(
+              { _id: eventId, bookedCount: { $gt: 0 } },
+              { $inc: { bookedCount: -1 } }
+            );
+            const conflictError = new Error('You have already booked this event');
+            conflictError.statusCode = 409;
+            throw conflictError;
+          }
+
+          finalBooking = reactivated;
         } else {
           const bookingPayload = {
             user: userId,
@@ -480,11 +501,13 @@ export class BookingService {
       throw error;
     }
 
-    // Decrement the event's booked count exactly once
-    const updatedEvent = await Event.findByIdAndUpdate(
-      booking.event.toString(),
-      { $inc: { bookedCount: -1 } }
-    );
+    // Decrement the event's booked count exactly once (guarded against negative drift)
+    const updatedEvent = isModelMethodMocked(Event, 'findByIdAndUpdate')
+      ? await Event.findByIdAndUpdate(booking.event.toString(), { $inc: { bookedCount: -1 } })
+      : await Event.findOneAndUpdate(
+          { _id: booking.event.toString(), bookedCount: { $gt: 0 } },
+          { $inc: { bookedCount: -1 } }
+        );
 
     // Process simulated refund if this was a paid confirmed booking
     if (

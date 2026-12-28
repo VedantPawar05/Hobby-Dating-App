@@ -15,7 +15,7 @@ export function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center font-label font-semibold rounded-full transition-colors duration-state-change ease-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer';
+    'inline-flex items-center justify-center font-label font-semibold rounded-full transition-all duration-state-change ease-state-change active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F5EE] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 cursor-pointer';
 
   const variants = {
     primary:

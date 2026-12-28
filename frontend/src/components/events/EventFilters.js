@@ -3,15 +3,25 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronUp, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
-import { EVENT_CATEGORIES, SORT_OPTIONS, PRICE_OPTIONS } from '../../constants/categories.js';
+import {
+  AVAILABILITY_OPTIONS,
+  EVENT_CATEGORIES,
+  PRICE_OPTIONS,
+  SORT_OPTIONS,
+} from '../../constants/categories.js';
 import { normalizeCityDisplay } from '../../utils/city.js';
 
-export function EventFilters({ filters, onFilterChange, onReset }) {
+export function EventFilters({ filters, onFilterChange, onSortChange, onReset }) {
   const pathname = usePathname();
   const [localSearch, setLocalSearch] = useState(filters.search || '');
+  const [localCity, setLocalCity] = useState(filters.city || '');
+  const [localActivityType, setLocalActivityType] = useState(filters.activityType || '');
+  const [localMinPrice, setLocalMinPrice] = useState(filters.minPrice || '');
+  const [localMaxPrice, setLocalMaxPrice] = useState(filters.maxPrice || '');
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const debounceTimerRef = useRef(null);
+
+  const timersRef = useRef({});
 
   useEffect(() => {
     setMobileSheetOpen(false);
@@ -19,57 +29,99 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
 
   useEffect(() => {
     setLocalSearch(filters.search || '');
-    if (!filters.search && debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
   }, [filters.search]);
 
   useEffect(() => {
+    setLocalCity(filters.city || '');
+  }, [filters.city]);
+
+  useEffect(() => {
+    setLocalActivityType(filters.activityType || '');
+  }, [filters.activityType]);
+
+  useEffect(() => {
+    setLocalMinPrice(filters.minPrice || '');
+  }, [filters.minPrice]);
+
+  useEffect(() => {
+    setLocalMaxPrice(filters.maxPrice || '');
+  }, [filters.maxPrice]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
     return () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      Object.values(timers).forEach((t) => {
+        if (t) clearTimeout(t);
+      });
     };
   }, []);
+
+  const scheduleDebouncedChange = (key, rawVal, delayMs = 350) => {
+    if (timersRef.current[key]) {
+      clearTimeout(timersRef.current[key]);
+    }
+    timersRef.current[key] = setTimeout(() => {
+      onFilterChange(key, rawVal);
+    }, delayMs);
+  };
 
   const handleSearchChange = (e) => {
     const val = e.target.value;
     setLocalSearch(val);
-
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    debounceTimerRef.current = setTimeout(() => {
-      onFilterChange('search', val.trim());
-    }, 350);
+    scheduleDebouncedChange('search', val.trim());
   };
 
   const handleClearSearch = () => {
     setLocalSearch('');
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    if (timersRef.current.search) clearTimeout(timersRef.current.search);
     onFilterChange('search', '');
+  };
+
+  const handleCityChange = (e) => {
+    const val = e.target.value;
+    setLocalCity(val);
+    scheduleDebouncedChange('city', val.trim(), 400);
+  };
+
+  const handleCityBlur = (e) => {
+    if (timersRef.current.city) clearTimeout(timersRef.current.city);
+    const normalized = normalizeCityDisplay(e.target.value);
+    setLocalCity(normalized);
+    if (normalized !== (filters.city || '')) {
+      onFilterChange('city', normalized);
+    }
+  };
+
+  const handleSortSelect = (value) => {
+    const [sortBy, sortOrder] = value.split('_');
+    if (typeof onSortChange === 'function') {
+      onSortChange(sortBy, sortOrder);
+    } else {
+      onFilterChange('sortBy', sortBy);
+      onFilterChange('sortOrder', sortOrder);
+    }
   };
 
   const activeSecondaryCount = [
     filters.activityType,
     filters.priceType && filters.priceType !== 'all' ? filters.priceType : '',
+    filters.minPrice,
+    filters.maxPrice,
+    filters.availability && filters.availability !== 'all' ? filters.availability : '',
     filters.startDate,
     filters.endDate,
   ].filter(Boolean).length;
 
-  const activeAdvancedCount = [
-    filters.city,
-    filters.activityType,
-    filters.priceType && filters.priceType !== 'all' ? filters.priceType : '',
-    filters.startDate,
-    filters.endDate,
-  ].filter(Boolean).length;
+  const activeAdvancedCount = [filters.city, ...Array(activeSecondaryCount).fill('x')].filter(
+    Boolean
+  ).length;
 
   return (
     <>
       {/* Desktop Rounded-3xl Search & Primary Filter Bar */}
       <section
         aria-label="Event filters"
-        className="hidden md:flex bg-white rounded-3xl border border-[#123524]/12 p-4 sm:p-5 flex-col gap-3.5"
+        className="hidden md:flex bg-white rounded-3xl border border-[#123524]/12 shadow-[0_4px_20px_-6px_rgba(18,53,36,0.06)] p-4 sm:p-5 flex-col gap-3.5"
       >
         <div className="grid grid-cols-12 gap-3 items-center">
           <div className="col-span-5 relative flex items-center">
@@ -79,7 +131,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
             />
             <input
               type="search"
-              placeholder="Search activities, titles, or keywords..."
+              placeholder="Search event name, category, or city..."
               value={localSearch}
               onChange={handleSearchChange}
               className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] pl-10 pr-8 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
@@ -103,15 +155,10 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
             />
             <input
               type="text"
-              placeholder="City (e.g., Bengaluru, Pune, Mumbai)"
-              value={filters.city || ''}
-              onChange={(e) => onFilterChange('city', e.target.value)}
-              onBlur={(e) => {
-                const normalized = normalizeCityDisplay(e.target.value);
-                if (normalized !== (filters.city || '')) {
-                  onFilterChange('city', normalized);
-                }
-              }}
+              placeholder="City (e.g., Bengaluru, Pune)"
+              value={localCity}
+              onChange={handleCityChange}
+              onBlur={handleCityBlur}
               className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] pl-9 pr-3.5 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
             />
           </div>
@@ -119,13 +166,9 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
           <div className="col-span-2">
             <select
               value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
-              onChange={(e) => {
-                const [sortBy, sortOrder] = e.target.value.split('_');
-                onFilterChange('sortBy', sortBy);
-                onFilterChange('sortOrder', sortOrder);
-              }}
+              onChange={(e) => handleSortSelect(e.target.value)}
               aria-label="Sort order"
-              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524] cursor-pointer"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -164,7 +207,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
           <div className="grid grid-cols-12 gap-3 items-end pt-3 border-t border-[#123524]/10">
             <label className="col-span-2 flex flex-col gap-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-                Price
+                Price Type
               </span>
               <select
                 value={filters.priceType || 'all'}
@@ -180,17 +223,60 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               </select>
             </label>
 
-            <label className="col-span-4 flex flex-col gap-1">
+            <label className="col-span-2 flex flex-col gap-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-                Activity Type
+                Min ₹
               </span>
               <input
-                type="text"
-                placeholder="e.g., 5K Run, Doubles..."
-                value={filters.activityType || ''}
-                onChange={(e) => onFilterChange('activityType', e.target.value)}
-                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                type="number"
+                min="0"
+                placeholder="0"
+                value={localMinPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setLocalMinPrice(val);
+                  scheduleDebouncedChange('minPrice', val, 400);
+                }}
+                aria-label="Minimum price in INR"
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
+            </label>
+
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                Max ₹
+              </span>
+              <input
+                type="number"
+                min="0"
+                placeholder="Any"
+                value={localMaxPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setLocalMaxPrice(val);
+                  scheduleDebouncedChange('maxPrice', val, 400);
+                }}
+                aria-label="Maximum price in INR"
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </label>
+
+            <label className="col-span-2 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                Availability
+              </span>
+              <select
+                value={filters.availability || 'all'}
+                onChange={(e) => onFilterChange('availability', e.target.value)}
+                aria-label="Availability filter"
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3 py-2 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              >
+                {AVAILABILITY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label className="col-span-2 flex flex-col gap-1">
@@ -220,7 +306,24 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
               />
             </label>
 
-            <div className="col-span-2 flex items-end justify-end">
+            <label className="col-span-9 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                Activity Type
+              </span>
+              <input
+                type="text"
+                placeholder="e.g., 5K Run, Board Games, Photography, Doubles..."
+                value={localActivityType}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setLocalActivityType(val);
+                  scheduleDebouncedChange('activityType', val.trim(), 350);
+                }}
+                className="w-full rounded-2xl border border-[#123524]/12 bg-[#F8F5EE] px-3.5 py-2 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </label>
+
+            <div className="col-span-3 flex items-end justify-end">
               <button
                 type="button"
                 onClick={onReset}
@@ -264,7 +367,7 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
             />
             <input
               type="search"
-              placeholder="Search activities..."
+              placeholder="Search name, category, city..."
               value={localSearch}
               onChange={handleSearchChange}
               className="w-full rounded-2xl border border-[#123524]/15 bg-white pl-10 pr-8 py-2.5 text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
@@ -340,14 +443,9 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 <input
                   type="text"
                   placeholder="e.g., Bengaluru, Pune, Mumbai"
-                  value={filters.city || ''}
-                  onChange={(e) => onFilterChange('city', e.target.value)}
-                  onBlur={(e) => {
-                    const normalized = normalizeCityDisplay(e.target.value);
-                    if (normalized !== (filters.city || '')) {
-                      onFilterChange('city', normalized);
-                    }
-                  }}
+                  value={localCity}
+                  onChange={handleCityChange}
+                  onBlur={handleCityBlur}
                   className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2.5 text-sm text-[#123524]"
                 />
               </label>
@@ -357,15 +455,19 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 <input
                   type="text"
                   placeholder="e.g., 5K Run, Doubles..."
-                  value={filters.activityType || ''}
-                  onChange={(e) => onFilterChange('activityType', e.target.value)}
+                  value={localActivityType}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setLocalActivityType(val);
+                    scheduleDebouncedChange('activityType', val.trim(), 350);
+                  }}
                   className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3.5 py-2.5 text-sm text-[#123524]"
                 />
               </label>
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-[#123524]">Price</span>
+                  <span className="text-xs font-semibold text-[#123524]">Price Type</span>
                   <select
                     value={filters.priceType || 'all'}
                     onChange={(e) => onFilterChange('priceType', e.target.value)}
@@ -380,17 +482,13 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-[#123524]">Sort</span>
+                  <span className="text-xs font-semibold text-[#123524]">Availability</span>
                   <select
-                    value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
-                    onChange={(e) => {
-                      const [sortBy, sortOrder] = e.target.value.split('_');
-                      onFilterChange('sortBy', sortBy);
-                      onFilterChange('sortOrder', sortOrder);
-                    }}
+                    value={filters.availability || 'all'}
+                    onChange={(e) => onFilterChange('availability', e.target.value)}
                     className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
                   >
-                    {SORT_OPTIONS.map((opt) => (
+                    {AVAILABILITY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
@@ -398,6 +496,54 @@ export function EventFilters({ filters, onFilterChange, onReset }) {
                   </select>
                 </label>
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#123524]">Min Price (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={localMinPrice}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setLocalMinPrice(val);
+                      scheduleDebouncedChange('minPrice', val, 400);
+                    }}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-[#123524]">Max Price (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Any"
+                    value={localMaxPrice}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setLocalMaxPrice(val);
+                      scheduleDebouncedChange('maxPrice', val, 400);
+                    }}
+                    className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                  />
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-[#123524]">Sort</span>
+                <select
+                  value={`${filters.sortBy || 'startDateTime'}_${filters.sortOrder || 'asc'}`}
+                  onChange={(e) => handleSortSelect(e.target.value)}
+                  className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-3 py-2.5 text-sm text-[#123524]"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">

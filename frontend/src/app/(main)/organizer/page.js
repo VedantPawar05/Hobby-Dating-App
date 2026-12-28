@@ -399,6 +399,53 @@ function OrganizerStudioContent() {
           </div>
         </section>
 
+        {/* Bookings, Attendance & Earnings Summary */}
+        <section
+          aria-label="Bookings and earnings summary"
+          className="bg-white border border-[#123524]/12 rounded-3xl p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+        >
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+              Booking Breakdown
+            </p>
+            <p className="font-display text-xl font-extrabold text-[#123524] tabular-nums">
+              {stats.bookings?.confirmed ?? stats.totalBooked ?? 0} Confirmed
+            </p>
+            <p className="text-xs text-[#123524]/70 tabular-nums">
+              {stats.bookings?.pending ?? 0} pending payment · {stats.bookings?.cancelled ?? 0}{' '}
+              cancelled
+            </p>
+          </div>
+
+          <div className="space-y-1.5 md:border-l md:border-[#123524]/10 md:pl-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+              QR Attendance
+            </p>
+            <p className="font-display text-xl font-extrabold text-[#123524] tabular-nums">
+              {stats.bookings?.checkedIn ?? 0} Checked In
+            </p>
+            <p className="text-xs text-[#123524]/70 tabular-nums">
+              {stats.bookings?.confirmed
+                ? `${Math.round(((stats.bookings?.checkedIn || 0) / stats.bookings.confirmed) * 100)}% check-in rate`
+                : 'Verified on-site attendance'}
+            </p>
+          </div>
+
+          <div className="space-y-1.5 md:border-l md:border-[#123524]/10 md:pl-5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+              Net Earnings (INR)
+            </p>
+            <p className="font-display text-xl font-extrabold text-[#123524] tabular-nums">
+              {stats.earnings?.netEarnings ? formatPrice(stats.earnings.netEarnings) : '₹0'}
+            </p>
+            <p className="text-xs text-[#123524]/70 tabular-nums">
+              Gross: {stats.earnings?.grossRevenue ? formatPrice(stats.earnings.grossRevenue) : '₹0'}{' '}
+              · Fees: ₹0 · Refunds:{' '}
+              {stats.earnings?.totalRefunded ? formatPrice(stats.earnings.totalRefunded) : '₹0'}
+            </p>
+          </div>
+        </section>
+
         {feedback.message && (
           <div
             role="status"

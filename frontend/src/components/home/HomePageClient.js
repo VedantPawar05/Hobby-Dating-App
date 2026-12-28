@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Calendar,
+  Compass,
+  Flame,
   Heart,
   MapPin,
   QrCode,
+  Search,
   ShieldCheck,
   Sparkles,
   Users,
@@ -19,21 +23,22 @@ import ActivityInspirationCard, {
   ACTIVITY_INSPIRATION_CARDS,
 } from '../events/ActivityInspirationCard.js';
 import ErrorState from '../common/ErrorState.js';
-import { HERO_IMAGES, getEventCoverImage } from '../../constants/media.js';
+import { HERO_IMAGES } from '../../constants/media.js';
+import { SUPPORTED_CITIES } from '../../utils/city.js';
 import { filterUpcomingPublicEvents } from '../../utils/eventFilters.js';
-import { formatDateTime, formatPrice, getAvailableSlots } from '../../utils/formatters.js';
+import { formatPrice, getAvailableSlots } from '../../utils/formatters.js';
 
 const VIBE_CATEGORIES = [
-  { label: 'Running', emoji: '🏃', bg: '#C6E9D1' },
-  { label: 'Hiking', emoji: '🥾', bg: '#FDE69A' },
-  { label: 'Badminton', emoji: '🏸', bg: '#C5E0FD' },
-  { label: 'Football', emoji: '⚽', bg: '#C6E9D1' },
-  { label: 'Cricket', emoji: '🏏', bg: '#FDE69A' },
-  { label: 'Cycling', emoji: '🚴', bg: '#C4BFF8' },
-  { label: 'Padel', emoji: '🎾', bg: '#C5E0FD' },
-  { label: 'Climbing', emoji: '🧗', bg: '#F7BA89' },
-  { label: 'Cooking', emoji: '🍳', bg: '#F6C5CC' },
-  { label: 'Other', emoji: '✨', bg: '#C4BFF8' },
+  { label: 'Running', emoji: '🏃', subtitle: '5Ks & park paces', bg: '#C6E9D1' },
+  { label: 'Hiking', emoji: '🥾', subtitle: 'Sunrise trails', bg: '#FDE69A' },
+  { label: 'Badminton', emoji: '🏸', subtitle: 'Court rallies', bg: '#C5E0FD' },
+  { label: 'Football', emoji: '⚽', subtitle: 'Turf kickabouts', bg: '#C6E9D1' },
+  { label: 'Cricket', emoji: '🏏', subtitle: 'Weekend nets', bg: '#FDE69A' },
+  { label: 'Cycling', emoji: '🚴', subtitle: 'Morning pelotons', bg: '#C4BFF8' },
+  { label: 'Padel', emoji: '🎾', subtitle: 'Mixed doubles', bg: '#C5E0FD' },
+  { label: 'Climbing', emoji: '🧗', subtitle: 'Indoor bouldering', bg: '#F7BA89' },
+  { label: 'Cooking', emoji: '🍳', subtitle: 'Shared tables', bg: '#F6C5CC' },
+  { label: 'Other', emoji: '✨', subtitle: 'Tech, art & games', bg: '#C4BFF8' },
 ];
 
 const ACTIVITY_FORMAT_HIGHLIGHTS = [
@@ -66,24 +71,55 @@ const ACTIVITY_FORMAT_HIGHLIGHTS = [
   },
 ];
 
+function EventsGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {[0, 1, 2].map((idx) => (
+        <div
+          key={idx}
+          className="bg-white rounded-3xl border border-[#123524]/10 overflow-hidden animate-pulse"
+        >
+          <div className="h-48 bg-[#EFECE3]" />
+          <div className="p-5 space-y-3">
+            <div className="h-4 w-24 rounded-full bg-[#EFECE3]" />
+            <div className="h-5 w-3/4 rounded-full bg-[#EFECE3]" />
+            <div className="h-4 w-1/2 rounded-full bg-[#EFECE3]" />
+            <div className="pt-3 border-t border-[#123524]/8 flex justify-between">
+              <div className="h-4 w-16 rounded-full bg-[#EFECE3]" />
+              <div className="h-4 w-20 rounded-full bg-[#EFECE3]" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function HomePageClient({ initialEvents = [], initialError = '' }) {
+  const router = useRouter();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [upcomingEvents, setUpcomingEvents] = useState(() =>
     filterUpcomingPublicEvents(initialEvents)
   );
+  const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState(initialError);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [spotlightLoginOpen, setSpotlightLoginOpen] = useState(false);
 
+  // Functional Hero Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+
   const loadFeaturedEvents = useCallback(async () => {
+    setEventsLoading(true);
     setEventsError('');
     try {
       const userCity = isAuthenticated && user?.city ? user.city.trim() : '';
 
       if (userCity) {
         const [nearRes, allRes] = await Promise.all([
-          eventService.getEvents({ limit: 6, city: userCity, timeframe: 'upcoming' }),
-          eventService.getEvents({ limit: 6, timeframe: 'upcoming' }),
+          eventService.getEvents({ limit: 9, city: userCity, timeframe: 'upcoming' }),
+          eventService.getEvents({ limit: 9, timeframe: 'upcoming' }),
         ]);
         const nearEvents = filterUpcomingPublicEvents(nearRes?.data?.events || []);
         const allEvents = filterUpcomingPublicEvents(allRes?.data?.events || []);
@@ -96,12 +132,14 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         }
         setUpcomingEvents(merged);
       } else {
-        const allRes = await eventService.getEvents({ limit: 6, timeframe: 'upcoming' });
+        const allRes = await eventService.getEvents({ limit: 9, timeframe: 'upcoming' });
         setUpcomingEvents(filterUpcomingPublicEvents(allRes?.data?.events || []));
       }
     } catch (err) {
       setUpcomingEvents([]);
       setEventsError(err?.message || 'Unable to load upcoming events right now.');
+    } finally {
+      setEventsLoading(false);
     }
   }, [isAuthenticated, user?.city]);
 
@@ -111,19 +149,50 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
     }
   }, [isAuthenticated, user?.city, loadFeaturedEvents]);
 
-  const showInspirationFallback = !eventsError && upcomingEvents.length === 0;
-  const featuredSpotlight = upcomingEvents[0] || null;
-  const visibleRealEvents = upcomingEvents.slice(0, 3);
+  const handleHeroSearch = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    const q = searchQuery.trim();
+    if (q) params.set('search', q);
+    if (selectedCity) params.set('city', selectedCity);
+    const qs = params.toString();
+    router.push(qs ? `/events?${qs}` : '/events');
+  };
+
+  // Trending events: prioritize events with higher bookedCount, then soonest startDateTime
+  const { trendingEvents, featuredEvents, featuredSpotlight } = useMemo(() => {
+    if (!upcomingEvents.length) {
+      return { trendingEvents: [], featuredEvents: [], featuredSpotlight: null };
+    }
+    const byPopularity = [...upcomingEvents].sort((a, b) => {
+      const diff = (b.bookedCount || 0) - (a.bookedCount || 0);
+      if (diff !== 0) return diff;
+      return new Date(a.startDateTime) - new Date(b.startDateTime);
+    });
+    const trending = byPopularity.slice(0, 3);
+    const trendingIds = new Set(trending.map((e) => String(e._id)));
+    const featured = upcomingEvents
+      .filter((e) => !trendingIds.has(String(e._id)))
+      .slice(0, 3);
+
+    return {
+      trendingEvents: trending,
+      featuredEvents: featured,
+      featuredSpotlight: trending[0] || upcomingEvents[0] || null,
+    };
+  }, [upcomingEvents]);
+
+  const showInspirationFallback = !eventsLoading && !eventsError && upcomingEvents.length === 0;
 
   return (
-    <div className="space-y-14 sm:space-y-20 pb-2 bg-[#F8F5EE]">
+    <div className="space-y-14 sm:space-y-20 pb-4 bg-[#F8F5EE]">
       {/* 1. HERO SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8">
-        <div className="relative overflow-hidden rounded-3xl sm:rounded-[32px] bg-[#123524] text-[#F8F5EE] px-6 py-8 sm:px-10 sm:py-11 lg:px-14 lg:py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
-            {/* Left Copy */}
+        <div className="relative overflow-hidden rounded-3xl sm:rounded-[32px] bg-[#123524] text-[#F8F5EE] px-6 py-8 sm:px-10 sm:py-11 lg:px-14 lg:py-12 shadow-[0_20px_50px_-15px_rgba(13,38,26,0.35)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Copy + Functional Search */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#B5F261] text-xs font-semibold tracking-wide">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-[#B5F261] text-xs font-semibold tracking-wide">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Activity-First Social Discovery</span>
               </div>
@@ -133,18 +202,65 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
               </h1>
 
               <p className="text-sm sm:text-base lg:text-lg text-[#F8F5EE]/80 max-w-xl leading-relaxed">
-                No endless swiping. Discover curated runs, hikes, climbing nights, and workshops.
-                Show up with QR-verified check-in, and connect naturally through the 24-hour
-                post-event mixer.
+                Skip endless swiping. Discover curated runs, board game nights, photography walks,
+                and workshops. Check in via QR at the venue and connect naturally in the 24-hour
+                mixer.
               </p>
+
+              {/* Functional Event Search Bar */}
+              <form
+                onSubmit={handleHeroSearch}
+                role="search"
+                aria-label="Search upcoming events"
+                className="bg-white/95 rounded-2xl sm:rounded-full p-2 shadow-xl border border-white/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-2xl"
+              >
+                <div className="flex items-center gap-2.5 flex-1 px-3 py-1.5">
+                  <Search className="w-4 h-4 text-[#123524]/55 shrink-0" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search runs, badminton, tech, art..."
+                    aria-label="Search events by keyword"
+                    className="w-full bg-transparent text-sm text-[#123524] placeholder:text-[#123524]/45 focus:outline-none"
+                  />
+                </div>
+
+                <div className="h-px sm:h-6 sm:w-px bg-[#123524]/12 mx-1 sm:mx-0" />
+
+                <div className="flex items-center gap-2 px-3 py-1.5 sm:w-44">
+                  <MapPin className="w-4 h-4 text-[#123524]/55 shrink-0" aria-hidden="true" />
+                  <select
+                    value={selectedCity}
+                    onChange={(e) => setSelectedCity(e.target.value)}
+                    aria-label="Filter by city"
+                    className="w-full bg-transparent text-sm font-medium text-[#123524] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">All Cities</option>
+                    {SUPPORTED_CITIES.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl sm:rounded-full bg-[#123524] text-[#F8F5EE] text-sm font-bold hover:bg-[#1C4D35] active:scale-[0.98] transition-all cursor-pointer shrink-0"
+                >
+                  <span>Find Events</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </form>
 
               {/* CTA Pair */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/events"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors shadow-sm"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] active:scale-[0.98] transition-all shadow-sm"
                 >
-                  <span>Explore Events</span>
+                  <span>Explore All Events</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 {isAuthenticated ? (
@@ -183,7 +299,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
 
             {/* Right Visual Card */}
             <div className="lg:col-span-5 relative">
-              <div className="relative rounded-3xl overflow-hidden bg-[#1D4E35] border border-white/15 shadow-2xl h-[300px] sm:h-[360px]">
+              <div className="relative rounded-3xl overflow-hidden bg-[#1D4E35] border border-white/15 shadow-2xl h-[300px] sm:h-[380px]">
                 {!heroImgFailed ? (
                   <img
                     src={HERO_IMAGES.socialMeetup}
@@ -219,7 +335,11 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
                     className="hidden sm:block absolute bottom-4 left-4 right-4 rounded-2xl bg-[#F8F5EE]/95 backdrop-blur-md text-[#123524] p-4 shadow-xl border border-[#123524]/10 hover:bg-white transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-                      <span>{featuredSpotlight.category || 'Upcoming Activity'}</span>
+                      <span>
+                        {featuredSpotlight.activityType ||
+                          featuredSpotlight.category ||
+                          'Upcoming Activity'}
+                      </span>
                       <span className="tabular-nums text-[#123524]">
                         {formatPrice(featuredSpotlight.price)}
                       </span>
@@ -265,8 +385,8 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         </div>
       </section>
 
-      {/* 2. PICK YOUR VIBE CATEGORY STRIP */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      {/* 2. ACTIVITY CATEGORIES */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
@@ -285,27 +405,111 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
           </Link>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
           {VIBE_CATEGORIES.map((cat) => (
             <Link
               key={cat.label}
               href={`/events?category=${encodeURIComponent(cat.label)}`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-[#123524]/12 hover:border-[#123524] hover:shadow-sm transition-all text-sm font-semibold text-[#123524]"
+              className="group flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-[#123524]/12 hover:border-[#123524]/35 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgba(18,53,36,0.14)] transition-all duration-200"
             >
               <span
-                className="w-6 h-6 rounded-full flex items-center justify-center text-xs"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 transition-transform duration-200 group-hover:scale-105"
                 style={{ backgroundColor: cat.bg }}
                 aria-hidden="true"
               >
                 {cat.emoji}
               </span>
-              <span>{cat.label}</span>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-[#123524] truncate">
+                  {cat.label}
+                </p>
+                <p className="text-[11px] text-[#123524]/60 truncate">{cat.subtitle}</p>
+              </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 3. HOW IT WORKS */}
+      {/* 3. TRENDING EVENTS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+              <Flame className="w-3.5 h-3.5 text-[#9A5114]" aria-hidden="true" />
+              <span>Live Community Picks</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123524] mt-0.5">
+              Trending Events
+            </h2>
+            <p className="text-sm sm:text-base text-[#123524]/75 mt-1">
+              {showInspirationFallback
+                ? 'No live meetups scheduled right now — explore popular activity ideas to try next.'
+                : 'Upcoming approved meetups with open spots and verified hosts.'}
+            </p>
+          </div>
+          <Link
+            href="/events"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-semibold hover:bg-[#1C4D35] active:scale-[0.98] transition-all"
+          >
+            <span>Explore Events</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {eventsLoading ? (
+          <EventsGridSkeleton />
+        ) : eventsError ? (
+          <ErrorState
+            title="Could not load upcoming events"
+            message={eventsError}
+            onRetry={loadFeaturedEvents}
+          />
+        ) : showInspirationFallback ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {ACTIVITY_INSPIRATION_CARDS.map((item) => (
+              <ActivityInspirationCard key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {trendingEvents.map((evt) => (
+              <EventCard key={evt._id} event={evt} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 4. FEATURED EVENTS (Displayed when additional real upcoming events exist) */}
+      {!eventsLoading && !eventsError && featuredEvents.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                <Compass className="w-3.5 h-3.5 text-[#123524]" aria-hidden="true" />
+                <span>Curated Upcoming Schedule</span>
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#123524] mt-0.5">
+                Featured Events
+              </h2>
+            </div>
+            <Link
+              href="/events"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#123524] hover:underline underline-offset-4"
+            >
+              <span>See full calendar</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {featuredEvents.map((evt) => (
+              <EventCard key={evt._id} event={evt} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5. HOW VIBEMEET WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="max-w-2xl">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
@@ -317,10 +521,13 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-3xl bg-[#FDE69A] p-7 space-y-4">
-            <span className="inline-flex w-9 h-9 rounded-full bg-[#123524] text-[#F8F5EE] items-center justify-center font-display text-sm font-bold">
-              1
-            </span>
+          <div className="rounded-3xl bg-[#FDE69A] p-7 space-y-4 border border-[#123524]/8 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex w-9 h-9 rounded-full bg-[#123524] text-[#F8F5EE] items-center justify-center font-display text-sm font-bold">
+                1
+              </span>
+              <Calendar className="w-5 h-5 text-[#123524]/60" aria-hidden="true" />
+            </div>
             <h3 className="font-display text-xl font-bold text-[#123524]">Book an Activity</h3>
             <p className="text-sm text-[#123524]/80 leading-relaxed">
               Browse verified runs, treks, sports, and hobby tables in your city. Reserve your spot
@@ -328,10 +535,13 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
             </p>
           </div>
 
-          <div className="rounded-3xl bg-[#C4BFF8] p-7 space-y-4">
-            <span className="inline-flex w-9 h-9 rounded-full bg-[#123524] text-[#F8F5EE] items-center justify-center font-display text-sm font-bold">
-              2
-            </span>
+          <div className="rounded-3xl bg-[#C4BFF8] p-7 space-y-4 border border-[#123524]/8 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex w-9 h-9 rounded-full bg-[#123524] text-[#F8F5EE] items-center justify-center font-display text-sm font-bold">
+                2
+              </span>
+              <QrCode className="w-5 h-5 text-[#123524]/60" aria-hidden="true" />
+            </div>
             <h3 className="font-display text-xl font-bold text-[#123524]">
               Show Up &amp; Scan QR
             </h3>
@@ -341,10 +551,13 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
             </p>
           </div>
 
-          <div className="rounded-3xl bg-[#C6E9D1] p-7 space-y-4">
-            <span className="inline-flex w-9 h-9 rounded-full bg-[#123524] text-[#F8F5EE] items-center justify-center font-display text-sm font-bold">
-              3
-            </span>
+          <div className="rounded-3xl bg-[#C6E9D1] p-7 space-y-4 border border-[#123524]/8 transition-transform duration-200 hover:-translate-y-0.5">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex w-9 h-9 rounded-full bg-[#123524] text-[#F8F5EE] items-center justify-center font-display text-sm font-bold">
+                3
+              </span>
+              <Heart className="w-5 h-5 text-[#123524]/60" aria-hidden="true" />
+            </div>
             <h3 className="font-display text-xl font-bold text-[#123524]">
               Tag &amp; Match Naturally
             </h3>
@@ -356,7 +569,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         </div>
       </section>
 
-      {/* 4. WHY VIBEMEET — 3-COLUMN TRUST STRIP */}
+      {/* 6. WHY VIBEMEET — 3-COLUMN TRUST STRIP */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl sm:rounded-[32px] bg-[#123524] text-[#F8F5EE] p-7 sm:p-10 lg:p-12 space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -407,54 +620,11 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         </div>
       </section>
 
-      {/* 5. UPCOMING LIVE EVENTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123524]">
-              Find Your Next Experience
-            </h2>
-            <p className="text-sm sm:text-base text-[#123524]/75 mt-1">
-              {showInspirationFallback
-                ? 'No live meetups scheduled right now — explore popular activity ideas to try next.'
-                : 'There’s always something new to try and someone new to meet.'}
-            </p>
-          </div>
-          <Link
-            href="/events"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-semibold hover:bg-[#1C4D35] transition-colors"
-          >
-            <span>Explore Events</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {eventsError ? (
-          <ErrorState
-            title="Could not load upcoming events"
-            message={eventsError}
-            onRetry={loadFeaturedEvents}
-          />
-        ) : showInspirationFallback ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {ACTIVITY_INSPIRATION_CARDS.map((item) => (
-              <ActivityInspirationCard key={item.id} item={item} />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {visibleRealEvents.map((evt) => (
-              <EventCard key={evt._id} event={evt} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 6. EXAMPLE MEETUP FORMATS */}
+      {/* 7. COMMUNITY EXPERIENCE FORMATS (Non-fabricated showcase) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/55">
-            Example Meetup Formats
+            Community Formats
           </p>
           <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#123524] mt-0.5">
             How Every Vibe Connects
@@ -465,7 +635,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
           {ACTIVITY_FORMAT_HIGHLIGHTS.map((item) => (
             <article
               key={item.id}
-              className="bg-white rounded-3xl border border-[#123524]/12 p-6 flex flex-col justify-between gap-5"
+              className="bg-white rounded-3xl border border-[#123524]/12 p-6 flex flex-col justify-between gap-5 shadow-[0_4px_20px_-6px_rgba(18,53,36,0.06)] hover:border-[#123524]/25 transition-all duration-200"
             >
               <div className="space-y-3.5">
                 <span
@@ -488,7 +658,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         </div>
       </section>
 
-      {/* 7. HOST CTA BANNER */}
+      {/* 8. HOST CTA BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl sm:rounded-[32px] bg-[#F7BA89] p-7 sm:p-10 lg:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="max-w-xl space-y-2.5">
@@ -505,7 +675,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
           </div>
           <Link
             href="/become-organizer"
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#123524] text-[#F8F5EE] font-bold text-sm hover:bg-[#1C4D35] transition-colors shrink-0"
+            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#123524] text-[#F8F5EE] font-bold text-sm hover:bg-[#1C4D35] active:scale-[0.98] transition-all shrink-0"
           >
             <span>Apply to Host</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -513,7 +683,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
         </div>
       </section>
 
-      {/* 8. BOTTOM JOIN CTA */}
+      {/* 9. BOTTOM JOIN CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
         <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-[#123524]">
           Ready for Real-World Connections?
@@ -526,7 +696,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
           {isAuthenticated ? (
             <Link
               href="/events"
-              className="px-7 py-3.5 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors"
+              className="px-7 py-3.5 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] active:scale-[0.98] transition-all"
             >
               Discover Activities
             </Link>
@@ -534,7 +704,7 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
             <>
               <Link
                 href="/register"
-                className="px-7 py-3.5 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] transition-colors"
+                className="px-7 py-3.5 rounded-full bg-[#B5F261] text-[#123524] font-bold text-sm hover:bg-[#C6F67F] active:scale-[0.98] transition-all"
               >
                 Join Free Today
               </Link>

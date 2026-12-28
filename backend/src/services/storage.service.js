@@ -186,6 +186,92 @@ export class StorageService {
       mimeType: verifiedMime,
     };
   }
+
+  /**
+   * Validates and uploads an event community photo to Cloudinary.
+   * Reuses validateImageFile (magic bytes + 5MB limit) and never stores binaries in MongoDB.
+   */
+  static async uploadEventPhoto(file, eventId, userId) {
+    const verifiedMime = validateImageFile(file);
+
+    const cloudName = env.CLOUDINARY_CLOUD_NAME?.trim();
+    const apiKey = env.CLOUDINARY_API_KEY?.trim();
+    const apiSecret = env.CLOUDINARY_API_SECRET?.trim();
+    const baseFolder = (env.CLOUDINARY_UPLOAD_FOLDER || 'hobby-dating/profiles').trim();
+    const safeEventId = String(eventId).replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeUserId = String(userId).replace(/[^a-zA-Z0-9_-]/g, '');
+    const folder = `${baseFolder.replace(/\/profiles$/, '')}/events/${safeEventId}`;
+
+    if (!cloudName || !apiKey || !apiSecret) {
+      const error = new Error(
+        'Event photo upload storage is not configured. Contact support or set Cloudinary credentials.'
+      );
+      error.statusCode = 503;
+      throw error;
+    }
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const publicId = `event_${safeEventId}_${safeUserId}_${timestamp}_${crypto.randomBytes(4).toString('hex')}`;
+
+    const signature = createCloudinarySignature(
+      {
+        folder,
+        public_id: publicId,
+        timestamp,
+      },
+      apiSecret
+    );
+
+    const extension =
+      verifiedMime === 'image/png' ? 'png' : verifiedMime === 'image/webp' ? 'webp' : 'jpg';
+    const formData = new FormData();
+    formData.append(
+      'file',
+      new Blob([file.buffer], { type: verifiedMime }),
+      `event-photo.${extension}`
+    );
+    formData.append('api_key', apiKey);
+    formData.append('timestamp', String(timestamp));
+    formData.append('folder', folder);
+    formData.append('public_id', publicId);
+    formData.append('signature', signature);
+
+    let response;
+    try {
+      response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
+    } catch (networkError) {
+      const error = new Error('Failed to reach external image storage provider');
+      error.statusCode = 502;
+      error.cause = networkError;
+      throw error;
+    }
+
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok || !payload?.secure_url) {
+      const upstreamMsg = payload?.error?.message || 'External image upload failed';
+      const error = new Error(upstreamMsg);
+      error.statusCode = 502;
+      throw error;
+    }
+
+    return {
+      url: payload.secure_url,
+      publicId: payload.public_id || `${folder}/${publicId}`,
+      mimeType: verifiedMime,
+    };
+  }
 }
 
 export default StorageService;

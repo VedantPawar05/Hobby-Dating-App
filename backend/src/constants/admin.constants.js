@@ -26,6 +26,7 @@ export const MODERATION_TARGET_TYPES = {
   REPORT: 'report',
   ORGANIZER_APPLICATION: 'organizer_application',
   MESSAGE: 'message',
+  PHOTO: 'photo',
 };
 
 export const ALLOWED_MODERATION_TARGET_TYPES = Object.values(MODERATION_TARGET_TYPES);
@@ -34,6 +35,7 @@ export const REPORT_TARGET_TYPES = {
   USER: 'user',
   EVENT: 'event',
   MESSAGE: 'message',
+  PHOTO: 'photo',
 };
 
 export const ALLOWED_REPORT_TARGET_TYPES = Object.values(REPORT_TARGET_TYPES);

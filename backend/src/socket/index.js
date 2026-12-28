@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import { verifyToken } from '../utils/token.js';
 import { User } from '../models/user.model.js';
+import { Booking } from '../models/booking.model.js';
 import { env } from '../config/env.js';
 import { SOCKET_EVENTS } from '../constants/chat.constants.js';
 import { createCorsOriginValidator } from '../utils/cors.js';
@@ -218,6 +219,39 @@ export function registerSocketEvents(socket, userId) {
       }
       socket.activeConversationRooms.clear();
     }
+  });
+
+  socket.on('JOIN_EVENT_DISCUSSION', async ({ eventId } = {}, ack) => {
+    try {
+      if (!eventId) {
+        return typeof ack === 'function' && ack({ ok: false, message: 'eventId is required' });
+      }
+      const booking = await Booking.findOne({
+        event: eventId,
+        user: userId,
+        status: 'confirmed',
+        checkedIn: true,
+      }).select('_id');
+      if (!booking) {
+        return (
+          typeof ack === 'function' &&
+          ack({ ok: false, message: 'Only checked-in attendees can join event discussions' })
+        );
+      }
+      if (typeof socket.join === 'function') {
+        await socket.join(`event_discussion:${eventId}`);
+      }
+      return typeof ack === 'function' && ack({ ok: true });
+    } catch (error) {
+      return typeof ack === 'function' && ack({ ok: false, message: error.message });
+    }
+  });
+
+  socket.on('LEAVE_EVENT_DISCUSSION', async ({ eventId } = {}, ack) => {
+    if (eventId && typeof socket.leave === 'function') {
+      await socket.leave(`event_discussion:${eventId}`);
+    }
+    if (typeof ack === 'function') ack({ ok: true });
   });
 }
 

@@ -16,7 +16,11 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const submittingRef = useRef(false);
-  const explicitRedirect = searchParams.get('redirect');
+  const rawRedirect = searchParams.get('redirect');
+  const explicitRedirect =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : null;
   const isDeactivatedRedirect = searchParams.get('deactivated') === 'true';
   const isDeletedRedirect = searchParams.get('deleted') === 'true';
   const isSessionExpiredRedirect = searchParams.get('sessionExpired') === 'true';

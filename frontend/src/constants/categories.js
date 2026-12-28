@@ -14,8 +14,9 @@ export const EVENT_CATEGORIES = [
 
 export const SORT_OPTIONS = [
   { label: 'Upcoming Date (Soonest)', value: 'startDateTime_asc' },
+  { label: 'Most Popular', value: 'bookedCount_desc' },
   { label: 'Date (Furthest)', value: 'startDateTime_desc' },
-  { label: 'Recently Created', value: 'createdAt_desc' },
+  { label: 'Recently Added', value: 'createdAt_desc' },
   { label: 'Price (Low to High)', value: 'price_asc' },
   { label: 'Price (High to Low)', value: 'price_desc' },
 ];
@@ -24,6 +25,12 @@ export const PRICE_OPTIONS = [
   { label: 'All Prices', value: 'all' },
   { label: 'Free Only', value: 'free' },
   { label: 'Paid Only', value: 'paid' },
+];
+
+export const AVAILABILITY_OPTIONS = [
+  { label: 'All Availability', value: 'all' },
+  { label: 'Spots Available', value: 'available' },
+  { label: 'Sold Out', value: 'full' },
 ];
 
 // Exact backend GENDERS enum values: 'Male', 'Female', 'Other', 'Prefer not to say'

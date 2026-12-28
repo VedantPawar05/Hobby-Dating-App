@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 async function fetchInitialUpcomingEvents() {
   try {
     const apiBase = resolveApiBaseUrl();
-    const res = await fetch(`${apiBase}/events?limit=6&timeframe=upcoming`, {
+    const res = await fetch(`${apiBase}/events?limit=9&timeframe=upcoming`, {
       cache: 'no-store',
     });
     if (!res.ok) {
