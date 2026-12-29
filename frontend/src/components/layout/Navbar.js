@@ -32,6 +32,15 @@ export function Navbar() {
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   // Admin Console uses its dedicated sidebar & mobile top bar from AdminLayout
   if (pathname?.startsWith('/admin')) {
     return null;
@@ -70,7 +79,10 @@ export function Navbar() {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
       >
         {/* Brand Lockup */}
-        <Link href="/" className="shrink-0 focus:outline-none">
+        <Link
+          href="/"
+          className="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123524]"
+        >
           <VibeMeetLogo />
         </Link>
 
@@ -150,7 +162,7 @@ export function Navbar() {
         <div className="flex lg:hidden items-center gap-2">
           {isAuthenticated ? (
             <>
-              <NotificationBell />
+              <NotificationBell enablePolling={false} />
               <Link
                 href="/profile"
                 aria-label="My Profile"
@@ -192,7 +204,12 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#F8F5EE] border-t border-[#123524]/10 px-4 py-4 space-y-2 shadow-lg">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="lg:hidden bg-[#F8F5EE] border-t border-[#123524]/10 px-4 py-4 space-y-2 shadow-lg"
+        >
           <div className="grid grid-cols-2 gap-2">
             {navLinks.map((link) => {
               const Icon = link.icon;
@@ -267,7 +284,7 @@ export function Navbar() {
                     setMobileMenuOpen(false);
                     logout();
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#123524]/15 text-[#123524]/85 hover:bg-[#123524]/8 text-xs font-semibold shrink-0 cursor-pointer transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Log Out</span>

@@ -19,6 +19,7 @@ import { userService } from '../../../services/user.service.js';
 import { normalizeCityDisplay } from '../../../utils/city.js';
 import BackButton from '../../../components/common/BackButton.js';
 import Button from '../../../components/common/Button.js';
+import CityAutocomplete from '../../../components/common/CityAutocomplete.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import HobbyTagSelector from '../../../components/profile/HobbyTagSelector.js';
 import ConnectionPreferenceSelector from '../../../components/profile/ConnectionPreferenceSelector.js';
@@ -275,21 +276,18 @@ function OnboardingContent() {
         <form onSubmit={handleCompleteOnboarding} className="space-y-5">
           {step === 1 && (
             <div className="space-y-4">
-              <label className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">City *</span>
-                <input
-                  type="text"
+                <CityAutocomplete
                   name="city"
-                  required
                   value={formData.city}
-                  onChange={(e) => {
-                    setFormData((prev) => ({ ...prev, city: e.target.value }));
+                  onChange={(cityVal) => {
+                    setFormData((prev) => ({ ...prev, city: cityVal }));
                     setError('');
                   }}
-                  placeholder="e.g., Bengaluru, Mumbai, Pune"
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F8F5EE] border border-[#123524]/15 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+                  placeholder="Select or search your city (e.g., Bengaluru, Mumbai, Pune)"
                 />
-              </label>
+              </div>
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-[#123524]">

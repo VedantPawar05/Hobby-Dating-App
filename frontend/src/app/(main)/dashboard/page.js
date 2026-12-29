@@ -39,6 +39,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { formatDateTime, formatPrice } from '../../../utils/formatters.js';
+import { getEventCoverImage } from '../../../constants/media.js';
 import { normalizeCityDisplay, formatLocationLine } from '../../../utils/city.js';
 import {
   normalizeGenderValue,
@@ -669,31 +670,40 @@ function DashboardContent() {
                   className="bg-white border border-[#123524]/12 rounded-3xl p-6 flex flex-col justify-between gap-4"
                 >
                   <header className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
-                        {eventItem.category}
-                      </span>
-                      <Link href={`/events/${eventItem._id}`}>
-                        <h3 className="font-display text-lg font-bold text-[#123524] hover:underline mt-0.5 line-clamp-1">
-                          {eventItem.title}
-                        </h3>
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <Link href={`/events/${eventItem._id}`} className="shrink-0">
+                        <img
+                          src={getEventCoverImage(eventItem)}
+                          alt={eventItem.title}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-[#EFECE3] border border-[#123524]/10"
+                        />
                       </Link>
-                      <p className="text-xs text-[#123524]/70 mt-1 truncate">
-                        {formatDateTime(eventItem.startDateTime)}
-                        {eventItem.location?.city ? ` · ${eventItem.location.city}` : ''}
-                      </p>
-                      <p className="text-xs font-bold text-[#123524] mt-1 tabular-nums">
-                        {formatPrice(eventItem.price)} · 1 × Standard Pass
-                      </p>
-                      <p className="text-[11px] text-[#123524]/60 mt-0.5 tabular-nums">
-                        Ref #{String(b._id || '').slice(-6).toUpperCase()}
-                        {b.bookedAt ? ` · Booked ${formatDateTime(b.bookedAt)}` : ''}
-                        {b.paymentStatus === 'succeeded' && Number(b.amountPaid || 0) > 0
-                          ? ` · Paid ${formatPrice(b.amountPaid)}`
-                          : b.paymentStatus === 'not_required'
-                            ? ' · Free Entry'
-                            : ''}
-                      </p>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                          {eventItem.category}
+                        </span>
+                        <Link href={`/events/${eventItem._id}`}>
+                          <h3 className="font-display text-lg font-bold text-[#123524] hover:underline mt-0.5 line-clamp-1">
+                            {eventItem.title}
+                          </h3>
+                        </Link>
+                        <p className="text-xs text-[#123524]/70 mt-1 truncate">
+                          {formatDateTime(eventItem.startDateTime)}
+                          {eventItem.location?.city ? ` · ${eventItem.location.city}` : ''}
+                        </p>
+                        <p className="text-xs font-bold text-[#123524] mt-1 tabular-nums">
+                          {formatPrice(eventItem.price)} · 1 × Standard Pass
+                        </p>
+                        <p className="text-[11px] text-[#123524]/60 mt-0.5 tabular-nums">
+                          Ref #{String(b._id || '').slice(-6).toUpperCase()}
+                          {b.bookedAt ? ` · Booked ${formatDateTime(b.bookedAt)}` : ''}
+                          {b.paymentStatus === 'succeeded' && Number(b.amountPaid || 0) > 0
+                            ? ` · Paid ${formatPrice(b.amountPaid)}`
+                            : b.paymentStatus === 'not_required'
+                              ? ' · Free Entry'
+                              : ''}
+                        </p>
+                      </div>
                     </div>
 
                     {b.status === 'cancelled' ? (
@@ -754,13 +764,21 @@ function DashboardContent() {
                     )}
 
                     {eventEnded && b.status === 'confirmed' && b.checkedIn && (
-                      <Link
-                        href={`/events/${eventItem._id}/mixer`}
-                        className="px-4 py-2 rounded-full bg-[#F7BA89] text-[#123524] hover:bg-[#F5AA6E] text-xs font-bold inline-flex items-center gap-1 transition-colors"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>24h Mixer</span>
-                      </Link>
+                      <>
+                        <Link
+                          href={`/events/${eventItem._id}/mixer`}
+                          className="px-4 py-2 rounded-full bg-[#F7BA89] text-[#123524] hover:bg-[#F5AA6E] text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>24h Mixer</span>
+                        </Link>
+                        <Link
+                          href={`/events/${eventItem._id}#feedback`}
+                          className="px-4 py-2 rounded-full bg-[#C6E9D1] text-[#123524] hover:bg-[#B2DFC1] text-xs font-bold transition-colors"
+                        >
+                          Share Feedback
+                        </Link>
+                      </>
                     )}
 
                     {eventEnded && b.status === 'confirmed' && !b.checkedIn && (

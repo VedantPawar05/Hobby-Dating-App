@@ -43,7 +43,7 @@ function getNotificationIcon(type) {
   }
 }
 
-export function NotificationBell() {
+export function NotificationBell({ enablePolling = true }) {
   const router = useRouter();
   const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -56,20 +56,39 @@ export function NotificationBell() {
     setIsOpen(false);
   }, [pathname]);
 
-  const fetchUnread = useCallback(async () => {
-    try {
-      const res = await notificationService.getUnreadCount();
-      setUnreadCount(res?.data?.unreadCount || 0);
-    } catch {
-      // Ignore background unread polling errors
+  const syncUnreadCount = useCallback((count) => {
+    setUnreadCount(count);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('vibemeet:unread-count', { detail: { count } }));
     }
   }, []);
 
+  const fetchUnread = useCallback(async () => {
+    try {
+      const res = await notificationService.getUnreadCount();
+      syncUnreadCount(res?.data?.unreadCount || 0);
+    } catch {
+      // Ignore background unread polling errors
+    }
+  }, [syncUnreadCount]);
+
   useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onUnreadSync = (e) => {
+      if (typeof e?.detail?.count === 'number') {
+        setUnreadCount(e.detail.count);
+      }
+    };
+    window.addEventListener('vibemeet:unread-count', onUnreadSync);
+    return () => window.removeEventListener('vibemeet:unread-count', onUnreadSync);
+  }, []);
+
+  useEffect(() => {
+    if (!enablePolling) return undefined;
     fetchUnread();
     const interval = setInterval(fetchUnread, 30000);
     return () => clearInterval(interval);
-  }, [fetchUnread]);
+  }, [enablePolling, fetchUnread]);
 
   useEffect(() => {
     function handleClickOutside(event) {

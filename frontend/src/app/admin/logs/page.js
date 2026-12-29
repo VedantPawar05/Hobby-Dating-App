@@ -149,11 +149,12 @@ export default function AdminModerationLogsPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
           <select
+            aria-label="Filter logs by action type"
             value={filters.actionType}
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, actionType: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
+            className="w-full px-3 py-2 text-sm bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
           >
             <option value="">All Action Types</option>
             {ACTION_OPTIONS.map((opt) => (
@@ -164,11 +165,12 @@ export default function AdminModerationLogsPage() {
           </select>
 
           <select
+            aria-label="Filter logs by target type"
             value={filters.targetType}
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, targetType: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
+            className="w-full px-3 py-2 text-sm bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
           >
             <option value="">All Targets</option>
             <option value="user">Users</option>
@@ -179,11 +181,12 @@ export default function AdminModerationLogsPage() {
           </select>
 
           <select
+            aria-label="Filter logs by administrator"
             value={filters.adminId}
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, adminId: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
+            className="w-full px-3 py-2 text-sm bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
           >
             <option value="">All Admins</option>
             {admins.map((admin) => (

@@ -133,9 +133,10 @@ export default function AdminOrganizersPage() {
           </div>
 
           <select
+            aria-label="Filter organizers by status"
             value={filters.isActive}
             onChange={(e) => setFilters((prev) => ({ ...prev, isActive: e.target.value, page: 1 }))}
-            className="px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20"
+            className="px-3 py-2 text-sm bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524]"
           >
             <option value="">All Statuses</option>
             <option value="true">Active</option>

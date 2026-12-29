@@ -13,6 +13,7 @@ import {
 import adminService from '../../../services/admin.service.js';
 import Card from '../../../components/common/Card.js';
 import Button from '../../../components/common/Button.js';
+import Modal from '../../../components/common/Modal.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -157,10 +158,10 @@ export default function AdminOrganizerApplicationsPage() {
                   key={tab.value || 'all'}
                   type="button"
                   onClick={() => setFilters((prev) => ({ ...prev, status: tab.value, page: 1 }))}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
                     filters.status === tab.value
-                      ? 'bg-emerald-primary text-light-on-primary'
-                      : 'bg-light-surface border border-light-outline-variant text-primary-30 hover:bg-primary-95'
+                      ? 'bg-[#123524] text-[#F8F5EE]'
+                      : 'bg-[#F8F5EE] border border-[#123524]/15 text-[#123524] hover:bg-[#C6E9D1]/40'
                   }`}
                 >
                   {tab.label} ({countVal})
@@ -177,7 +178,7 @@ export default function AdminOrganizerApplicationsPage() {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search club, city, or applicant..."
-                className="w-full pl-9 pr-3 py-1.5 text-sm bg-light-surface border border-light-outline-variant rounded-lg text-primary-20 placeholder:text-primary-40 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524] placeholder:text-[#123524]/45 focus:outline-none focus:ring-2 focus:ring-[#123524]"
               />
             </div>
             <Button type="submit" variant="outline" size="sm">

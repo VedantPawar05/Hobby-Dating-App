@@ -24,7 +24,7 @@ import ActivityInspirationCard, {
 } from '../events/ActivityInspirationCard.js';
 import ErrorState from '../common/ErrorState.js';
 import { HERO_IMAGES } from '../../constants/media.js';
-import { SUPPORTED_CITIES } from '../../utils/city.js';
+import { SUPPORTED_CITIES, normalizeCityDisplay } from '../../utils/city.js';
 import { filterUpcomingPublicEvents } from '../../utils/eventFilters.js';
 import { formatPrice, getAvailableSlots } from '../../utils/formatters.js';
 
@@ -444,7 +444,9 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
             <p className="text-sm sm:text-base text-[#123524]/75 mt-1">
               {showInspirationFallback
                 ? 'No live meetups scheduled right now — explore popular activity ideas to try next.'
-                : 'Upcoming approved meetups with open spots and verified hosts.'}
+                : isAuthenticated && user?.city
+                  ? `Upcoming approved meetups near ${normalizeCityDisplay(user.city)} and across VibeMeet.`
+                  : 'Upcoming approved meetups with open spots and verified hosts.'}
             </p>
           </div>
           <Link
@@ -501,11 +503,24 @@ export default function HomePageClient({ initialEvents = [], initialError = '' }
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {featuredEvents.map((evt) => (
-              <EventCard key={evt._id} event={evt} />
-            ))}
-          </div>
+          {featuredEvents.length >= 2 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-6">
+                <EventCard event={featuredEvents[0]} imageHeightClass="h-64 sm:h-72" />
+              </div>
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
+                {featuredEvents.slice(1).map((evt) => (
+                  <EventCard key={evt._id} event={evt} imageHeightClass="h-40" />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+              {featuredEvents.map((evt) => (
+                <EventCard key={evt._id} event={evt} />
+              ))}
+            </div>
+          )}
         </section>
       )}
 

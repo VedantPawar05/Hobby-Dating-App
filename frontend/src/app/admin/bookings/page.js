@@ -229,11 +229,12 @@ export default function AdminBookingsPage() {
           </div>
 
           <select
+            aria-label="Filter bookings by status"
             value={filters.status}
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, status: e.target.value, page: 1 }))
             }
-            className="w-full px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20 focus:outline-none focus:ring-2 focus:ring-emerald-primary/20 focus:border-emerald-primary"
+            className="w-full px-3 py-2 text-sm bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
           >
             <option value="">All Statuses</option>
             <option value="confirmed">Confirmed</option>
@@ -282,7 +283,7 @@ export default function AdminBookingsPage() {
       ) : (
         <Card className="p-4 sm:p-5 bg-light-surface-container border-light-outline-variant space-y-4">
           {/* Desktop Table */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant text-xs font-semibold uppercase tracking-wider text-primary-40">
@@ -403,8 +404,8 @@ export default function AdminBookingsPage() {
             </table>
           </div>
 
-          {/* Mobile Stacked Cards */}
-          <div className="md:hidden space-y-3">
+          {/* Mobile & Tablet Stacked Cards */}
+          <div className="lg:hidden space-y-3">
             {bookings.map((booking) => {
               const attendee = booking.user;
               const event = booking.event;

@@ -20,16 +20,16 @@ import { getCategoryFallbackImage } from '../../constants/media.js';
 import { normalizeCityDisplay } from '../../utils/city.js';
 
 const CATEGORY_GRADIENTS = {
-  Running: 'from-emerald-700 to-teal-900',
-  Hiking: 'from-amber-700 to-stone-900',
-  Badminton: 'from-blue-700 to-indigo-900',
-  Football: 'from-green-700 to-emerald-950',
-  Cricket: 'from-teal-700 to-slate-900',
-  Cycling: 'from-cyan-700 to-blue-900',
-  Padel: 'from-purple-700 to-indigo-900',
-  Climbing: 'from-orange-700 to-amber-900',
-  Cooking: 'from-rose-700 to-red-900',
-  Other: 'from-slate-700 to-slate-900',
+  Running: 'from-[#123524] to-[#0D261A]',
+  Hiking: 'from-[#1C4D35] to-[#123524]',
+  Badminton: 'from-[#253D32] to-[#0D261A]',
+  Football: 'from-[#123524] to-[#1C4D35]',
+  Cricket: 'from-[#1C4D35] to-[#0D261A]',
+  Cycling: 'from-[#253D32] to-[#123524]',
+  Padel: 'from-[#123524] to-[#2E6A4C]',
+  Climbing: 'from-[#0D261A] to-[#253D32]',
+  Cooking: 'from-[#1C4D35] to-[#253D32]',
+  Other: 'from-[#123524] to-[#0D261A]',
 };
 
 export function EventCard({
@@ -253,58 +253,57 @@ export function EventCard({
                 </div>
               )}
 
-              {/* Host & Bookmark Footer Row */}
-              {(organizerName && !isPreview) || (onToggleBookmark && !isPreview) ? (
-                <div className="pt-2.5 border-t border-[#123524]/10 flex items-center justify-between gap-2 text-xs text-[#123524]/75">
-                  {organizerName && !isPreview ? (
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-6 h-6 rounded-full bg-[#123524] text-[#B5F261] text-[10px] font-bold flex items-center justify-center shrink-0">
-                        {organizerInitial}
-                      </span>
-                      <span className="truncate font-medium">Hosted by {organizerName}</span>
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#123524]/60 shrink-0" aria-hidden="true" />
-                    </div>
-                  ) : (
-                    <span />
-                  )}
-
-                  {onToggleBookmark && !isPreview && (
-                    <button
-                      type="button"
-                      disabled={bookmarkBusy}
-                      aria-pressed={isBookmarked}
-                      aria-label={isBookmarked ? 'Remove bookmark' : 'Save event'}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (!authLoading && !isAuthenticated) {
-                          setLoginPromptOpen(true);
-                          return;
-                        }
-                        onToggleBookmark(event, isBookmarked);
-                      }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
-                        isBookmarked
-                          ? 'bg-[#B5F261]/55 border-[#123524]/30 text-[#123524]'
-                          : 'bg-[#F8F5EE] border-[#123524]/15 text-[#123524]/75 hover:bg-[#C6E9D1]/40 hover:text-[#123524]'
-                      }`}
-                    >
-                      <Bookmark
-                        className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
-                        aria-hidden="true"
-                      />
-                      <span>{isBookmarked ? 'Saved' : 'Save'}</span>
-                    </button>
-                  )}
-                </div>
-              ) : null}
             </div>
           </div>
         </Link>
 
+        {/* Host & Bookmark Row (sibling outside Link to avoid nested interactive elements) */}
+        {(organizerName && !isPreview) || (onToggleBookmark && !isPreview) ? (
+          <div className="px-5 pb-3 pt-2.5 border-t border-[#123524]/10 flex items-center justify-between gap-2 text-xs text-[#123524]/75">
+            {organizerName && !isPreview ? (
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-6 h-6 rounded-full bg-[#123524] text-[#B5F261] text-[10px] font-bold flex items-center justify-center shrink-0">
+                  {organizerInitial}
+                </span>
+                <span className="truncate font-medium">Hosted by {organizerName}</span>
+                <ShieldCheck className="w-3.5 h-3.5 text-[#123524]/60 shrink-0" aria-hidden="true" />
+              </div>
+            ) : (
+              <span />
+            )}
+
+            {onToggleBookmark && !isPreview && (
+              <button
+                type="button"
+                disabled={bookmarkBusy}
+                aria-pressed={isBookmarked}
+                aria-label={isBookmarked ? 'Remove bookmark' : 'Save event'}
+                onClick={() => {
+                  if (!authLoading && !isAuthenticated) {
+                    setLoginPromptOpen(true);
+                    return;
+                  }
+                  onToggleBookmark(event, isBookmarked);
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
+                  isBookmarked
+                    ? 'bg-[#B5F261]/55 border-[#123524]/30 text-[#123524]'
+                    : 'bg-[#F8F5EE] border-[#123524]/15 text-[#123524]/75 hover:bg-[#C6E9D1]/40 hover:text-[#123524]'
+                }`}
+              >
+                <Bookmark
+                  className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isBookmarked ? 'Saved' : 'Save'}</span>
+              </button>
+            )}
+          </div>
+        ) : null}
+
         {/* Footer CTA / Member Controls */}
         {showMemberControls ? (
-          <div className="px-6 pb-5 pt-3 border-t border-[#123524]/10 bg-[#F8F5EE]/50 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-5 pb-5 pt-3 border-t border-[#123524]/10 bg-[#F8F5EE]/50 flex flex-wrap items-center justify-between gap-2">
             {isConfirmedBooking ? (
               <>
                 <div className="flex items-center gap-2">

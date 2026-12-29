@@ -16,6 +16,7 @@ import { useAuth } from '../../../context/AuthContext.js';
 import adminService from '../../../services/admin.service.js';
 import Card from '../../../components/common/Card.js';
 import Button from '../../../components/common/Button.js';
+import Modal from '../../../components/common/Modal.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -158,9 +159,10 @@ export default function AdminUsersPage() {
           </div>
 
           <select
+            aria-label="Filter by role"
             value={filters.role}
             onChange={(e) => setFilters((prev) => ({ ...prev, role: e.target.value, page: 1 }))}
-            className="px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20"
+            className="px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-2xl text-primary-20"
           >
             <option value="">All Roles</option>
             <option value="user">User</option>
@@ -169,9 +171,10 @@ export default function AdminUsersPage() {
           </select>
 
           <select
+            aria-label="Filter by account status"
             value={filters.isActive}
             onChange={(e) => setFilters((prev) => ({ ...prev, isActive: e.target.value, page: 1 }))}
-            className="px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-xl text-primary-20"
+            className="px-3 py-2 text-sm bg-light-surface border border-light-outline-variant rounded-2xl text-primary-20"
           >
             <option value="">All Statuses</option>
             <option value="true">Active</option>
@@ -384,76 +387,66 @@ export default function AdminUsersPage() {
       </Card>
 
       {/* Account Detail Modal */}
-      {selectedDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-20/50 backdrop-blur-sm p-4">
-          <div className="bg-light-surface-container rounded-2xl border border-light-outline-variant shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-primary-20">Account Details</h3>
-              <button
-                type="button"
-                onClick={() => setSelectedDetails(null)}
-                className="p-1.5 rounded-lg text-primary-40 hover:text-primary-20 hover:bg-light-surface"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 max-h-[75vh] overflow-y-auto">
-              {detailsLoading || selectedDetails.loading ? (
-                <LoadingState message="Loading account details..." />
-              ) : (
-                <div className="space-y-4 text-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-display text-lg font-bold text-primary-20">
-                        {selectedDetails.user?.fullName}
-                      </p>
-                      <p className="text-primary-40">{selectedDetails.user?.email}</p>
-                    </div>
-                    <div className="flex gap-1.5">
-                      <StatusBadge value={selectedDetails.user?.role} />
-                      <StatusBadge
-                        value={selectedDetails.user?.isActive ? 'active' : 'suspended'}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 bg-light-surface p-3.5 rounded-xl border border-light-outline-variant text-xs">
-                    <div>
-                      <p className="text-primary-40">City</p>
-                      <p className="font-semibold text-primary-20">
-                        {selectedDetails.user?.city || '—'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-primary-40">Joined</p>
-                      <p className="font-semibold text-primary-20">
-                        {formatDate(selectedDetails.user?.createdAt)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-primary-40">Bookings</p>
-                      <p className="font-semibold text-primary-20">
-                        {selectedDetails.activitySummary?.bookingsCount ?? 0}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-primary-40">Hosted Events</p>
-                      <p className="font-semibold text-primary-20">
-                        {selectedDetails.activitySummary?.hostedEventsCount ?? 0}
-                      </p>
-                    </div>
-                  </div>
-                  {selectedDetails.user?.bio && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase text-primary-40 mb-1">Bio</p>
-                      <p className="text-primary-30">{selectedDetails.user.bio}</p>
-                    </div>
-                  )}
+      <Modal
+        isOpen={Boolean(selectedDetails)}
+        onClose={() => setSelectedDetails(null)}
+        title="Account Details"
+        maxWidth="max-w-lg"
+      >
+        {selectedDetails &&
+          (detailsLoading || selectedDetails.loading ? (
+            <LoadingState message="Loading account details..." />
+          ) : (
+            <div className="space-y-4 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-display text-lg font-bold text-[#123524]">
+                    {selectedDetails.user?.fullName}
+                  </p>
+                  <p className="text-[#123524]/65">{selectedDetails.user?.email}</p>
+                </div>
+                <div className="flex gap-1.5">
+                  <StatusBadge value={selectedDetails.user?.role} />
+                  <StatusBadge
+                    value={selectedDetails.user?.isActive ? 'active' : 'suspended'}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 bg-[#F8F5EE] p-4 rounded-2xl border border-[#123524]/10 text-xs">
+                <div>
+                  <p className="text-[#123524]/60">City</p>
+                  <p className="font-semibold text-[#123524]">
+                    {selectedDetails.user?.city || '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#123524]/60">Joined</p>
+                  <p className="font-semibold text-[#123524]">
+                    {formatDate(selectedDetails.user?.createdAt)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#123524]/60">Bookings</p>
+                  <p className="font-semibold text-[#123524] tabular-nums">
+                    {selectedDetails.activitySummary?.bookingsCount ?? 0}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[#123524]/60">Hosted Events</p>
+                  <p className="font-semibold text-[#123524] tabular-nums">
+                    {selectedDetails.activitySummary?.hostedEventsCount ?? 0}
+                  </p>
+                </div>
+              </div>
+              {selectedDetails.user?.bio && (
+                <div>
+                  <p className="text-xs font-semibold uppercase text-[#123524]/60 mb-1">Bio</p>
+                  <p className="text-[#123524]/80">{selectedDetails.user.bio}</p>
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+          ))}
+      </Modal>
 
       {/* Suspend / Reactivate / Role Confirmation */}
       <ConfirmDialog

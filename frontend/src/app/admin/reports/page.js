@@ -116,7 +116,7 @@ export default function AdminReportsPage() {
           Reports &amp; Moderation
         </h1>
         <p className="text-sm text-primary-30 mt-1">
-          Review submitted user, event, and message reports alongside the persistent audit trail.
+          Review submitted user, event, photo, and message reports alongside the persistent audit trail.
         </p>
       </div>
 
@@ -155,9 +155,10 @@ export default function AdminReportsPage() {
             <h2 className="font-display text-base font-bold text-primary-20">Submitted Reports</h2>
           </div>
           <select
+            aria-label="Filter reports by status"
             value={reportFilter.status}
             onChange={(e) => setReportFilter({ status: e.target.value, page: 1 })}
-            className="px-3 py-1.5 text-xs bg-light-surface border border-light-outline-variant rounded-lg text-primary-20"
+            className="px-3 py-2 text-xs bg-[#F8F5EE] border border-[#123524]/15 rounded-2xl text-[#123524]"
           >
             <option value="">All Statuses</option>
             <option value="open">Open</option>

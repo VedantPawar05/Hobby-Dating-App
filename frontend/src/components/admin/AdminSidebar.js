@@ -54,6 +54,15 @@ export function AdminTopBar() {
   const router = useRouter();
   const activeItem = getActiveItem(pathname);
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   const handleLogout = async () => {
     await logout();
     router.replace('/login');
@@ -117,6 +126,15 @@ export function AdminSidebar() {
 
   const activeItem = getActiveItem(pathname);
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   const isActive = (item) =>
     item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
@@ -141,7 +159,7 @@ export function AdminSidebar() {
           </button>
           <div className="min-w-0 flex items-center gap-2">
             <VibeMeetLogo size="sm" />
-            <span className="text-xs font-bold text-[#123524]/65 truncate hidden sm:inline">
+            <span className="text-xs font-bold text-[#123524]/70 truncate">
               · {activeItem.label}
             </span>
           </div>

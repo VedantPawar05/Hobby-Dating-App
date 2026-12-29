@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, AlertCircle, ShieldAlert } from 'lucide-react';
 import { EVENT_CATEGORIES } from '../../constants/categories.js';
+import { getCategoryFallbackImage } from '../../constants/media.js';
+import { formatPrice } from '../../utils/formatters.js';
 import eventService from '../../services/event.service.js';
 import Button from '../common/Button.js';
 import { normalizeCityDisplay, SUPPORTED_CITIES, resolveSupportedCity } from '../../utils/city.js';
@@ -74,6 +76,16 @@ export function EventFormModal({
     status: 'draft',
   });
   const [submitting, setSubmitting] = useState(false);
+  const [coverPreviewError, setCoverPreviewError] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, submitting, onClose]);
   const [error, setError] = useState('');
   const [cityError, setCityError] = useState('');
   const [supportedCities, setSupportedCities] = useState(SUPPORTED_CITIES);
@@ -250,12 +262,15 @@ export function EventFormModal({
 
   return (
     <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261A]/65 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? 'Edit Event' : 'Create New Event'}
     >
-      <div className="bg-white border border-[#123524]/15 rounded-[28px] max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="bg-white border border-[#123524]/15 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
         <div className="px-6 py-4 bg-[#123524] text-[#F8F5EE] flex items-center justify-between shrink-0">
           <h2 className="font-display text-lg font-bold">
             {isEditing ? 'Edit Event' : 'Create New Event'}
@@ -490,17 +505,48 @@ export function EventFormModal({
             </label>
           </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[#123524]">Cover Image URL (Optional)</span>
-            <input
-              type="url"
-              name="coverImage"
-              value={formData.coverImage}
-              onChange={handleChange}
-              placeholder="https://... (optional event cover image URL)"
-              className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
-            />
-          </label>
+          <div className="space-y-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#123524]">Cover Image URL (Optional)</span>
+              <input
+                type="url"
+                name="coverImage"
+                value={formData.coverImage}
+                onChange={(e) => {
+                  setCoverPreviewError(false);
+                  handleChange(e);
+                }}
+                placeholder="https://... (optional event cover image URL)"
+                className="rounded-2xl border border-[#123524]/15 bg-[#F8F5EE] px-4 py-2.5 text-sm text-[#123524] focus:outline-none focus:ring-2 focus:ring-[#123524]"
+              />
+            </label>
+
+            {/* Live Event Card Preview Strip */}
+            <div className="rounded-2xl bg-[#F8F5EE] border border-[#123524]/10 p-3.5 flex items-center gap-3.5">
+              <img
+                src={
+                  !coverPreviewError && formData.coverImage.trim()
+                    ? formData.coverImage.trim()
+                    : getCategoryFallbackImage(formData.category)
+                }
+                alt="Event cover preview"
+                onError={() => setCoverPreviewError(true)}
+                className="w-16 h-16 rounded-xl object-cover bg-white shrink-0 border border-[#123524]/10"
+              />
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#123524]/60">
+                  Live Preview · {formData.category || 'Other'}
+                </p>
+                <p className="font-display text-sm font-bold text-[#123524] truncate">
+                  {formData.title.trim() || 'Untitled Event'}
+                </p>
+                <p className="text-xs text-[#123524]/70 tabular-nums truncate">
+                  {formData.city || 'City TBD'} · {formData.capacity || 0} spots ·{' '}
+                  {formatPrice(formData.price)}
+                </p>
+              </div>
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#123524]/10">
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={submitting}>

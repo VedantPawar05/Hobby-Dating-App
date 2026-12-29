@@ -10,9 +10,13 @@ module.exports = {
       colors: {
         vm: {
           cream: '#F8F5EE',
+          ivory: '#FCFBF8',
           forest: '#123524',
+          emerald: '#1C4D35',
           'forest-deep': '#0D261A',
           'forest-hover': '#1C4D35',
+          sage: '#4D6659',
+          charcoal: '#1A2620',
           lime: '#B5F261',
           'lime-hover': '#C6F67F',
           lilac: '#C4BFF8',

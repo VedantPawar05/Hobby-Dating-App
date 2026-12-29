@@ -550,7 +550,7 @@ function ChatContent() {
           }
         />
       ) : (
-        <div className="bg-white border border-[#123524]/12 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[540px] md:h-[640px]">
+        <div className="bg-white border border-[#123524]/12 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[500px] md:h-[calc(100vh-12rem)] md:max-h-[760px]">
           {/* Left Match Conversation List */}
           <aside
             className={`md:col-span-4 border-r border-[#123524]/10 flex flex-col bg-white min-h-0 ${
@@ -873,13 +873,13 @@ function ChatContent() {
                       {otherTyping && (
                         <div className="flex items-center gap-2 text-xs text-[#123524]/65 italic">
                           <div className="flex gap-1">
-                            <span className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce" />
+                            <span className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce motion-reduce:animate-none" />
                             <span
-                              className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce"
+                              className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce motion-reduce:animate-none"
                               style={{ animationDelay: '0.2s' }}
                             />
                             <span
-                              className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce"
+                              className="w-1.5 h-1.5 bg-[#123524] rounded-full animate-bounce motion-reduce:animate-none"
                               style={{ animationDelay: '0.4s' }}
                             />
                           </div>

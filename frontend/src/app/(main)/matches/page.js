@@ -153,7 +153,7 @@ function MatchesContent() {
 
         <Link
           href="/events"
-          className="hidden sm:inline-block px-5 py-2.5 rounded-full bg-white border border-[#123524]/15 text-[#123524] hover:border-[#123524] text-xs font-semibold transition-colors"
+          className="inline-block px-5 py-2.5 rounded-full bg-white border border-[#123524]/15 text-[#123524] hover:border-[#123524] text-xs font-semibold transition-colors"
         >
           Explore Activities
         </Link>

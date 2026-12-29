@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import ProfileForm from '../../../components/profile/ProfileForm.js';
@@ -168,15 +169,12 @@ function ProfileContent() {
     <div className="max-w-4xl mx-auto space-y-5 pb-4">
       <div className="flex items-center justify-between gap-3">
         <BackButton fallbackHref="/dashboard" label="My Hub" />
-        {activeTab === 'overview' && (
-          <button
-            type="button"
-            onClick={() => selectTab('edit')}
-            className="px-4 py-2 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Edit Profile
-          </button>
-        )}
+        <Link
+          href="/notifications"
+          className="px-4 py-2 rounded-full bg-white border border-[#123524]/15 text-[#123524] hover:bg-[#123524]/5 text-xs font-semibold transition-colors"
+        >
+          Notification Preferences
+        </Link>
       </div>
 
       {photoPendingParam && (
@@ -191,14 +189,20 @@ function ProfileContent() {
         </div>
       )}
 
-      {/* Pill Navigation Sub-Nav matching AI Studio MemberAccountPages */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+      {/* Accessible Pill Sub-Navigation */}
+      <div
+        role="tablist"
+        aria-label="Profile and account settings"
+        className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+      >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           const isSafety = tab.id === 'safety';
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={active}
               type="button"
               onClick={() => selectTab(tab.id)}
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
@@ -319,7 +323,7 @@ function ProfileContent() {
       )}
 
       {activeTab === 'privacy' && (
-        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-8">
           <PrivacySettingsForm
             initialPrivacy={profile.privacy}
             onPrivacyUpdated={handleProfileUpdated}
@@ -329,19 +333,19 @@ function ProfileContent() {
       )}
 
       {activeTab === 'password' && (
-        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-8">
           <ChangePasswordForm />
         </section>
       )}
 
       {activeTab === 'blocked' && (
-        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
+        <section className="bg-white border border-[#123524]/12 rounded-3xl p-6 sm:p-8">
           <BlockedUsersList />
         </section>
       )}
 
       {activeTab === 'safety' && (
-        <section className="bg-white border border-[#123524]/12 rounded-[32px] p-7 sm:p-10">
+        <section className="bg-white border border-[#BA1A1A]/20 rounded-3xl p-6 sm:p-8">
           <AccountSafetyModal />
         </section>
       )}

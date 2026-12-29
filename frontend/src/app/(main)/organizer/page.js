@@ -19,11 +19,17 @@ import {
   ShieldCheck,
   Menu,
   X,
+  Bell,
 } from 'lucide-react';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute.js';
 import { useAuth } from '../../../context/AuthContext.js';
 import eventService from '../../../services/event.service.js';
+import organizerApplicationService from '../../../services/organizer-application.service.js';
+import notificationService from '../../../services/notification.service.js';
 import BackButton from '../../../components/common/BackButton.js';
+import AvatarPhoto from '../../../components/common/AvatarPhoto.js';
+import { normalizeCityDisplay } from '../../../utils/city.js';
+import { getHostApplicationMeta } from '../../../constants/hostApplication.js';
 import LoadingState from '../../../components/common/LoadingState.js';
 import ErrorState from '../../../components/common/ErrorState.js';
 import EmptyState from '../../../components/common/EmptyState.js';
@@ -72,6 +78,8 @@ function OrganizerStudioContent() {
   });
 
   const [formModal, setFormModal] = useState({ open: false, event: null });
+  const [hostApplication, setHostApplication] = useState(null);
+  const [hostNotifications, setHostNotifications] = useState([]);
   const [confirmState, setConfirmState] = useState({
     open: false,
     mode: null,
@@ -108,11 +116,21 @@ function OrganizerStudioContent() {
     setLoading(true);
     setError('');
     try {
-      const res = await eventService.getOrganizerEvents({ ...filters, limit: 10 });
+      const [eventsRes, appRes, notifRes] = await Promise.all([
+        eventService.getOrganizerEvents({ ...filters, limit: 10 }),
+        organizerApplicationService.getMyApplications({ limit: 1 }).catch(() => null),
+        notificationService.getNotifications({ limit: 3 }).catch(() => null),
+      ]);
       if (!mountedRef.current || seq !== fetchSeqRef.current) return;
-      setEvents(res?.data?.events || []);
-      if (res?.data?.pagination) setPagination(res.data.pagination);
-      if (res?.data?.stats) setStats(res.data.stats);
+      setEvents(eventsRes?.data?.events || []);
+      if (eventsRes?.data?.pagination) setPagination(eventsRes.data.pagination);
+      if (eventsRes?.data?.stats) setStats(eventsRes.data.stats);
+      if (appRes?.data?.latestApplication) {
+        setHostApplication(appRes.data.latestApplication);
+      }
+      if (Array.isArray(notifRes?.data?.notifications)) {
+        setHostNotifications(notifRes.data.notifications);
+      }
     } catch (err) {
       if (!mountedRef.current || seq !== fetchSeqRef.current) return;
       setError(err.message || 'Failed to load your organized activities.');
@@ -443,6 +461,72 @@ function OrganizerStudioContent() {
               · Fees: ₹0 · Refunds:{' '}
               {stats.earnings?.totalRefunded ? formatPrice(stats.earnings.totalRefunded) : '₹0'}
             </p>
+          </div>
+        </section>
+
+        {/* Host Profile, Application Status & Recent Notifications */}
+        <section
+          aria-label="Host profile and notifications"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-4"
+        >
+          <div className="lg:col-span-5 bg-white border border-[#123524]/12 rounded-3xl p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <AvatarPhoto
+                src={user?.profilePicture}
+                name={user?.fullName || 'Host'}
+                sizeClass="w-12 h-12 text-sm"
+                fallbackBgClass="bg-[#123524] text-[#B5F261]"
+              />
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-[#123524] truncate">
+                  {user?.fullName || 'Organizer'}
+                </p>
+                <p className="text-xs text-[#123524]/65 truncate">
+                  {user?.city ? normalizeCityDisplay(user.city) : 'VibeMeet Host'} ·{' '}
+                  {getHostApplicationMeta(hostApplication?.status || 'approved').label}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/become-organizer"
+              className="px-3.5 py-1.5 rounded-full bg-[#F8F5EE] border border-[#123524]/15 text-xs font-semibold text-[#123524] hover:bg-[#C6E9D1]/40 shrink-0"
+            >
+              Host Status
+            </Link>
+          </div>
+
+          <div className="lg:col-span-7 bg-white border border-[#123524]/12 rounded-3xl p-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#123524]/60">
+                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Recent Host Alerts</span>
+              </span>
+              <Link
+                href="/notifications"
+                className="text-xs font-bold text-[#123524] hover:underline"
+              >
+                View all →
+              </Link>
+            </div>
+            {hostNotifications.length === 0 ? (
+              <p className="text-xs text-[#123524]/65">
+                Event approval updates, new bookings, and attendee alerts will appear here.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {hostNotifications.slice(0, 2).map((n) => (
+                  <div
+                    key={n._id}
+                    className="flex items-center justify-between gap-3 text-xs text-[#123524]/85"
+                  >
+                    <span className="truncate font-medium">{n.title}</span>
+                    <span className="text-[11px] text-[#123524]/55 shrink-0 tabular-nums">
+                      {formatDateTime(n.createdAt)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 

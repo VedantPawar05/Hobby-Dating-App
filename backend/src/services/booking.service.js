@@ -505,9 +505,9 @@ export class BookingService {
     const updatedEvent = isModelMethodMocked(Event, 'findByIdAndUpdate')
       ? await Event.findByIdAndUpdate(booking.event.toString(), { $inc: { bookedCount: -1 } })
       : await Event.findOneAndUpdate(
-          { _id: booking.event.toString(), bookedCount: { $gt: 0 } },
-          { $inc: { bookedCount: -1 } }
-        );
+        { _id: booking.event.toString(), bookedCount: { $gt: 0 } },
+        { $inc: { bookedCount: -1 } }
+      );
 
     // Process simulated refund if this was a paid confirmed booking
     if (

@@ -349,7 +349,7 @@ export default function EventDetailsPage() {
   const canCancelBooking = Boolean(existingBooking) && !existingBooking.checkedIn && !isPast;
 
   return (
-    <div className="max-w-6xl mx-auto py-1 sm:py-3 pb-16 sm:pb-6 space-y-6">
+    <div className="max-w-6xl mx-auto py-1 sm:py-3 pb-24 sm:pb-8 space-y-6">
       <div className="flex items-center justify-between gap-3">
         <BackButton fallbackHref="/events" label="Back to Events" />
         {!isOwner && (
@@ -601,6 +601,54 @@ export default function EventDetailsPage() {
               </button>
             )}
           </div>
+
+          {/* Event Completion & Post-Event Community Summary */}
+          {hasEnded && (
+            <section
+              aria-label="Event completion summary"
+              className="rounded-3xl bg-[#FDE69A]/55 border border-[#123524]/12 p-6 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#123524] text-[#F8F5EE] text-xs font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#B5F261]" aria-hidden="true" />
+                  <span>Event Completed</span>
+                </span>
+                <span className="text-xs font-semibold text-[#123524]/70 tabular-nums">
+                  Ended {formatDateTime(endDateTime)} · {bookedCount} / {capacity} spots booked
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <h2 className="font-display text-lg font-bold text-[#123524]">
+                  Post-Event Community &amp; Follow-Up
+                </h2>
+                <p className="text-xs sm:text-sm text-[#123524]/80 leading-relaxed">
+                  {isConfirmedBooking && existingBooking?.checkedIn
+                    ? isMixerWindowActive
+                      ? 'Your QR attendance is verified. Join fellow attendees in the 24-hour mixer, share photos, or rate your experience below.'
+                      : 'Thank you for attending! You can review your mixer connections in Matches and share meetup feedback below.'
+                    : 'Only QR-checked-in attendees can access the private 24-hour mixer, discussions, and photo gallery.'}
+                </p>
+              </div>
+
+              {isConfirmedBooking && existingBooking?.checkedIn && (
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <Link
+                    href={`/events/${eventId}/mixer`}
+                    className="px-5 py-2.5 rounded-full bg-[#123524] text-[#F8F5EE] hover:bg-[#1C4D35] text-xs font-bold transition-colors"
+                  >
+                    {isMixerWindowActive ? 'Open 24h Post-Event Community' : 'View Closed Mixer'}
+                  </Link>
+                  <a
+                    href="#feedback"
+                    className="px-5 py-2.5 rounded-full bg-white border border-[#123524]/15 text-[#123524] hover:bg-[#F8F5EE] text-xs font-bold transition-colors"
+                  >
+                    Rate &amp; Share Feedback
+                  </a>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Optional Category Icebreaker */}
           <IcebreakerCard category={category} title="Meetup Icebreaker" />

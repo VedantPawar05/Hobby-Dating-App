@@ -323,24 +323,39 @@ function NotificationsContent() {
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-display text-sm sm:text-base font-bold text-[#123524] flex items-center gap-2 min-w-0">
-                      <span className="truncate">{notif.title}</span>
-                      {!notif.isRead && (
-                        <span
-                          className="w-2 h-2 rounded-full bg-[#B5F261] ring-2 ring-[#123524] shrink-0 inline-block"
-                          aria-label="Unread"
-                        />
-                      )}
-                    </p>
-                    <span className="text-xs text-[#123524]/55 shrink-0 tabular-nums">
-                      {formatDateTime(notif.createdAt)}
-                    </span>
-                  </div>
+                  <div
+                    role={notif.link ? 'button' : undefined}
+                    tabIndex={notif.link ? 0 : undefined}
+                    onClick={() => {
+                      if (notif.link) handleNotificationClick(notif);
+                    }}
+                    onKeyDown={(e) => {
+                      if (notif.link && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        handleNotificationClick(notif);
+                      }
+                    }}
+                    className={notif.link ? 'cursor-pointer group' : ''}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-display text-sm sm:text-base font-bold text-[#123524] flex items-center gap-2 min-w-0 group-hover:underline">
+                        <span className="truncate">{notif.title}</span>
+                        {!notif.isRead && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-[#B5F261] ring-2 ring-[#123524] shrink-0 inline-block"
+                            aria-label="Unread"
+                          />
+                        )}
+                      </p>
+                      <span className="text-xs text-[#123524]/55 shrink-0 tabular-nums">
+                        {formatDateTime(notif.createdAt)}
+                      </span>
+                    </div>
 
-                  <p className="text-xs sm:text-sm text-[#123524]/80 mt-1 leading-relaxed">
-                    {notif.message}
-                  </p>
+                    <p className="text-xs sm:text-sm text-[#123524]/80 mt-1 leading-relaxed">
+                      {notif.message}
+                    </p>
+                  </div>
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
