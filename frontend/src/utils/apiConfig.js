@@ -37,7 +37,7 @@ export function resolveApiBaseUrl() {
     return '/api';
   }
 
-  return configured || 'http://localhost:5000/api';
+  return configured || 'http://localhost:5001/api';
 }
 
 /**

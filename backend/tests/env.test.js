@@ -28,7 +28,7 @@ describe('Environment Validation (validateEnv)', () => {
 
     const config = validateEnv(raw);
     expect(config.NODE_ENV).toBe('development');
-    expect(config.PORT).toBe(5000);
+    expect(config.PORT).toBe(5001);
     expect(config.CLIENT_URL).toBe('http://localhost:3000');
     expect(config.JWT_SECRET).toBeDefined();
     expect(config.JWT_EXPIRES_IN).toBe('15m');

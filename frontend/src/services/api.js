@@ -53,15 +53,130 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+const DEFAULT_STATUS_MESSAGES = {
+  401: 'Your session has expired or you are not authorized. Please log in again.',
+  403: 'You do not have permission to perform this action.',
+  404: 'The requested resource could not be found.',
+  500: 'An unexpected server error occurred. Please try again later.',
+  502: 'The backend service is temporarily unavailable (502). Please try again in a moment.',
+  503: 'The service is temporarily unavailable (503). Please try again in a moment.',
+  504: 'The server gateway timed out (504). Please try again in a moment.',
+};
+
+function getHttpErrorType(status) {
+  if (status === 401) return 'UNAUTHORIZED';
+  if (status === 403) return 'FORBIDDEN';
+  if (status === 404) return 'NOT_FOUND';
+  if (TRANSIENT_GATEWAY_STATUSES.has(status)) return 'BACKEND_UNAVAILABLE';
+  if (status >= 500) return 'SERVER_ERROR';
+  return 'CLIENT_ERROR';
+}
+
+export function classifyApiError(error) {
+  if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+    return {
+      success: false,
+      status: 0,
+      isCanceled: true,
+      isNetworkError: false,
+      isTimeout: false,
+      isBackendUnavailable: false,
+      code: 'ERR_CANCELED',
+      errorType: 'CANCELED',
+      message: 'Request was canceled.',
+    };
+  }
+
+  const status = error?.response?.status || 0;
+
+  if (error?.response) {
+    const data = error.response.data;
+    const isObjectBody = data && typeof data === 'object';
+    const isBackendUnavailable = TRANSIENT_GATEWAY_STATUSES.has(status);
+    const errorType = getHttpErrorType(status);
+    const fallbackMessage =
+      DEFAULT_STATUS_MESSAGES[status] ||
+      (status >= 500
+        ? DEFAULT_STATUS_MESSAGES[500]
+        : 'The request could not be completed.');
+
+    return {
+      ...(isObjectBody ? data : {}),
+      success: false,
+      status,
+      isCanceled: false,
+      isNetworkError: false,
+      isTimeout: false,
+      isBackendUnavailable,
+      errorType,
+      message: (isObjectBody && data.message) || fallbackMessage,
+    };
+  }
+
+  const code = error?.code || 'ERR_NETWORK';
+  const isTimeout =
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(String(error?.message || ''));
+
+  if (isTimeout) {
+    return {
+      success: false,
+      status: 0,
+      isCanceled: false,
+      isNetworkError: true,
+      isTimeout: true,
+      isBackendUnavailable: false,
+      code,
+      errorType: 'TIMEOUT',
+      message:
+        'The server took too long to respond (it may be waking up). Please try again in a moment.',
+    };
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      success: false,
+      status: 0,
+      isCanceled: false,
+      isNetworkError: true,
+      isTimeout: false,
+      isBackendUnavailable: false,
+      code: 'ERR_OFFLINE',
+      errorType: 'OFFLINE',
+      message: 'You appear to be offline. Please check your internet connection and try again.',
+    };
+  }
+
+  const isConnectionRefused =
+    code === 'ECONNREFUSED' || code === 'ERR_CONNECTION_REFUSED';
+
+  return {
+    success: false,
+    status: 0,
+    isCanceled: false,
+    isNetworkError: true,
+    isTimeout: false,
+    isBackendUnavailable: true,
+    code,
+    errorType: isConnectionRefused ? 'CONNECTION_REFUSED' : 'NETWORK_OR_CORS_ERROR',
+    message:
+      'Unable to reach the server. Please check your connection or verify the backend service is running, then try again.',
+  };
+}
+
 // Response interceptor to retry transient GET cold-starts, format errors, and handle auth expiration
 api.interceptors.response.use(
   (response) => response.data,
   async (error) => {
+    const isCanceled =
+      axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError';
+
     const config = error?.config;
     const method = String(config?.method || '').toLowerCase();
-    const status = error.response?.status;
+    const status = error?.response?.status;
     const isTransientFailure =
-      !error.response || TRANSIENT_GATEWAY_STATUSES.has(status);
+      !isCanceled && (!error?.response || TRANSIENT_GATEWAY_STATUSES.has(status));
 
     if (
       config &&
@@ -75,23 +190,7 @@ api.interceptors.response.use(
       return api.request(config);
     }
 
-    const isNetworkError = !error.response;
-    const isTimeout = error.code === 'ECONNABORTED';
-    const errorResponse = error.response?.data
-      ? {
-          ...error.response.data,
-          status,
-        }
-      : {
-          success: false,
-          status: status || 0,
-          isNetworkError,
-          isTimeout,
-          code: error.code || 'ERR_NETWORK',
-          message: isTimeout
-            ? 'The server took too long to respond (it may be waking up). Please try again in a moment.'
-            : 'Unable to reach the server. Please check your connection or verify the backend service is running, then try again.',
-        };
+    const errorResponse = classifyApiError(error);
 
     if (status === 401 && typeof window !== 'undefined') {
       // Clear client storage if unauthorized

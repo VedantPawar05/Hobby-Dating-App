@@ -10,7 +10,7 @@ const DEV_COOKIE_SECRET = 'development_cookie_secret_key_ricoz_app';
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+    PORT: z.coerce.number().int().min(1).max(65535).default(5001),
     MONGODB_URI: z.string({
       error: 'MONGODB_URI is required',
     }).min(1, 'MONGODB_URI cannot be empty'),

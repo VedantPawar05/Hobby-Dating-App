@@ -9,6 +9,7 @@ import {
 import { initSocketServer, closeSocketServer } from './socket/index.js';
 
 let server;
+let isShuttingDown = false;
 
 /**
  * Initializes database connection and starts Express HTTP server with Socket.io.
@@ -21,6 +22,15 @@ async function startServer() {
 
     const httpServer = http.createServer(app);
     initSocketServer(httpServer);
+
+    httpServer.on('error', (error) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(`[Server] Port ${env.PORT} is already in use. Exiting.`);
+      } else {
+        console.error('[Server] HTTP server error:', error);
+      }
+      process.exit(1);
+    });
 
     server = httpServer.listen(env.PORT, () => {
       console.log(`[Server] Application running in ${env.NODE_ENV} mode on port ${env.PORT}`);
@@ -36,10 +46,14 @@ async function startServer() {
 }
 
 /**
- * Handles graceful shutdown upon receiving termination signals.
- * @param {string} signal - The termination signal received
+ * Handles graceful shutdown upon receiving termination signals or fatal errors.
+ * @param {string} signal - The termination signal or reason
+ * @param {number} [exitCode=0] - Process exit code
  */
-async function handleShutdown(signal) {
+async function handleShutdown(signal, exitCode = 0) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
   console.log(`\n[Server] Received ${signal}. Starting graceful shutdown...`);
   stopEventLifecycleScheduler();
   closeSocketServer();
@@ -50,7 +64,7 @@ async function handleShutdown(signal) {
       try {
         await disconnectDatabase();
         console.log('[Server] Graceful shutdown completed');
-        process.exit(0);
+        process.exit(exitCode);
       } catch (err) {
         console.error('[Server] Error during database disconnect:', err.message);
         process.exit(1);
@@ -65,13 +79,25 @@ async function handleShutdown(signal) {
   } else {
     try {
       await disconnectDatabase();
+    } catch (err) {
+      console.error('[Server] Error during database disconnect:', err.message);
     } finally {
-      process.exit(0);
+      process.exit(exitCode);
     }
   }
 }
 
-process.on('SIGINT', () => handleShutdown('SIGINT'));
-process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGINT', () => void handleShutdown('SIGINT', 0));
+process.on('SIGTERM', () => void handleShutdown('SIGTERM', 0));
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Server] Unhandled promise rejection:', reason);
+  void handleShutdown('UNHANDLED_REJECTION', 1);
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('[Server] Uncaught exception:', error);
+  void handleShutdown('UNCAUGHT_EXCEPTION', 1);
+});
 
 startServer();

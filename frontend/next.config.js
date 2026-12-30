@@ -18,7 +18,7 @@ const nextConfig = {
     const rawTarget = (
       process.env.API_PROXY_TARGET ||
       process.env.NEXT_PUBLIC_API_URL ||
-      'http://localhost:5000'
+      'http://localhost:5001'
     )
       .trim()
       .replace(/\/+$/, '')
